@@ -44,6 +44,12 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Python·uv 준비 (Python 런타임 빌드용)
+        run: |
+          python3 --version
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       - name: Vercel CLI 설치
         run: npm i -g vercel@68
 
