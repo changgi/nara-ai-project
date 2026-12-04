@@ -926,16 +926,20 @@ python run.py --test</pre>
       setStatus("err", "API에 연결할 수 없습니다");
     });
 
-  api("/stats")
-    .then(function (r) {
-      var d = r.data || {};
-      $("vRecords").textContent = (d.total_records != null ? d.total_records.toLocaleString("ko-KR") + "건" : "—");
-      $("vIndex").textContent = (d.cpu_index_records != null ? d.cpu_index_records.toLocaleString("ko-KR") + "건" : "—");
-      if (d.brm_db && d.brm_db.total) {
-        $("vBrm").textContent = d.brm_db.total.toLocaleString("ko-KR") + " 노드";
-      }
-    })
-    .catch(function () { /* 상태 패널은 health 결과만으로도 의미가 있다 */ });
+  function loadStats() {
+    return api("/stats")
+      .then(function (r) {
+        var d = r.data || {};
+        $("vRecords").textContent = (d.total_records != null ? d.total_records.toLocaleString("ko-KR") + "건" : "—");
+        $("vIndex").textContent = (d.cpu_index_records ? d.cpu_index_records.toLocaleString("ko-KR") + "건" : "인덱싱 대기");
+        if (d.brm_db && d.brm_db.total) {
+          $("vBrm").textContent = d.brm_db.total.toLocaleString("ko-KR") + " 노드";
+        }
+        return d;
+      })
+      .catch(function () { /* 상태 패널은 health 결과만으로도 의미가 있다 */ });
+  }
+  loadStats();
 
   /* ---------- tabs ---------- */
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
@@ -1009,6 +1013,7 @@ python run.py --test</pre>
   }
 
   var searchForm = $("searchForm");
+  var statsRefreshed = false;
   function runSearch() {
       var q = $("q").value.trim();
       if (!q) { $("q").focus(); return; }
@@ -1020,6 +1025,7 @@ python run.py --test</pre>
           var d = r.data || {};
           renderSearch(d.results || [], "API 응답 " + r.ms + "ms · 모드 " + (d.mode || "cpu") + " · 전체 " + (d.total != null ? d.total : (d.results || []).length) + "건");
           setStatus("ok", "검색 완료 · " + r.ms + "ms");
+          if (!statsRefreshed) { statsRefreshed = true; loadStats(); }
         })
         .catch(function (err) {
           var local = localSearch(q);
