@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NARA-AI — AI 기반 국가기록물 지능형 검색·분류·활용 체계</title>
+<meta name="description" content="국가기록물의 수집·OCR·분류·메타데이터·비밀해제·검색을 잇는 11단계 AI 파이프라인. 5개 MCP 서버 47개 도구, BRM 17,634노드 분류체계, 브라우저에서 바로 체험하는 라이브 데모.">
+<meta name="theme-color" content="#070b12">
+<meta property="og:title" content="NARA-AI — 국가기록물 지능형 검색·분류·활용 체계">
+<meta property="og:description" content="11단계 파이프라인 · 5개 MCP 서버 47개 도구 · BRM 17,634노드 · 브라우저 라이브 데모">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="canonical" href="https://changgi.github.io/nara-ai-project/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b12'/%3E%3Cpath d='M16 44V20h6l12 15V20h6v24h-6L22 29v15z' fill='%235b9bff'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#070b12;
+    --bg-soft:#0b1018;
+    --surface:#0e141d;
+    --surface-2:#121a25;
+    --line:rgba(148,170,205,.14);
+    --line-strong:rgba(148,170,205,.26);
+    --text:#e8eef9;
+    --muted:#93a3bd;
+    --dim:#6d7d96;
+    --blue:#5b9bff;
+    --blue-deep:#2f6fe4;
+    --mint:#41e0b4;
+    --amber:#ffbe5c;
+    --rose:#ff7a8a;
+    --radius:18px;
+    --max:1200px;
+    --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;
+    --mono:"SFMono-Regular",ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,"D2Coding",monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
+    line-height:1.65;font-size:16px;letter-spacing:-0.01em;
+    word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(900px 520px at 12% -8%,rgba(47,111,228,.22),transparent 70%),
+      radial-gradient(760px 480px at 88% 4%,rgba(65,224,180,.10),transparent 72%),
+      radial-gradient(700px 700px at 50% 120%,rgba(47,111,228,.10),transparent 70%);
+  }
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit}
+  h1,h2,h3,h4{margin:0;line-height:1.2;letter-spacing:-0.035em;font-weight:750}
+  p{margin:0}
+  ::selection{background:rgba(91,155,255,.32)}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+  .skip{position:absolute;left:-9999px;top:0;background:#fff;color:#000;padding:10px 16px;z-index:100}
+  .skip:focus{left:12px;top:12px}
+  .wrap{width:min(var(--max),100% - 48px);margin-inline:auto;position:relative;z-index:1}
+  .eyebrow{
+    font-size:12px;font-weight:650;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(65,224,180,.14)}
+  .lead{color:var(--muted);font-size:clamp(15px,1.15vw,17px)}
+
+  /* header */
+  .site-header{
+    position:sticky;top:0;z-index:50;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    background:rgba(7,11,18,.72);border-bottom:1px solid var(--line);
+  }
+  .header-in{display:flex;align-items:center;gap:24px;height:66px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.02em;font-size:16px}
+  .brand .mark{
+    width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(150deg,#1c3f83,#0e1a30);border:1px solid rgba(91,155,255,.4);
+    font-size:11px;font-weight:800;color:#cfe0ff;letter-spacing:0
+  }
+  .brand small{display:block;font-size:10px;font-weight:600;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+  .nav{display:flex;gap:4px;margin-left:8px;flex:1;min-width:0}
+  .nav a{
+    font-size:13.5px;font-weight:600;color:var(--muted);padding:8px 12px;border-radius:9px;
+    transition:color .18s,background .18s;white-space:nowrap;
+  }
+  .nav a:hover{color:var(--text);background:rgba(148,170,205,.09)}
+  .header-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;border-radius:11px;font-weight:680;font-size:13.5px;
+    padding:10px 16px;border:1px solid transparent;cursor:pointer;transition:transform .16s,background .18s,border-color .18s,color .18s;
+    white-space:nowrap;line-height:1.2;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{background:linear-gradient(180deg,#5b9bff,#2f6fe4);color:#fff;box-shadow:0 8px 24px -12px rgba(91,155,255,.9)}
+  .btn-primary:hover{background:linear-gradient(180deg,#6ba6ff,#3a79ea)}
+  .btn-ghost{background:rgba(148,170,205,.07);border-color:var(--line-strong);color:var(--text)}
+  .btn-ghost:hover{background:rgba(148,170,205,.13)}
+  .btn-sm{padding:8px 13px;font-size:12.5px;border-radius:9px}
+  .menu-btn{display:none;background:none;border:1px solid var(--line-strong);color:var(--text);border-radius:9px;padding:8px 10px;font-size:12px;cursor:pointer}
+
+  /* hero */
+  .hero{padding:clamp(52px,7vw,92px) 0 clamp(40px,5vw,64px);position:relative}
+  .hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.78fr);gap:clamp(24px,4vw,56px);align-items:start}
+  h1.hero-title{
+    font-size:clamp(34px,4.5vw,60px);line-height:1.13;letter-spacing:-.045em;font-weight:800;
+    margin:18px 0 0;
+  }
+  h1.hero-title em{
+    font-style:normal;color:transparent;
+    background:linear-gradient(100deg,#8db9ff,#5b9bff 40%,#41e0b4);
+    -webkit-background-clip:text;background-clip:text;
+  }
+  .hero-lede{margin-top:20px;max-width:56ch;font-size:clamp(15px,1.2vw,17.5px);color:#a9b8d0}
+  .cta-row{display:flex;gap:11px;flex-wrap:wrap;margin-top:28px}
+  .cta-row .btn{padding:12px 20px;font-size:14px}
+  .meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{
+    font-size:12px;font-weight:600;color:#b8c6dc;background:rgba(148,170,205,.08);
+    border:1px solid var(--line);border-radius:999px;padding:5px 11px;
+  }
+  .chip b{color:#fff;font-weight:700}
+
+  .console{
+    background:linear-gradient(180deg,rgba(18,26,37,.96),rgba(10,15,23,.96));
+    border:1px solid var(--line-strong);border-radius:var(--radius);
+    box-shadow:0 30px 70px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04);
+    overflow:hidden;
+  }
+  .console-bar{
+    display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);
+    font-size:11.5px;color:var(--dim);font-family:var(--mono);letter-spacing:.02em;
+  }
+  .console-bar .lights{display:flex;gap:5px;margin-right:4px}
+  .console-bar .lights i{width:8px;height:8px;border-radius:50%;background:#2b3a4f;display:block}
+  .console-bar .lights i:nth-child(1){background:#3a4a63}
+  .console-bar .live{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mint)}
+  .console-bar .live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(65,224,180,.5)}50%{opacity:.55;box-shadow:0 0 0 5px rgba(65,224,180,0)}}
+  .console-body{padding:16px 16px 18px;font-family:var(--mono);font-size:12.5px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;align-items:baseline}
+  .kv dt{color:var(--dim);white-space:nowrap}
+  .kv dd{margin:0;color:#d7e2f3;text-align:right;font-variant-numeric:tabular-nums}
+  .kv dd.ok{color:var(--mint)}
+  .console-foot{
+    margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);
+    color:var(--dim);font-size:11.5px;line-height:1.7;font-family:var(--font);
+  }
+  .console-foot a{color:var(--blue);border-bottom:1px solid rgba(91,155,255,.35)}
+
+  /* sections */
+  section.block{padding:clamp(56px,7vw,96px) 0;position:relative}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:34px}
+  .sec-head h2{font-size:clamp(25px,2.9vw,38px);letter-spacing:-.04em}
+  .sec-head p{color:var(--muted);max-width:60ch;margin-top:12px;font-size:15px}
+  .sec-num{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.14em}
+
+  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .feature{
+    background:linear-gradient(180deg,rgba(18,26,37,.75),rgba(10,15,23,.6));
+    border:1px solid var(--line);border-radius:16px;padding:22px 22px 24px;position:relative;overflow:hidden;
+    transition:border-color .2s,transform .2s;
+  }
+  .feature:hover{border-color:rgba(91,155,255,.35);transform:translateY(-2px)}
+  .feature .ico{
+    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;margin-bottom:16px;
+    background:rgba(91,155,255,.12);border:1px solid rgba(91,155,255,.28);font-size:17px;
+  }
+  .feature h3{font-size:16.5px;margin-bottom:8px;letter-spacing:-.02em}
+  .feature p{color:var(--muted);font-size:13.8px;line-height:1.7}
+  .feature .metric{margin-top:14px;font-family:var(--mono);font-size:11.5px;color:#9fd0ff;letter-spacing:.02em}
+
+  /* demo */
+  .demo-shell{
+    border:1px solid var(--line-strong);border-radius:22px 22px var(--radius) var(--radius);overflow:hidden;
+    background:linear-gradient(180deg,rgba(14,20,29,.95),rgba(8,12,19,.95));
+    box-shadow:0 40px 80px -50px rgba(0,0,0,.9);
+  }
+  .demo-top{
+    display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);
+    background:rgba(148,170,205,.045);flex-wrap:wrap;
+  }
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tab{
+    border:1px solid transparent;background:transparent;color:var(--muted);font-size:13px;font-weight:650;
+    padding:8px 14px;border-radius:9px;cursor:pointer;transition:.18s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .tab:hover{color:var(--text);background:rgba(148,170,205,.08)}
+  .tab[aria-selected="true"]{background:rgba(91,155,255,.16);border-color:rgba(91,155,255,.38);color:#dce9ff}
+  .demo-status{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--dim);display:flex;align-items:center;gap:7px}
+  .demo-status .b{width:6px;height:6px;border-radius:50%;background:var(--dim)}
+  .demo-status.ok .b{background:var(--mint)}
+  .demo-status.err .b{background:var(--rose)}
+  .panel{padding:22px}
+  .panel[hidden]{display:none}
+  .field{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .field label{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.02em}
+  .field input,.field textarea,.field select{
+    width:100%;background:rgba(7,11,18,.7);border:1px solid var(--line-strong);color:var(--text);
+    border-radius:10px;padding:11px 13px;font-size:14px;font-family:inherit;transition:border-color .18s,box-shadow .18s;
+  }
+  .field textarea{min-height:96px;resize:vertical;line-height:1.65}
+  .field input:focus,.field textarea:focus{border-color:rgba(91,155,255,.7);box-shadow:0 0 0 3px rgba(91,155,255,.14);outline:none}
+  .field input::placeholder,.field textarea::placeholder{color:#55647c}
+  .row-input{display:flex;gap:10px;align-items:stretch}
+  .row-input .field{flex:1}
+  .row-input .btn{align-self:flex-end;height:44px}
+  .samples{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .sample{
+    border:1px solid var(--line);background:rgba(148,170,205,.06);color:#b7c6dc;
+    border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;transition:.18s;
+  }
+  .sample:hover{border-color:rgba(91,155,255,.5);color:#fff;background:rgba(91,155,255,.12)}
+  .out{margin-top:18px;min-height:120px}
+  .hint{color:var(--dim);font-size:13px;padding:22px 0;text-align:center}
+  .result{
+    display:grid;grid-template-columns:auto 1fr;gap:16px;padding:14px 16px;border:1px solid var(--line);
+    border-radius:12px;background:rgba(148,170,205,.035);margin-bottom:9px;transition:border-color .2s;
+  }
+  .result:hover{border-color:var(--line-strong)}
+  .result .rank{font-family:var(--mono);font-size:12px;color:var(--dim);padding-top:2px}
+  .result h4{font-size:14.5px;letter-spacing:-.01em;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .result p{color:var(--muted);font-size:13px;line-height:1.65}
+  .result .meta-line{display:flex;gap:10px;align-items:center;margin-top:9px;flex-wrap:wrap;font-size:11px;color:var(--dim);font-family:var(--mono)}
+  .bar{display:inline-block;height:4px;width:110px;border-radius:3px;background:rgba(148,170,205,.16);overflow:hidden;vertical-align:middle}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fe4,#41e0b4);border-radius:3px}
+  .tag{font-size:10.5px;font-weight:700;letter-spacing:.04em;border-radius:5px;padding:2px 6px;background:rgba(148,170,205,.12);color:#b7c6dc;text-transform:uppercase}
+  .tag.mint{background:rgba(65,224,180,.14);color:var(--mint)}
+  .tag.amber{background:rgba(255,190,92,.14);color:var(--amber)}
+  .tag.rose{background:rgba(255,122,138,.14);color:var(--rose)}
+  .tag.blue{background:rgba(91,155,255,.16);color:#9dc0ff}
+  .brm-path{
+    display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:#c6d4e8;
+    background:rgba(91,155,255,.07);border:1px solid rgba(91,155,255,.22);border-radius:10px;padding:10px 13px;margin-bottom:14px;
+  }
+  .brm-path span.sep{color:#4d5f7a}
+  .brm-path b{color:#fff;font-weight:700}
+  .conf{font-family:var(--mono);font-size:12px;color:var(--mint)}
+  .reason{
+    margin-top:12px;font-family:var(--mono);font-size:11.5px;line-height:1.8;color:#8fa1bb;
+    background:rgba(7,11,18,.6);border:1px solid var(--line);border-radius:10px;padding:12px 14px;white-space:pre-wrap;
+  }
+  .pii-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .pii-item{border:1px solid rgba(255,122,138,.3);background:rgba(255,122,138,.07);border-radius:9px;padding:8px 12px;font-size:12.5px}
+  .pii-item b{color:#ffd3d9;font-weight:700}
+  .pii-item code{font-family:var(--mono);color:#ffb3bd;font-size:11.5px}
+  .masked{font-family:var(--mono);font-size:12.5px;color:#c8d6ea;background:rgba(7,11,18,.6);border:1px dashed var(--line-strong);border-radius:10px;padding:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+  .err-box{
+    border:1px solid rgba(255,122,138,.35);background:rgba(255,122,138,.07);border-radius:10px;
+    padding:13px 15px;font-size:13px;color:#ffc9d0;
+  }
+  .err-box a{color:#fff;border-bottom:1px solid rgba(255,255,255,.3)}
+  .demo-note{margin-top:16px;font-size:11.5px;color:var(--dim);line-height:1.7}
+
+  /* architecture */
+  .arch{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:22px;align-items:start}
+  .layers{display:flex;flex-direction:column;gap:9px}
+  .layer{
+    text-align:left;background:rgba(14,20,29,.7);border:1px solid var(--line);border-radius:13px;
+    padding:14px 16px;cursor:pointer;transition:.2s;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;color:inherit;
+  }
+  .layer:hover{border-color:var(--line-strong);background:rgba(20,29,42,.8)}
+  .layer[aria-pressed="true"]{border-color:rgba(91,155,255,.5);background:linear-gradient(100deg,rgba(47,111,228,.18),rgba(14,20,29,.7))}
+  .layer .ln{font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .layer .ltext{display:block;min-width:0}
+  .layer .lh{display:block;font-size:14.5px;letter-spacing:-.01em;font-weight:700;line-height:1.35}
+  .layer .lp{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .layer .arrow{color:var(--dim);font-size:13px}
+  .layer[aria-pressed="true"] .arrow{color:var(--blue)}
+  .layer-detail{
+    border:1px solid var(--line-strong);border-radius:16px;padding:22px;background:linear-gradient(180deg,rgba(18,26,37,.85),rgba(9,14,21,.9));
+    min-height:100%;
+  }
+  .layer-detail h3{font-size:19px;margin-bottom:6px}
+  .layer-detail .sub{font-size:12.5px;color:var(--dim);font-family:var(--mono);margin-bottom:16px}
+  .layer-detail ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+  .layer-detail li{display:grid;grid-template-columns:auto 1fr;gap:11px;font-size:13.5px;color:#c3d1e6;line-height:1.6}
+  .layer-detail li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--blue);margin-top:9px}
+  .layer-detail .paths{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
+  .layer-detail .paths code{font-family:var(--mono);font-size:11.5px;color:#8fb6f0}
+  .flow{
+    margin-top:26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch;
+  }
+  .flow .node{
+    border:1px solid var(--line);border-radius:11px;padding:12px 10px;text-align:center;background:rgba(148,170,205,.04);
+    font-size:12px;color:#b9c8de;display:flex;flex-direction:column;gap:4px;justify-content:center;
+  }
+  .flow .node b{font-size:11px;color:var(--dim);font-family:var(--mono);font-weight:600}
+
+  /* pipeline */
+  .pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;counter-reset:step}
+  .step{
+    position:relative;border:1px solid var(--line);border-radius:13px;padding:15px 14px 14px;background:rgba(14,20,29,.72);
+    display:flex;flex-direction:column;gap:6px;min-height:104px;
+  }
+  .step .n{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+  .step b{font-size:13.5px;letter-spacing:-.01em;font-weight:700}
+  .step span{font-size:11.5px;color:var(--muted);line-height:1.55}
+  .step.hitl{border-color:rgba(255,190,92,.42);background:linear-gradient(180deg,rgba(255,190,92,.09),rgba(14,20,29,.72))}
+  .step.hitl .n{color:var(--amber)}
+  .hitl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px}
+  .gate{border:1px solid rgba(255,190,92,.26);border-radius:12px;padding:15px;background:rgba(255,190,92,.05)}
+  .gate b{display:block;font-size:13.5px;margin-bottom:4px}
+  .gate p{font-size:12px;color:var(--muted);line-height:1.6}
+  .gate code{font-family:var(--mono);font-size:10.5px;color:var(--amber);display:inline-block;margin-top:7px}
+
+  /* mcp table */
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:rgba(10,15,23,.5)}
+  table.mcp{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+  table.mcp th{
+    text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
+    padding:13px 16px;border-bottom:1px solid var(--line);font-weight:650;background:rgba(148,170,205,.04);white-space:nowrap;
+  }
+  table.mcp td{padding:15px 16px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6}
+  table.mcp tr:last-child td{border-bottom:none}
+  table.mcp tr:hover td{background:rgba(148,170,205,.03)}
+  table.mcp .srv{font-weight:700;color:#fff;white-space:nowrap}
+  table.mcp .srv small{display:block;font-weight:500;font-size:10.5px;color:var(--dim);font-family:var(--mono);letter-spacing:.02em;margin-top:3px}
+  table.mcp .tools{display:flex;flex-wrap:wrap;gap:5px}
+  table.mcp .tools span{font-family:var(--mono);font-size:10.5px;color:#9fb4d2;background:rgba(148,170,205,.08);border-radius:5px;padding:2px 6px}
+  table.mcp .count{font-family:var(--mono);color:var(--mint);font-size:12px;white-space:nowrap}
+
+  /* perf + compliance */
+  .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+  .panel-card{border:1px solid var(--line);border-radius:16px;background:rgba(14,20,29,.65);padding:22px}
+  .panel-card h3{font-size:16px;margin-bottom:16px;display:flex;align-items:center;gap:9px}
+  .perf-row{display:grid;grid-template-columns:1.15fr 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .perf-row:last-child{border-bottom:none}
+  .perf-row .goal{font-family:var(--mono);font-size:12px;color:var(--mint);white-space:nowrap}
+  .perf-track{height:5px;border-radius:3px;background:rgba(148,170,205,.14);overflow:hidden}
+  .perf-track i{display:block;height:100%;background:linear-gradient(90deg,#2f6fe4,#41e0b4);border-radius:3px}
+  .comp{display:flex;flex-direction:column;gap:10px}
+  .comp-item{border-left:2px solid rgba(91,155,255,.5);padding:2px 0 2px 13px}
+  .comp-item b{font-size:13.5px}
+  .comp-item span{font-size:11px;color:var(--dim);font-family:var(--mono);margin-left:8px}
+  .comp-item p{font-size:12px;color:var(--muted);margin-top:4px}
+
+  /* start */
+  .start-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+  .code-card{border:1px solid var(--line-strong);border-radius:14px;overflow:hidden;background:#060a10}
+  .code-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+  .code-head .copy{margin-left:auto;background:rgba(148,170,205,.1);border:1px solid var(--line);color:#b7c6dc;border-radius:7px;padding:4px 9px;font-size:11px;cursor:pointer;font-family:var(--font)}
+  .code-head .copy:hover{background:rgba(148,170,205,.18);color:#fff}
+  pre{margin:0;padding:16px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.85;color:#c6d6ea}
+  pre .cm{color:#5d708a}
+  pre .k{color:#8fb6f0}
+  pre .s{color:#8fe3c5}
+
+  footer{border-top:1px solid var(--line);padding:44px 0 40px;margin-top:20px;position:relative;z-index:1}
+  .foot-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:28px}
+  .foot-grid h4{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+  .foot-grid a{display:block;font-size:13px;color:var(--muted);padding:4px 0;transition:color .16s}
+  .foot-grid a:hover{color:var(--text)}
+  .foot-brand p{font-size:12.5px;color:var(--dim);margin-top:12px;max-width:34ch;line-height:1.7}
+  .foot-bottom{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--dim)}
+
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (max-width:1080px){
+    .hero-grid{grid-template-columns:minmax(0,1fr)}
+    .console{max-width:520px}
+    .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .arch{grid-template-columns:minmax(0,1fr)}
+    .hitl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .two-col,.start-grid{grid-template-columns:minmax(0,1fr)}
+    .foot-grid{grid-template-columns:1fr 1fr}
+    .flow{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+  }
+  @media (max-width:760px){
+    .wrap{width:calc(100% - 32px)}
+    .nav{display:none}
+    .nav.open{
+      display:flex;position:absolute;left:0;right:0;top:66px;flex-direction:column;gap:2px;
+      background:#0a1018;border-bottom:1px solid var(--line);padding:10px 12px;
+    }
+    .menu-btn{display:inline-flex}
+    .header-actions .btn-ghost{display:none}
+    .brand small{display:none}
+    .grid-3{grid-template-columns:minmax(0,1fr)}
+    .hitl-grid{grid-template-columns:minmax(0,1fr)}
+    .row-input{flex-direction:column}
+    .row-input .btn{align-self:stretch;height:44px;justify-content:center}
+    .panel{padding:16px}
+    .demo-top{padding:12px}
+    .tab{padding:7px 11px;font-size:12.5px}
+    .demo-status{margin-left:0;width:100%;padding-top:2px}
+    .perf-row{grid-template-columns:1fr auto;row-gap:6px}
+    .perf-row .perf-track{grid-column:1 / -1}
+    h1.hero-title{letter-spacing:-.04em}
+    .foot-grid{grid-template-columns:1fr}
+  }
+  @media print{
+    .reveal{opacity:1 !important;transform:none !important}
+    .site-header{position:static}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="site-header">
+  <div class="wrap header-in">
+    <a class="brand" href="#top" aria-label="NARA-AI 홈">
+      <span class="mark" aria-hidden="true">NA</span>
+      <span>NARA-AI<small>National Archives AI</small></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="주요 섹션">
+      <a href="#demo">라이브 데모</a>
+      <a href="#architecture">아키텍처</a>
+      <a href="#pipeline">파이프라인</a>
+      <a href="#mcp">MCP</a>
+      <a href="#quality">성능·준수</a>
+      <a href="#start">시작하기</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-ghost btn-sm" href="https://github.com/changgi/nara-ai-project">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="https://nara-ai-project.vercel.app" target="_blank" rel="noopener">라이브 앱 열기 ↗</a>
+      <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">메뉴</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <span id="top"></span>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>공공기록물 AI 활용 체계 · 프로토타입 v1.0</p>
+        <h1 class="hero-title">기록을 <em>찾고</em>, 분류하고,<br>국민에게 <em>열어주는</em> AI</h1>
+        <p class="hero-lede">
+          훼손된 문서의 판독부터 업무기능 분류, 개인정보 탐지, 의미 기반 검색까지.
+          11단계 파이프라인과 5개 MCP 서버 47개 도구로 기록관리 업무 전체를 잇는
+          국가기록물 지능화 체계입니다.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#demo">브라우저에서 바로 체험</a>
+          <a class="btn btn-ghost" href="https://nara-ai-project.vercel.app" target="_blank" rel="noopener">Vercel 데모 앱 ↗</a>
+        </div>
+        <div class="meta-row">
+          <span class="chip"><b>11</b>단계 파이프라인</span>
+          <span class="chip"><b>5</b>개 MCP 서버 · <b>47</b>도구</span>
+          <span class="chip"><b>17,634</b> BRM 노드</span>
+          <span class="chip"><b>4</b>개 HITL 게이트</span>
+        </div>
+      </div>
+
+      <aside class="console" aria-label="라이브 인스턴스 상태">
+        <div class="console-bar">
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>nara-ai-project.vercel.app</span>
+          <span class="live" id="liveLabel">LIVE</span>
+        </div>
+        <div class="console-body">
+          <dl class="kv" id="statusKv">
+            <dt>GET /health</dt><dd id="vHealth">확인 중…</dd>
+            <dt>version</dt><dd id="vVersion">—</dd>
+            <dt>runtime</dt><dd id="vMode">—</dd>
+            <dt>응답 시간</dt><dd id="vLatency">—</dd>
+            <dt>샘플 기록</dt><dd id="vRecords">—</dd>
+            <dt>CPU 인덱스</dt><dd id="vIndex">—</dd>
+            <dt>BRM 분류체계</dt><dd id="vBrm">—</dd>
+          </dl>
+          <p class="console-foot">
+            이 패널은 실제 배포 인스턴스에 요청해 받은 값입니다.
+            데모는 GPU 없이 CPU 검색(TF-IDF + BM25 하이브리드)으로 동작하며,
+            아래 체험판도 같은 API를 호출합니다.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="block" id="features" aria-labelledby="featuresTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">01 / CAPABILITIES</p>
+          <h2 id="featuresTitle">기록관리 업무의 여섯 가지 접점</h2>
+          <p>판독·분류·기술·심사·검색·품질. 각 단계는 독립된 에이전트이면서 하나의 파이프라인으로 연결됩니다.</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <article class="feature reveal">
+          <div class="ico" aria-hidden="true">⌕</div>
+          <h3>자연어 검색</h3>
+          <p>“일제강점기 토지조사 관련 문서”처럼 업무 용어로 물으면 제목·본문·분류를 함께 보고 후보를 올립니다. 하이브리드 랭킹으로 정확도와 재현율을 동시에 잡습니다.</p>
+          <p class="metric">Recall@10 ≥ 0.90 · TF-IDF + BM25 + Dense + Graph</p>
+        </article>
+        <article class="feature reveal">
+          <div class="ico" aria-hidden="true">▤</div>
+          <h3>BRM 자동 분류</h3>
+          <p>정부기능별분류체계 17,634개 노드에 문서를 매핑합니다. 키워드가 아니라 정책분야 → 소기능까지 경로로 근거를 제시합니다.</p>
+          <p class="metric">F1 ≥ 0.92 · 5단계 계층 · 근거 키워드 표시</p>
+        </article>
+        <article class="feature reveal">
+          <div class="ico" aria-hidden="true">✎</div>
+          <h3>OCR 3모델 앙상블</h3>
+          <p>Qwen3-VL·PaddleOCR·TrOCR의 결과를 교차 검증하고, 한자 병기·날짜 정규화·도메인 사전으로 후처리합니다.</p>
+          <p class="metric">CER ≤ 3% (인쇄) / 7% (필사) / 10% (훼손)</p>
+        </article>
+        <article class="feature reveal">
+          <div class="ico" aria-hidden="true">◇</div>
+          <h3>메타데이터 자동 생성</h3>
+          <p>제목·요약·키워드·개체명을 한 번에 뽑아 기록물 기술(description) 초안을 만듭니다. 사람이 다듬는 것을 전제로 합니다.</p>
+          <p class="metric">ROUGE-1 ≥ 0.85 · 기관·인물·지역·날짜 개체</p>
+        </article>
+        <article class="feature reveal">
+          <div class="ico" aria-hidden="true">⚖</div>
+          <h3>비밀해제 심사 보조</h3>
+          <p>개인정보 6종을 탐지하고 공개 적합성을 법령 근거와 함께 제시합니다. 최종 결정은 반드시 기록물관리 전문가가 합니다.</p>
+          <p class="metric">Precision ≥ 0.95 · HITL 필수 · 법적 근거 인용</p>
+        </article>
+        <article class="feature reveal">
+          <div class="ico" aria-hidden="true">◈</div>
+          <h3>품질·보안 게이트</h3>
+          <p>6항목 품질 검증과 4중 보안 스캔을 통과해야 다음 단계로 넘어갑니다. 모든 판단은 감사 추적이 남습니다.</p>
+          <p class="metric">AI 기본법 · ISMS-P · N2SF · 공공기록물법</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO -->
+  <section class="block" id="demo" aria-labelledby="demoTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">02 / LIVE DEMO</p>
+          <h2 id="demoTitle">설치 없이, 지금 이 화면에서</h2>
+          <p>아래 체험판은 배포된 API를 그대로 호출합니다. 검색·분류·개인정보 탐지를 직접 눌러 확인해 보세요.</p>
+        </div>
+      </div>
+
+      <div class="demo-shell reveal">
+        <div class="demo-top">
+          <div class="tabs" role="tablist" aria-label="데모 종류">
+            <button class="tab" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="true" data-panel="search">⌕ 검색</button>
+            <button class="tab" role="tab" id="tab-classify" aria-controls="panel-classify" aria-selected="false" tabindex="-1" data-panel="classify">▤ 분류</button>
+            <button class="tab" role="tab" id="tab-pii" aria-controls="panel-pii" aria-selected="false" tabindex="-1" data-panel="pii">⚖ 개인정보 탐지</button>
+          </div>
+          <span class="demo-status" id="demoStatus"><i class="b" aria-hidden="true"></i><span id="demoStatusText">API 연결 확인 중…</span></span>
+        </div>
+
+        <!-- search -->
+        <div class="panel" id="panel-search" role="tabpanel" aria-labelledby="tab-search">
+          <form class="row-input" id="searchForm">
+            <div class="field">
+              <label for="q">찾는 기록</label>
+              <input id="q" name="q" type="text" maxlength="500" autocomplete="off" value="일제강점기 토지조사" placeholder="예: 세월호 수습 기록, 국무회의 회의록, 독립운동">
+            </div>
+            <button class="btn btn-primary" type="submit" id="searchBtn">검색</button>
+          </form>
+          <div class="samples" aria-label="예시 질의">
+            <button class="sample" type="button">일제강점기 토지조사</button>
+            <button class="sample" type="button">3.1운동 독립선언</button>
+            <button class="sample" type="button">세월호 수습 기록</button>
+            <button class="sample" type="button">공공기록물 보존 포맷</button>
+            <button class="sample" type="button">국무회의 회의록</button>
+          </div>
+          <div class="out" id="searchOut" aria-live="polite"><p class="hint">검색어를 입력하고 <b>검색</b>을 누르면 실제 API 결과가 표시됩니다.</p></div>
+          <p class="demo-note">결과는 데모 인스턴스의 샘플 기록에서 가져옵니다. 점수는 하이브리드 랭킹 정규화 값이며, 실제 시스템에서는 Milvus 벡터 검색과 RiC-CM 그래프 탐색이 함께 사용됩니다.</p>
+        </div>
+
+        <!-- classify -->
+        <div class="panel" id="panel-classify" role="tabpanel" aria-labelledby="tab-classify" hidden>
+          <form id="classifyForm">
+            <div class="row-input" style="margin-bottom:12px">
+              <div class="field">
+                <label for="cTitle">문서 제목</label>
+                <input id="cTitle" type="text" maxlength="200" value="국무회의 회의록" placeholder="예: 국무회의 회의록">
+              </div>
+              <div class="field">
+                <label for="cAgency">생산 기관 (선택)</label>
+                <input id="cAgency" type="text" maxlength="100" value="국무조정실" placeholder="예: 행정안전부">
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:12px">
+              <label for="cContent">본문</label>
+              <textarea id="cContent" placeholder="분류할 문서의 본문을 붙여넣으세요">국무회의 안건과 대통령 지시사항, 부처 협의 내용을 담은 회의록 철. 후속 조치 이행 상황을 함께 기록하였다.</textarea>
+            </div>
+            <div class="samples" style="margin:0 0 14px">
+              <button class="sample" type="button" data-c="국무회의 회의록|국무조정실|국무회의 안건과 대통령 지시사항, 부처 협의 내용을 담은 회의록 철">회의록</button>
+              <button class="sample" type="button" data-c="일제강점기 토지대장 디지털화|국가기록원|토지조사 사업 관련 토지대장과 지적 원도를 스캔하고 OCR로 텍스트를 추출하였다">토지대장</button>
+              <button class="sample" type="button" data-c="재난 대응 매뉴얼|소방청|화재·지진 등 재난 발생 시 현장 대응 절차와 장비 운용 지침">재난 대응</button>
+            </div>
+            <button class="btn btn-primary" type="submit" id="classifyBtn">분류 실행</button>
+          </form>
+          <div class="out" id="classifyOut" aria-live="polite"><p class="hint">문서를 넣고 <b>분류 실행</b>을 누르면 BRM 경로와 근거가 표시됩니다.</p></div>
+          <p class="demo-note">분류는 17,634개 BRM 노드 사전과 키워드·맥락 점수를 함께 사용합니다. 상위 후보와 근거 키워드를 함께 보여 주어 담당자가 검토할 수 있게 합니다.</p>
+        </div>
+
+        <!-- pii -->
+        <div class="panel" id="panel-pii" role="tabpanel" aria-labelledby="tab-pii" hidden>
+          <form id="piiForm">
+            <div class="field" style="margin-bottom:12px">
+              <label for="piiText">심사할 문서 내용</label>
+              <textarea id="piiText" style="min-height:120px">담당자 홍길동(010-1234-5678)은 2024년 3월 19일 접수된 민원을 처리하였다. 주민등록번호 830319-1234567, 계좌번호 110-123-456789 로 환급금이 지급되었다.</textarea>
+            </div>
+            <button class="btn btn-primary" type="submit" id="piiBtn">탐지 실행</button>
+          </form>
+          <div class="out" id="piiOut" aria-live="polite"><p class="hint">문서를 넣고 <b>탐지 실행</b>을 누르면 개인정보 유형과 마스킹 결과가 표시됩니다.</p></div>
+          <p class="demo-note">탐지 결과는 비밀해제 심사의 입력값입니다. 공개 여부를 자동으로 결정하지 않으며, 모든 전환은 HITL 게이트를 거칩니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section class="block" id="architecture" aria-labelledby="archTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">03 / ARCHITECTURE</p>
+          <h2 id="archTitle">네 개의 층, 하나의 흐름</h2>
+          <p>수집된 기록이 판독·지능화·연결을 거쳐 서비스로 나갑니다. 각 층을 눌러 구성 요소와 저장소 경로를 확인하세요.</p>
+        </div>
+      </div>
+      <div class="arch">
+        <div class="layers reveal" role="group" aria-label="아키텍처 계층">
+          <button class="layer" aria-pressed="true">
+            <span class="ln">L1</span>
+            <span class="ltext"><span class="lh">수집 · 디지털화</span><span class="lp">RAMP 연동, 레이아웃 분석, 3모델 OCR, 후처리</span></span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="layer" aria-pressed="false">
+            <span class="ln">L2</span>
+            <span class="ltext"><span class="lh">지능화</span><span class="lp">BRM 분류, 메타데이터·개체명, 비밀해제 심사, 품질</span></span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="layer" aria-pressed="false">
+            <span class="ln">L3</span>
+            <span class="ltext"><span class="lh">검색 · 연결</span><span class="lp">임베딩·벡터 인덱스, 하이브리드 랭킹, RiC-CM 그래프</span></span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="layer" aria-pressed="false">
+            <span class="ln">L4</span>
+            <span class="ltext"><span class="lh">서비스 · 거버넌스</span><span class="lp">FastAPI, 에이전트 오케스트레이터, MCP, 감사·보안</span></span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <div class="layer-detail reveal" id="layerDetail" aria-live="polite">
+          <h3>수집 · 디지털화</h3>
+          <p class="sub">L1 — INGEST &amp; DIGITIZE</p>
+          <ul>
+            <li>기록물통합서비스플랫폼(RAMP)과 파일 시스템에서 원본을 수집하고, 파일 무결성·형식을 먼저 검사합니다.</li>
+            <li>YOLO 기반 문서 레이아웃 분석으로 표·도장·필사 영역을 나눈 뒤 영역별로 OCR을 겁니다.</li>
+            <li>Qwen3-VL · PaddleOCR · TrOCR 앙상블이 서로의 결과를 검증하고 신뢰도가 낮은 구간을 표시합니다.</li>
+            <li>도메인 사전·한자 병기·날짜 정규화 후처리로 판독문을 기록물 기술에 쓸 수 있는 형태로 만듭니다.</li>
+          </ul>
+          <div class="paths">
+            <code>src/ocr/pipeline/layout_detector.py</code>
+            <code>src/ocr/pipeline/ocr_ensemble.py</code>
+            <code>src/ocr/postprocess/corrector.py</code>
+            <code>src/pipeline/ingest/collector.py</code>
+          </div>
+        </div>
+      </div>
+      <div class="flow reveal" aria-label="데이터 흐름">
+        <div class="node"><b>01</b>수집</div>
+        <div class="node"><b>02</b>판독·정규화</div>
+        <div class="node"><b>03</b>분류·기술</div>
+        <div class="node"><b>04</b>색인·그래프</div>
+        <div class="node"><b>05</b>검색·심사·공개</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section class="block" id="pipeline" aria-labelledby="pipeTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">04 / PIPELINE</p>
+          <h2 id="pipeTitle">11단계, 사람이 멈추는 네 지점</h2>
+          <p>자동화는 앞으로 나아가되, 권한이 필요한 결정은 사람에게 돌아옵니다. 노란 단계는 HITL 게이트가 걸린 지점입니다.</p>
+        </div>
+      </div>
+      <div class="pipe reveal" id="pipeGrid" aria-live="polite"></div>
+      <div class="hitl-grid reveal" id="hitlGrid"></div>
+    </div>
+  </section>
+
+  <!-- MCP -->
+  <section class="block" id="mcp" aria-labelledby="mcpTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">05 / MCP SERVERS</p>
+          <h2 id="mcpTitle">다섯 개 서버, 마흔일곱 개 도구</h2>
+          <p>기록관리 에이전트, 지식그래프, 국제 아카이브, 기록물 법령, RAMP 연동. AI가 기록 업무를 호출하는 표준 인터페이스입니다.</p>
+        </div>
+      </div>
+      <div class="table-wrap reveal">
+        <table class="mcp">
+          <caption class="skip">MCP 서버별 도구 목록</caption>
+          <thead>
+            <tr><th scope="col">서버</th><th scope="col">역할</th><th scope="col">도구</th><th scope="col">수</th></tr>
+          </thead>
+          <tbody id="mcpBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUALITY -->
+  <section class="block" id="quality" aria-labelledby="qTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">06 / QUALITY &amp; COMPLIANCE</p>
+          <h2 id="qTitle">성능 목표와 법적 기준</h2>
+          <p>좋은 모델보다 통과해야 하는 기준이 먼저입니다. 목표치는 파이프라인 품질 게이트의 판정 기준으로 쓰입니다.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel-card reveal">
+          <h3><span class="tag blue">성능</span> 품질 게이트 목표</h3>
+          <div class="perf-row"><span>자연어 검색 Recall@10</span><div class="perf-track"><i style="width:90%"></i></div><span class="goal">≥ 0.90</span></div>
+          <div class="perf-row"><span>BRM 분류 F1</span><div class="perf-track"><i style="width:92%"></i></div><span class="goal">≥ 0.92</span></div>
+          <div class="perf-row"><span>메타데이터 ROUGE-1</span><div class="perf-track"><i style="width:85%"></i></div><span class="goal">≥ 0.85</span></div>
+          <div class="perf-row"><span>OCR 정확도 하한 — 인쇄</span><div class="perf-track"><i style="width:97%"></i></div><span class="goal">CER ≤ 3%</span></div>
+          <div class="perf-row"><span>OCR 정확도 하한 — 필사</span><div class="perf-track"><i style="width:93%"></i></div><span class="goal">CER ≤ 7%</span></div>
+          <div class="perf-row"><span>OCR 정확도 하한 — 훼손</span><div class="perf-track"><i style="width:90%"></i></div><span class="goal">CER ≤ 10%</span></div>
+          <div class="perf-row"><span>비밀해제 PII Precision</span><div class="perf-track"><i style="width:95%"></i></div><span class="goal">≥ 0.95</span></div>
+        </div>
+        <div class="panel-card reveal">
+          <h3><span class="tag amber">준수</span> 적용 법령·기준</h3>
+          <div class="comp" id="compList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- START -->
+  <section class="block" id="start" aria-labelledby="startTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">07 / GET STARTED</p>
+          <h2 id="startTitle">내 환경에서 돌려보기</h2>
+          <p>GPU가 없어도 CPU 모드로 검색·분류·개인정보 탐지를 그대로 실행할 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="start-grid">
+        <div class="code-card reveal">
+          <div class="code-head"><span>Linux / macOS</span><button class="copy" type="button" data-copy="linux">복사</button></div>
+          <pre id="codeLinux"><span class="cm"># 1. 환경 설정</span>
+bash scripts/linux/setup.sh
+
+<span class="cm"># 2. 데모 데이터 색인 (30건)</span>
+python3 scripts/data/index_demo_data.py
+
+<span class="cm"># 3. 서버 시작 — GPU 또는 CPU</span>
+bash run.sh          <span class="cm"># GPU</span>
+bash run.sh --cpu    <span class="cm"># CPU</span>
+
+<span class="cm"># 4. 접속</span>
+<span class="s">http://localhost:8080</span>        <span class="cm"># 웹 UI</span>
+<span class="s">http://localhost:8080/docs</span>   <span class="cm"># Swagger</span></pre>
+        </div>
+        <div class="code-card reveal">
+          <div class="code-head"><span>Windows</span><button class="copy" type="button" data-copy="win">복사</button></div>
+          <pre id="codeWin"><span class="cm">:: 1. 초기 설정</span>
+setup.bat
+
+<span class="cm">:: 2. 데모 데이터 (30건)</span>
+python scripts\data\index_demo_data.py
+
+<span class="cm">:: 3. 서버 시작</span>
+run.bat        <span class="cm">:: GPU</span>
+run_cpu.bat    <span class="cm">:: CPU</span>
+
+<span class="cm">:: 4. 환경 점검 · 테스트</span>
+python run.py --check
+python run.py --test</pre>
+        </div>
+      </div>
+      <p class="demo-note">전체 문서는 저장소의 <b>docs/prd</b>(제품 요구사항)와 <b>docs/tdd</b>(기술 설계)에서 볼 수 있습니다. 배포는 <b>docs/DEPLOY_GUIDE.md</b>를 따릅니다.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top" aria-label="맨 위로">
+          <span class="mark" aria-hidden="true">NA</span>
+          <span>NARA-AI<small>National Archives AI</small></span>
+        </a>
+        <p>AI 기반 국가기록물 지능형 검색·분류·활용 체계. 기록관리 업무의 판단을 대신하지 않고, 판단에 필요한 근거를 더 빠르게 만듭니다.</p>
+      </div>
+      <div>
+        <h4>체험</h4>
+        <a href="https://nara-ai-project.vercel.app" target="_blank" rel="noopener">라이브 앱 (Vercel)</a>
+        <a href="#demo">브라우저 데모</a>
+        <a href="https://nara-ai-project.vercel.app/docs" target="_blank" rel="noopener">API 문서 (Swagger)</a>
+      </div>
+      <div>
+        <h4>문서</h4>
+        <a href="https://github.com/changgi/nara-ai-project/blob/master/docs/prd/product-requirements.md">제품 요구사항 (PRD)</a>
+        <a href="https://github.com/changgi/nara-ai-project/blob/master/docs/tdd/technical-design.md">기술 설계 (TDD)</a>
+        <a href="https://github.com/changgi/nara-ai-project/blob/master/docs/DEPLOY_GUIDE.md">배포 가이드</a>
+      </div>
+      <div>
+        <h4>저장소</h4>
+        <a href="https://github.com/changgi/nara-ai-project">GitHub</a>
+        <a href="https://github.com/changgi/nara-ai-project/blob/master/README.md">README</a>
+        <a href="https://changgi.github.io/nara-ai-project/">GitHub Pages</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 NARA-AI Project · 공공기록물 관리 체계 연구·프로토타입</span>
+      <span>데모 데이터는 학습·시연용 샘플이며 실제 기록물 원문이 아닙니다.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var API = "https://nara-ai-project.vercel.app";
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- header menu ---------- */
+  var menuBtn = $("menuBtn");
+  var nav = $("nav");
+  if (menuBtn && nav) {
+    menuBtn.addEventListener("click", function () {
+      var open = nav.classList.toggle("open");
+      menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    nav.addEventListener("click", function (e) {
+      if (e.target.tagName === "A") {
+        nav.classList.remove("open");
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  /* ---------- reveal ---------- */
+  var reveals = document.querySelectorAll(".reveal");
+  function revealAll() {
+    Array.prototype.forEach.call(reveals, function (el) { el.classList.add("in"); });
+  }
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    reveals.forEach(function (el) { io.observe(el); });
+    /* 스크롤이 없거나 관측이 동작하지 않는 환경에서도 내용이 반드시 보이도록 */
+    window.setTimeout(revealAll, 6000);
+  } else {
+    revealAll();
+  }
+
+  /* ---------- helpers ---------- */
+  function api(path, opts) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 20000);
+    var o = opts || {};
+    o.signal = ctrl.signal;
+    o.headers = { "Content-Type": "application/json" };
+    var t0 = performance.now();
+    return fetch(API + path, o).then(function (res) {
+      return res.text().then(function (txt) {
+        clearTimeout(timer);
+        var ms = Math.round(performance.now() - t0);
+        var data = null;
+        try { data = JSON.parse(txt); } catch (e) { data = null; }
+        if (!res.ok) {
+          var msg = "HTTP " + res.status;
+          if (data && data.detail) {
+            msg += " · " + (typeof data.detail === "string" ? data.detail : "요청 형식을 확인해 주세요");
+          }
+          throw new Error(msg);
+        }
+        return { data: data, ms: ms };
+      });
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function setStatus(kind, text) {
+    var el = $("demoStatus");
+    if (!el) return;
+    el.className = "demo-status" + (kind ? " " + kind : "");
+    $("demoStatusText").textContent = text;
+  }
+
+  /* ---------- live instance panel ---------- */
+  var startAll = performance.now();
+  api("/health")
+    .then(function (r) {
+      var d = r.data || {};
+      $("vHealth").textContent = (d.status === "ok" ? "200 OK" : String(d.status || "응답"));
+      $("vHealth").className = "ok";
+      $("vVersion").textContent = "v" + (d.version || "—");
+      $("vMode").textContent = d.env ? d.env + " · cpu" : "—";
+      $("vLatency").textContent = r.ms + " ms";
+      setStatus("ok", "API 연결됨 · " + r.ms + "ms");
+    })
+    .catch(function () {
+      $("vHealth").textContent = "연결 실패";
+      setStatus("err", "API에 연결할 수 없습니다");
+    });
+
+  api("/stats")
+    .then(function (r) {
+      var d = r.data || {};
+      $("vRecords").textContent = (d.total_records != null ? d.total_records.toLocaleString("ko-KR") + "건" : "—");
+      $("vIndex").textContent = (d.cpu_index_records != null ? d.cpu_index_records.toLocaleString("ko-KR") + "건" : "—");
+      if (d.brm_db && d.brm_db.total) {
+        $("vBrm").textContent = d.brm_db.total.toLocaleString("ko-KR") + " 노드";
+      }
+    })
+    .catch(function () { /* 상태 패널은 health 결과만으로도 의미가 있다 */ });
+
+  /* ---------- tabs ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  function selectTab(name) {
+    tabs.forEach(function (t) {
+      var on = t.dataset.panel === name;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      var panel = $("panel-" + t.dataset.panel);
+      if (panel) panel.hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { selectTab(t.dataset.panel); });
+    t.addEventListener("keydown", function (e) {
+      var k = e.key;
+      if (k !== "ArrowRight" && k !== "ArrowLeft" && k !== "Home" && k !== "End") return;
+      e.preventDefault();
+      var n = i;
+      if (k === "ArrowRight") n = (i + 1) % tabs.length;
+      if (k === "ArrowLeft") n = (i - 1 + tabs.length) % tabs.length;
+      if (k === "Home") n = 0;
+      if (k === "End") n = tabs.length - 1;
+      tabs[n].focus();
+      selectTab(tabs[n].dataset.panel);
+    });
+  });
+
+  /* ---------- search demo ---------- */
+  var SAMPLE_INDEX = [
+    { id: "OCR-001", title: "일제강점기 토지대장 디지털화", text: "국가기록원은 일제강점기 토지대장 30만 건을 디지털화하였다. OCR로 한자·일본어 혼용 문서를 텍스트로 변환하고 지적 원도와 대조하였다." },
+    { id: "A-002", title: "공공기록물 관리 지침 개정안", text: "전자기록물 장기보존 포맷과 메타데이터 표준 개정. 보존 포맷은 PDF/A와 무손실 압축을 원칙으로 한다." },
+    { id: "A-003", title: "국무회의 회의록 (2024)", text: "국무회의 안건과 대통령 지시사항, 부처 협의 내용을 담은 회의록. 후속 조치 이행 상황을 기록하였다." },
+    { id: "A-004", title: "3.1운동 관련 판결문 및 독립선언서", text: "1919년 3.1운동 당시 배포된 독립선언서와 관련 재판 기록. 피의자 신문조서와 판결문이 포함되어 있다." },
+    { id: "A-005", title: "세월호 수습 기록물 응급복구", text: "수침된 수습 기록물의 동결건조와 응급복구 과정, 법의학 감정을 위한 증거 보존 조치를 기록하였다." }
+  ];
+
+  function localSearch(q) {
+    var toks = String(q).toLowerCase().split(/[^0-9a-z가-힣]+/).filter(function (t) { return t.length > 1; });
+    return SAMPLE_INDEX.map(function (rec) {
+      var hay = (rec.title + " " + rec.text).toLowerCase();
+      var score = 0;
+      toks.forEach(function (t) {
+        if (rec.title.toLowerCase().indexOf(t) >= 0) score += 3;
+        var n = hay.split(t).length - 1;
+        score += n;
+      });
+      return { rec: rec, score: score };
+    }).filter(function (x) { return x.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; })
+      .slice(0, 5)
+      .map(function (x) { return { title: x.rec.title, preview: x.rec.text, score: x.score, id: x.rec.id, method: "sample" }; });
+  }
+
+  function renderSearch(list, meta) {
+    var out = $("searchOut");
+    if (!list.length) {
+      out.innerHTML = '<p class="hint">일치하는 기록을 찾지 못했습니다. 다른 낱말로 시도해 보세요.</p>';
+      return;
+    }
+    var max = list.reduce(function (m, r) { return Math.max(m, Number(r.score) || 0); }, 0) || 1;
+    out.innerHTML = list.map(function (r, i) {
+      var pct = Math.max(6, Math.round(((r.score || 0) / max) * 100));
+      return '<article class="result">' +
+        '<div class="rank">' + String(i + 1).padStart(2, "0") + '</div>' +
+        '<div><h4>' + esc(r.title) + ' <span class="tag ' + (r.method === "sample" ? "amber" : "mint") + '">' + (r.method === "sample" ? "sample" : "hybrid") + '</span></h4>' +
+        '<p>' + esc(r.content_preview || r.preview || "") + '</p>' +
+        '<div class="meta-line"><span class="bar"><i style="width:' + pct + '%"></i></span><span>일치도 ' + pct + '%</span>' +
+        (r.id ? '<span>' + esc(r.id) + '</span>' : '') + '</div></div></article>';
+    }).join("") + (meta ? '<p class="demo-note">' + esc(meta) + '</p>' : "");
+  }
+
+  var searchForm = $("searchForm");
+  function runSearch() {
+      var q = $("q").value.trim();
+      if (!q) { $("q").focus(); return; }
+      var btn = $("searchBtn");
+      btn.disabled = true; btn.textContent = "검색 중…";
+      $("searchOut").innerHTML = '<p class="hint">검색 중…</p>';
+      api("/search", { method: "POST", body: JSON.stringify({ query: q, top_k: 5 }) })
+        .then(function (r) {
+          var d = r.data || {};
+          renderSearch(d.results || [], "API 응답 " + r.ms + "ms · 모드 " + (d.mode || "cpu") + " · 전체 " + (d.total != null ? d.total : (d.results || []).length) + "건");
+          setStatus("ok", "검색 완료 · " + r.ms + "ms");
+        })
+        .catch(function (err) {
+          var local = localSearch(q);
+          if (local.length) {
+            renderSearch(local, "API에 연결하지 못해 내장 샘플로 대체했습니다 (" + err.message + ")");
+            setStatus("err", "오프라인 샘플 모드");
+          } else {
+            $("searchOut").innerHTML = '<div class="err-box">검색 요청이 실패했습니다: ' + esc(err.message) +
+              '<br>잠시 후 다시 시도하거나 <a href="' + API + '" target="_blank" rel="noopener">라이브 앱</a>에서 확인해 주세요.</div>';
+            setStatus("err", "검색 실패");
+          }
+        })
+        .then(function () { btn.disabled = false; btn.textContent = "검색"; });
+  }
+  if (searchForm) {
+    searchForm.addEventListener("submit", function (e) { e.preventDefault(); runSearch(); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".samples .sample"), function (b) {
+    if (b.dataset.c) return;
+    b.addEventListener("click", function () {
+      $("q").value = b.textContent.trim();
+      runSearch();
+    });
+  });
+
+  /* ---------- classify demo ---------- */
+  var classifyForm = $("classifyForm");
+  if (classifyForm) {
+    Array.prototype.forEach.call(document.querySelectorAll(".sample[data-c]"), function (b) {
+      b.addEventListener("click", function () {
+        var parts = b.dataset.c.split("|");
+        $("cTitle").value = parts[0] || "";
+        $("cAgency").value = parts[1] || "";
+        $("cContent").value = parts[2] || "";
+      });
+    });
+    classifyForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var title = $("cTitle").value.trim();
+      var content = $("cContent").value.trim();
+      if (!title || !content) { $("cTitle").focus(); return; }
+      var btn = $("classifyBtn");
+      btn.disabled = true; btn.textContent = "분류 중…";
+      $("classifyOut").innerHTML = '<p class="hint">BRM 사전과 대조하는 중…</p>';
+      api("/classify", { method: "POST", body: JSON.stringify({ title: title, content: content, agency: $("cAgency").value.trim() }) })
+        .then(function (r) {
+          var d = r.data || {};
+          var top = d.top || {};
+          var path = String(top.brm_path || "").split(">>").map(function (s) { return s.trim(); }).filter(Boolean);
+          var html = "";
+          if (path.length) {
+            html += '<div class="brm-path">' + path.map(function (p, i) {
+              var last = i === path.length - 1;
+              return (i ? '<span class="sep">›</span>' : "") + (last ? "<b>" + esc(p) + "</b>" : esc(p));
+            }).join("") + '</div>';
+          }
+          html += '<div class="result" style="grid-template-columns:1fr"><div><h4>' + esc(top.brm_name || "분류 결과 없음") +
+            ' <span class="tag mint">' + esc(top.brm_level || "") + '</span>' +
+            ' <span class="conf">신뢰도 ' + (top.confidence != null ? Number(top.confidence).toFixed(2) : "—") + '</span></h4>';
+          if (top.matched_keywords && top.matched_keywords.length) {
+            html += '<div class="meta-line"><span>근거 키워드</span>' +
+              top.matched_keywords.slice(0, 8).map(function (k) { return '<span class="tag">' + esc(k) + '</span>'; }).join("") + '</div>';
+          }
+          html += '</div></div>';
+
+          var results = d.results || [];
+          if (results.length > 1) {
+            html += '<p class="demo-note" style="margin:16px 0 8px">상위 후보</p>';
+            html += results.slice(1, 5).map(function (x) {
+              return '<div class="result" style="grid-template-columns:auto 1fr;padding:10px 14px"><div class="rank">' +
+                String(x.rank || "").padStart(2, "0") + '</div><div><h4 style="font-size:13.5px">' + esc(x.name) +
+                ' <span class="tag">' + esc(x.level || "") + '</span></h4><p style="font-size:12px">' + esc(x.path || "") + '</p></div></div>';
+            }).join("");
+          }
+          if (d.reasoning) {
+            html += '<div class="reason">' + esc(d.reasoning) + '</div>';
+          }
+          $("classifyOut").innerHTML = html;
+          setStatus("ok", "분류 완료 · " + r.ms + "ms");
+        })
+        .catch(function (err) {
+          $("classifyOut").innerHTML = '<div class="err-box">분류 요청이 실패했습니다: ' + esc(err.message) +
+            '<br>잠시 후 다시 시도하거나 <a href="' + API + '" target="_blank" rel="noopener">라이브 앱</a>에서 확인해 주세요.</div>';
+          setStatus("err", "분류 실패");
+        })
+        .then(function () { btn.disabled = false; btn.textContent = "분류 실행"; });
+    });
+  }
+
+  /* ---------- pii demo ---------- */
+  var piiForm = $("piiForm");
+  if (piiForm) {
+    piiForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var text = $("piiText").value.trim();
+      if (!text) { $("piiText").focus(); return; }
+      var btn = $("piiBtn");
+      btn.disabled = true; btn.textContent = "탐지 중…";
+      $("piiOut").innerHTML = '<p class="hint">개인정보 패턴을 검사하는 중…</p>';
+      api("/pii/detect", { method: "POST", body: JSON.stringify({ content: text }) })
+        .then(function (r) {
+          var d = r.data || {};
+          var dets = d.detections || [];
+          var html = "";
+          if (!dets.length) {
+            html = '<p class="hint">탐지된 개인정보가 없습니다.</p>';
+          } else {
+            html += '<div class="pii-list">' + dets.map(function (x) {
+              return '<span class="pii-item"><b>' + esc(x.name || x.type) + '</b> <code>' + esc(x.masked || "") + '</code> ' +
+                '<span class="tag ' + (x.severity === "critical" ? "rose" : "amber") + '">' + esc(x.severity || "") + '</span></span>';
+            }).join("") + '</div>';
+            html += '<p class="demo-note" style="margin:0 0 8px">마스킹 결과 · ' + dets.length + '건 탐지</p>';
+            html += '<div class="masked">' + esc(d.masked_content || "") + '</div>';
+          }
+          $("piiOut").innerHTML = html;
+          setStatus("ok", "탐지 완료 · " + r.ms + "ms");
+        })
+        .catch(function (err) {
+          $("piiOut").innerHTML = '<div class="err-box">탐지 요청이 실패했습니다: ' + esc(err.message) +
+            ' <a href="' + API + '" target="_blank" rel="noopener">라이브 앱에서 확인</a></div>';
+          setStatus("err", "탐지 실패");
+        })
+        .then(function () { btn.disabled = false; btn.textContent = "탐지 실행"; });
+    });
+  }
+
+  /* ---------- architecture ---------- */
+  var LAYERS = [
+    {
+      title: "수집 · 디지털화", sub: "L1 — INGEST & DIGITIZE",
+      items: [
+        "기록물통합서비스플랫폼(RAMP)과 파일 시스템에서 원본을 수집하고 파일 무결성·형식을 먼저 검사합니다.",
+        "YOLO 기반 문서 레이아웃 분석으로 표·도장·필사 영역을 나눈 뒤 영역별로 OCR을 겁니다.",
+        "Qwen3-VL · PaddleOCR · TrOCR 앙상블이 서로의 결과를 검증하고 신뢰도가 낮은 구간을 표시합니다.",
+        "도메인 사전·한자 병기·날짜 정규화 후처리로 판독문을 기록물 기술에 쓸 수 있는 형태로 만듭니다."
+      ],
+      paths: ["src/ocr/pipeline/layout_detector.py", "src/ocr/pipeline/ocr_ensemble.py", "src/ocr/postprocess/corrector.py", "src/pipeline/ingest/collector.py"]
+    },
+    {
+      title: "지능화", sub: "L2 — CLASSIFY & DESCRIBE",
+      items: [
+        "BRM 17,634개 노드 사전과 문맥 점수로 업무기능을 분류하고, 판단 경로를 함께 남깁니다.",
+        "제목·요약·키워드·개체명을 생성해 기록물 기술 초안을 만들고, 담당자가 수정합니다.",
+        "개인정보 6종 탐지와 공개 적합성 평가로 비밀해제 심사를 보조합니다. 최종 판단은 HITL입니다.",
+        "6항목 품질 게이트가 판독률·분류 신뢰도·메타데이터 완성도를 검사합니다."
+      ],
+      paths: ["src/agents/classifier/agent.py", "src/agents/metadata/agent.py", "src/agents/redaction/agent.py", "src/agents/quality/agent.py"]
+    },
+    {
+      title: "검색 · 연결", sub: "L3 — RETRIEVE & LINK",
+      items: [
+        "BGE-M3-Korean 1024차원 임베딩을 Milvus 2.6에 색인하고, GPU가 없으면 TF-IDF + BM25로 폴백합니다.",
+        "제목·본문·분류·기관 신호를 합친 하이브리드 랭킹으로 후보를 정렬합니다.",
+        "RiC-CM 1.0 속성 그래프에 기록·기관·인물·사건을 연결해 “왜 이 기록이 관련 있는지”를 보여줍니다.",
+        "검색 에이전트가 질의를 확장하고, 근거가 약한 후보는 낮은 신뢰도로 표시합니다."
+      ],
+      paths: ["src/search/embedding", "src/search/milvus", "src/search/rag", "src/standards/ric_cm"]
+    },
+    {
+      title: "서비스 · 거버넌스", sub: "L4 — SERVE & GOVERN",
+      items: [
+        "FastAPI가 검색·분류·메타데이터·개인정보·비밀해제·파이프라인 API를 제공하고 Swagger로 문서화합니다.",
+        "LangGraph 오케스트레이터가 6개 에이전트의 순서와 재시도를 관리합니다.",
+        "5개 MCP 서버 47개 도구가 외부 AI 클라이언트에 기록관리 기능을 표준 인터페이스로 노출합니다.",
+        "감사 추적·RBAC·4중 보안 스캔이 모든 단계에 걸려 있고, 배포는 Docker/K8s·Prometheus로 관측됩니다."
+      ],
+      paths: ["api/app.py", "src/agents/orchestrator/graph.py", "config/mcp-registry.json", "infra/k8s"]
+    }
+  ];
+  var detail = $("layerDetail");
+  var layerBtns = Array.prototype.slice.call(document.querySelectorAll(".layer"));
+  function showLayer(i) {
+    var L = LAYERS[i];
+    if (!L || !detail) return;
+    layerBtns.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+    detail.innerHTML = "<h3>" + esc(L.title) + '</h3><p class="sub">' + esc(L.sub) + "</p><ul>" +
+      L.items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") +
+      '</ul><div class="paths">' + L.paths.map(function (p) { return "<code>" + esc(p) + "</code>"; }).join("") + "</div>";
+  }
+  layerBtns.forEach(function (b, i) { b.addEventListener("click", function () { showLayer(i); }); });
+
+  /* ---------- pipeline (live) ---------- */
+  var FALLBACK_STAGES = [
+    { id: 1, name: "수집 (Ingest)", desc: "RAMP/파일시스템에서 기록물 수집" },
+    { id: 2, name: "레이아웃 (Layout)", desc: "YOLO-DocLayout 문서 영역 분석" },
+    { id: 3, name: "OCR", desc: "3모델 앙상블 (Qwen3-VL + PaddleOCR + TrOCR)" },
+    { id: 4, name: "후처리 (Post)", desc: "맞춤법 교정, 한자 병기, 구조화" },
+    { id: 5, name: "분류 (Classify)", desc: "BRM 업무기능 자동 매핑 (F1 ≥ 0.92)" },
+    { id: 6, name: "메타데이터 (Metadata)", desc: "제목/요약/키워드/NER 자동 생성" },
+    { id: 7, name: "비밀해제 (Redaction)", desc: "PII 탐지 + 공개 적합성 [HITL 필수]", hitl: true },
+    { id: 8, name: "임베딩 (Embedding)", desc: "BGE-M3-Korean 1024차원 벡터화" },
+    { id: 9, name: "그래프 (Graph)", desc: "RiC-CM 1.0 지식그래프 노드/관계" },
+    { id: 10, name: "품질 (Quality)", desc: "6항목 품질 검증 게이트" },
+    { id: 11, name: "보안 (Security)", desc: "4중 보안 스캐닝 (ISMS-P)" }
+  ];
+  var FALLBACK_GATES = [
+    { action: "비밀해제 심사", law: "공공기록물법 제34조" },
+    { action: "보존기간 변경", law: "공공기록물법 제38조" },
+    { action: "분류 이의 처리", law: "공공기록물법 제33조" },
+    { action: "폐기 승인", law: "공공기록물법 제26조" }
+  ];
+  var FALLBACK_COMP = [
+    { name: "AI 기본법", date: "2026.1", items: ["HITL 4개", "감사추적", "설명가능성", "편향방지"] },
+    { name: "ISMS-P", date: "2027.7", items: ["JWT+RBAC", "PII 6종", "4중 스캔", "TLS 1.3"] },
+    { name: "N2SF", date: "적용중", items: ["에어갭", "망분리", "데이터주권", "CSAP"] },
+    { name: "공공기록물법", date: "적용중", items: ["비밀해제 HITL", "폐기 2인승인", "30년 공개", "감사 10년"] }
+  ];
+
+  function renderPipeline(stages, gates, comp) {
+    var grid = $("pipeGrid");
+    if (grid) {
+      grid.innerHTML = stages.map(function (s) {
+        return '<div class="step' + (s.hitl ? " hitl" : "") + '"><span class="n">STEP ' +
+          String(s.id).padStart(2, "0") + (s.hitl ? " · HITL" : "") + "</span><b>" + esc(s.name) +
+          "</b><span>" + esc(s.desc) + "</span></div>";
+      }).join("");
+    }
+    var hg = $("hitlGrid");
+    if (hg) {
+      hg.innerHTML = gates.map(function (g) {
+        return '<div class="gate"><b>' + esc(g.action) + "</b><p>" + esc(g.desc || "사람의 검토와 승인이 필요한 결정 지점입니다.") +
+          "</p><code>" + esc(g.law) + "</code></div>";
+      }).join("");
+    }
+    var cl = $("compList");
+    if (cl) {
+      cl.innerHTML = comp.map(function (c) {
+        return '<div class="comp-item"><b>' + esc(c.name) + "</b><span>" + esc(c.date) + "</span><p>" +
+          (c.items || []).map(esc).join(" · ") + "</p></div>";
+      }).join("");
+    }
+  }
+  renderPipeline(FALLBACK_STAGES, FALLBACK_GATES, FALLBACK_COMP);
+  api("/pipeline").then(function (r) {
+    var d = r.data || {};
+    if (d.stages && d.stages.length) {
+      renderPipeline(d.stages, d.hitl_gates && d.hitl_gates.length ? d.hitl_gates : FALLBACK_GATES,
+        d.compliance && d.compliance.length ? d.compliance : FALLBACK_COMP);
+    }
+  }).catch(function () { /* 정적 목록 유지 */ });
+
+  /* ---------- MCP table ---------- */
+  var SERVERS = [
+    { id: "mcp-archive", name: "Archive Agent MCP", role: "기록관리 42개 에이전트 (ARAM-ADK 래핑)", tools: ["classify_record", "appraise_retention", "generate_metadata", "validate_compliance", "check_preservation", "suggest_disposition", "extract_entities", "map_brm_code", "assess_historical_value", "generate_archival_description"] },
+    { id: "mcp-iarna", name: "IARNA Knowledge Graph MCP", role: "RiC-CM 속성 그래프 + 질의 엔진", tools: ["vibe_query", "thesaurus_lookup", "thesaurus_expand", "ontology_map", "graph_neighbors", "graph_path", "record_search", "facility_search", "timeline_query", "explain_query", "vault_stats", "archival_standard"] },
+    { id: "mcp-nara", name: "NARA-CLAW International", role: "NARA·TNA·DPLA 통합 검색 + RG 발굴 + Vision OCR", tools: ["nara_search_catalog", "nara_explore_record_group", "nara_korean_records_scan", "nara_cross_reference_map", "nara_collection_planner", "nara_agency_history", "tna_search", "dpla_search", "vision_ocr_analyze", "vision_classify_document", "excavation_playbook_list", "excavation_strategy"] },
+    { id: "mcp-law", name: "Records Law Advisory", role: "공공기록물법 해석 + 보존기간 산정 + 법적 근거", tools: ["lookup_law_article", "interpret_retention_period", "check_disclosure_criteria", "find_legal_basis", "validate_against_law", "generate_legal_opinion"] },
+    { id: "mcp-ramp", name: "RAMP Platform Integration", role: "기록물통합서비스플랫폼(RAMP) 연동", tools: ["ramp_search_records", "ramp_get_metadata", "ramp_update_classification", "ramp_submit_redaction", "ramp_get_transfer_list", "ramp_check_status", "ramp_export_statistics"] }
+  ];
+  var body = $("mcpBody");
+  if (body) {
+    body.innerHTML = SERVERS.map(function (s) {
+      return "<tr><td><span class=\"srv\">" + esc(s.name) + "<small>" + esc(s.id) + "</small></span></td>" +
+        "<td>" + esc(s.role) + "</td>" +
+        '<td><div class="tools">' + s.tools.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div></td>" +
+        '<td class="count">' + s.tools.length + "</td></tr>";
+    }).join("");
+  }
+
+  /* ---------- copy ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll(".copy"), function (btn) {
+    btn.addEventListener("click", function () {
+      var id = btn.dataset.copy === "linux" ? "codeLinux" : "codeWin";
+      var el = $(id);
+      if (!el) return;
+      var text = el.innerText;
+      var done = function () {
+        btn.textContent = "복사됨";
+        setTimeout(function () { btn.textContent = "복사"; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+      } else { fallback(); }
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "복사 실패"; }
+        document.body.removeChild(ta);
+      }
+    });
+  });
+
+  /* 첫 검색 자동 실행 — 화면이 비어 보이지 않도록 */
+  if (searchForm) { runSearch(); }
+})();
+</script>
+</body>
+</html>

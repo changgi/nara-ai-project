@@ -6,6 +6,15 @@
 
 > "국민을 위한, 국민에 의한, 국민에게 혜택이 돌아가는" AI 기록물 관리 시스템
 
+## 라이브
+
+| 구분 | 주소 | 내용 |
+|---|---|---|
+| **쇼케이스 (GitHub Pages)** | https://changgi.github.io/nara-ai-project/ | 아키텍처 · 11단계 파이프라인 · MCP 47도구 · **브라우저 내 검색/분류/개인정보 탐지 체험** |
+| **데모 앱 (Vercel)** | https://nara-ai-project.vercel.app | 웹 UI (검색 / PII / OCR 교정) · API 문서 `/docs` |
+
+쇼케이스의 체험판은 실제 Vercel 인스턴스 API를 호출합니다 (CPU 모드 · 샘플 기록 25건).
+
 ## 빠른 시작 (Quick Start)
 
 ### Windows
