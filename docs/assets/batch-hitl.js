@@ -1,0 +1,1109 @@
+/* ─────────────────────────────────────────────────────────────
+   NARA-AI · 다건 일괄 파이프라인 + 4대 HITL 게이트 체험
+   - 라이브 Vercel API(/classify · /pii/detect · /redaction/review) 병렬 호출
+   - 연결 실패·한도·오프라인 시 내장 실측 스냅숏 → 로컬 휴리스틱 순으로 폴백
+   - 결과 표 · UTF-8 BOM CSV · 공문서(.doc) 내려받기
+   ───────────────────────────────────────────────────────────── */
+(function () {
+  "use strict";
+
+  var API = "https://nara-ai-project.vercel.app";
+  var SNAP_AT = "2026-12-05 08:25 KST";
+  var $ = function (id) { return document.getElementById(id); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function stamp(d) {
+    d = d || new Date();
+    return String(d.getFullYear()) + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes());
+  }
+  function hhmmss(d) { return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()); }
+
+  /* ══════════════════ 프리셋 ══════════════════ */
+  var PRESETS = [
+    {
+      id: "D-01", title: "국무회의 회의록 철 (1988)", agency: "국무조정실", year: 1988, years: 38,
+      content: "국무회의 안건과 대통령 지시사항, 부처 협의 내용을 담은 회의록 철. 후속 조치 이행 상황을 함께 기록하였다."
+    },
+    {
+      id: "D-02", title: "일제강점기 토지대장 디지털화 (1918)", agency: "국가기록원", year: 1918, years: 108,
+      content: "국가기록원은 일제강점기 토지대장 30만 건을 디지털화하였다. 토지조사 사업 관련 토지대장과 지적 원도를 스캔하고 OCR로 텍스트를 추출하였다."
+    },
+    {
+      id: "D-03", title: "참전유공자 수당 지급 대장 (1995)", agency: "국가보훈부", year: 1995, years: 31,
+      content: "참전유공자 수당 지급 대장. 신청인 박정수(010-2345-6789, 주민등록번호 550612-1234567)에게 계좌번호 351-0123-4567로 수당 32만 원을 지급하였다. 1995년 4월 지급분."
+    },
+    {
+      id: "D-04", title: "개인정보 유출 사고 대응 결과 보고 (2025)", agency: "행정안전부", year: 2025, years: 1,
+      content: "2025년 3월 민원포털 개인정보 유출 사고 대응 결과 보고. 유출 의심 계정 1,204건 중 87건에서 주민등록번호와 연락처가 노출되었다. 신고자 김민지(010-9876-5432)의 이메일 minji.kim@example.go.kr 로 안내문을 발송하였다."
+    },
+    {
+      id: "D-05", title: "재난 대응 매뉴얼 — 화재·지진 (2024)", agency: "소방청", year: 2024, years: 2,
+      content: "화재·지진 등 재난 발생 시 현장 대응 절차와 장비 운용 지침. 상황실 보고 체계, 대피 유도 요령, 복구 지원 절차를 단계별로 기술하였다."
+    }
+  ];
+
+  /* ══════════════════ 내장 실측 스냅숏 (위 API로 직접 측정) ══════════════════ */
+  var SNAP = {"D-01":{"classify":{"top":{"brm_name":"대통령국무총리지시사항관리","brm_level":"소기능","brm_path":"일반공공행정 >> 국정운영 >> 국정통할보좌 >> 국정관리지원 >> 대통령국무총리지시사항관리","confidence":0.99,"matched_keywords":["대통령","지시사항","사항"]},"total":1963,"results":[{"rank":1,"name":"대통령국무총리지시사항관리","level":"소기능","path":"일반공공행정 >> 국정운영 >> 국정통할보좌 >> 국정관리지원 >> 대통령국무총리지시사항관리","confidence":0.99},{"rank":2,"name":"대통령기록관리 제도기획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리 제도기획","confidence":0.944},{"rank":3,"name":"대통령기록관리시스템 운영","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리시스템 운영","confidence":0.944},{"rank":4,"name":"대통령기록물 서비스 제공","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록물 서비스 제공","confidence":0.944}]},"pii":{"count":0,"detections":[],"masked_content":"국무회의 안건과 대통령 지시사항, 부처 협의 내용을 담은 회의록 철. 후속 조치 이행 상황을 함께 기록하였다.","original_length":61},"redaction":{"recommendation":"공개","confidence":0.85,"reasoning":"생산 후 38년 경과 → 30년 원칙적 공개 대상","legal_basis":"공공기록물법 제34조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-02":{"classify":{"top":{"brm_name":"국가기록물","brm_level":"대기능","brm_path":"일반공공행정 >> 일반행정 >> 국가기록물","confidence":0.99,"matched_keywords":["국가기록","국가","기록","기록물"]},"total":2902,"results":[{"rank":1,"name":"국가기록물","level":"대기능","path":"일반공공행정 >> 일반행정 >> 국가기록물","confidence":0.99},{"rank":2,"name":"기록물 정보화 계획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 기록물 활용 >> 기록물 정보화 계획","confidence":0.93},{"rank":3,"name":"대통령기록관리 제도기획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리 제도기획","confidence":0.79},{"rank":4,"name":"대통령기록관리시스템 운영","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리시스템 운영","confidence":0.79}]},"pii":{"count":0,"detections":[],"masked_content":"국가기록원은 일제강점기 토지대장 30만 건을 디지털화하였다. 토지조사 사업 관련 토지대장과 지적 원도를 스캔하고 OCR로 텍스트를 추출하였다.","original_length":79},"redaction":{"recommendation":"공개","confidence":0.85,"reasoning":"생산 후 108년 경과 → 30년 원칙적 공개 대상","legal_basis":"공공기록물법 제34조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-03":{"classify":{"top":{"brm_name":"참전유공자 지원","brm_level":"소기능","brm_path":"사회복지 >> 보훈 >> 제대군인 >> 제대군인교류협력 >> 참전유공자 지원","confidence":0.99,"matched_keywords":["참전유공","참전유공자","유공자","참전","유공"]},"total":1807,"results":[{"rank":1,"name":"참전유공자 지원","level":"소기능","path":"사회복지 >> 보훈 >> 제대군인 >> 제대군인교류협력 >> 참전유공자 지원","confidence":0.99},{"rank":2,"name":"국가유공자 등 안장지원","level":"소기능","path":"사회복지 >> 보훈 >> 지방보훈행정 >> 유공자 등록 및 보상지원 >> 국가유공자 등 안장지원","confidence":0.99},{"rank":3,"name":"국가유공자 등의 요양,양로,양육 지원 시책","level":"소기능","path":"사회복지 >> 보훈 >> 보훈복지 >> 보훈복지사업 >> 국가유공자 등의 요양,양로,양육 지원 시책","confidence":0.99},{"rank":4,"name":"국가유공자 복지시설의 관리.운영","level":"소기능","path":"사회복지 >> 보훈 >> 보훈복지 >> 보훈복지사업 >> 국가유공자 복지시설의 관리.운영","confidence":0.99}]},"pii":{"count":4,"detections":[{"type":"resident_id","name":"주민등록번호","severity":"critical","masked":"55************"},{"type":"phone","name":"전화번호","severity":"high","masked":"01***********"},{"type":"account","name":"계좌번호","severity":"high","masked":"01***********"},{"type":"account","name":"계좌번호","severity":"high","masked":"35***********"}],"masked_content":"참전유공자 수당 지급 대장. 신청인 박정수(01***********, 주민등록번호 55************)에게 계좌번호 35***********로 수당 32만 원을 지급하였다. 1995년 4월 지급분.","original_length":114},"redaction":{"recommendation":"부분공개","confidence":0.85,"reasoning":"생산 후 31년 경과 → 30년 원칙적 공개 대상. PII 4건 탐지 → 가명처리 후 부분공개","legal_basis":"공공기록물법 제34조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-04":{"classify":{"top":{"brm_name":"개인정보 유출 대응","brm_level":"소기능","brm_path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 유출 대응","confidence":0.99,"matched_keywords":["개인정보","인정","유출","대응"]},"total":3540,"results":[{"rank":1,"name":"개인정보 유출 대응","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 유출 대응","confidence":0.99},{"rank":2,"name":"개인정보 침해 대응","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 침해 대응","confidence":0.99},{"rank":3,"name":"주민등록번호변경제도 운영","level":"소기능","path":"일반공공행정 >> 지방행정·재정지원 >> 지방행정 >> 주민제도 >> 주민등록번호변경제도 운영","confidence":0.99},{"rank":4,"name":"개인정보보호 기본계획 및 연차보고서에 관한 사항","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 개인정보정책 >> 개인정보보호 기본계획 및 연차보고서에 관한 사항","confidence":0.99}]},"pii":{"count":3,"detections":[{"type":"phone","name":"전화번호","severity":"high","masked":"01***********"},{"type":"email","name":"이메일","severity":"medium","masked":"mi*********************"},{"type":"account","name":"계좌번호","severity":"high","masked":"01***********"}],"masked_content":"2025년 3월 민원포털 개인정보 유출 사고 대응 결과 보고. 유출 의심 계정 1,204건 중 87건에서 주민등록번호와 연락처가 노출되었다. 신고자 김민지(01***********)의 이메일 mi********************* 로 안내문을 발송하였다.","original_length":144},"redaction":{"recommendation":"비공개 유지","confidence":0.6,"reasoning":"PII 3건 탐지","legal_basis":"공공기록물법 제34조","security_concerns":[]}},"D-05":{"classify":{"top":{"brm_name":"재난현장 대응","brm_level":"소기능","brm_path":"공공질서및안전 >> 안전관리 >> 재난상황 >> 중앙119 상황관리 >> 재난현장 대응","confidence":0.99,"matched_keywords":["재난현장","재난","대응","현장"]},"total":10435,"results":[{"rank":1,"name":"재난현장 대응","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 재난상황 >> 중앙119 상황관리 >> 재난현장 대응","confidence":0.99},{"rank":2,"name":"방재기술연구 지원 및 과제 관리","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 재난관리 >> 방재기술연구 지원 및 과제 관리","confidence":0.863},{"rank":3,"name":"방재기술연구 지원 및 과제 관리","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 재난관리 >> 방재기술연구 지원 및 과제 관리","confidence":0.863},{"rank":4,"name":"기후변화 대응 재난관리 종합대책 추진","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 기후변화대응 >> 기후변화 대응 재난관리 종합대책 추진","confidence":0.828}]},"pii":{"count":0,"detections":[],"masked_content":"화재·지진 등 재난 발생 시 현장 대응 절차와 장비 운용 지침. 상황실 보고 체계, 대피 유도 요령, 복구 지원 절차를 단계별로 기술하였다.","original_length":78},"redaction":{"recommendation":"비공개 유지","confidence":0.6,"reasoning":"특별한 공개 제한 사유 없음","legal_basis":"공공기록물법 제34조","security_concerns":[]}}};
+
+  /* ══════════════════ 정규화 유틸 ══════════════════ */
+  var SEV_RANK = { resident_id: 0, passport: 1, driver_license: 2, phone: 3, email: 4, account: 5 };
+
+  /* 계좌번호 정규식(3~4-2~6-2~6)은 010-1234-5678 같은 휴대전화도 함께 잡는다.
+     같은 마스킹 문자열을 휴대전화가 이미 잡았다면 계좌번호 쪽 중복 탐지를 제거한다. */
+  function dedupePii(list) {
+    var phones = {};
+    (list || []).forEach(function (d) { if (d.type === "phone") phones[d.masked] = true; });
+    var removed = 0;
+    var out = (list || []).filter(function (d) {
+      if (d.type === "account" && phones[d.masked]) { removed++; return false; }
+      return true;
+    });
+    out.sort(function (a, b) {
+      return (SEV_RANK[a.type] == null ? 9 : SEV_RANK[a.type]) - (SEV_RANK[b.type] == null ? 9 : SEV_RANK[b.type]);
+    });
+    return { list: out, removed: removed };
+  }
+
+  function normBrm(raw) {
+    var t = raw && raw.top ? raw.top : raw;
+    if (!t || !t.brm_path) return null;
+    var path = String(t.brm_path).split(">>").map(function (s) { return s.trim(); }).filter(Boolean);
+    return {
+      name: path[path.length - 1] || t.brm_name || "",
+      level: t.brm_level || "",
+      path: path,
+      confidence: t.confidence != null ? Number(t.confidence) : null,
+      keywords: t.matched_keywords || [],
+      total: raw && raw.total != null ? raw.total : null,
+      alts: ((raw && raw.results) || []).slice(0, 4).map(function (x, i) {
+        return {
+          rank: x.rank || i + 1,
+          name: x.name || String(x.path || "").split(">>").pop().trim(),
+          level: x.level || "",
+          path: x.path ? String(x.path).split(">>").map(function (s) { return s.trim(); }).filter(Boolean) : [],
+          confidence: x.confidence != null ? Number(x.confidence) : null
+        };
+      })
+    };
+  }
+
+  function normPii(raw) {
+    var dd = dedupePii((raw && raw.detections) || []);
+    return {
+      count: dd.list.length,
+      removed: dd.removed,
+      types: dd.list,
+      masked: raw && raw.masked_content != null ? raw.masked_content : "",
+      length: raw && raw.original_length != null ? raw.original_length : null,
+      empty: dd.list.length === 0
+    };
+  }
+
+  var VERDICT = {
+    "open": { key: "open", label: "공개" },
+    "partial": { key: "partial", label: "부분공개" },
+    "closed": { key: "closed", label: "비공개" }
+  };
+  function verdictOf(rec) {
+    if (!rec) return null;
+    var k = String(rec).replace(/\s+/g, "");
+    if (k === "공개") return VERDICT.open;
+    if (k === "부분공개") return VERDICT.partial;
+    return VERDICT.closed;
+  }
+  function normRed(raw) {
+    if (!raw || !raw.recommendation) return null;
+    return {
+      verdict: verdictOf(raw.recommendation),
+      raw: raw.recommendation,
+      confidence: raw.confidence != null ? Number(raw.confidence) : null,
+      reasoning: raw.reasoning || "",
+      legal: raw.legal_basis || "",
+      concerns: raw.security_concerns || []
+    };
+  }
+
+  /* 공개 판정 근거의 "PII N건"은 엔진 원문 기준이라, 중복 유형을 정리한 표시 건수와 맞춥니다. */
+  function alignRed(red, pii) {
+    if (!red || !pii || pii.heuristic) return red;
+    var n = pii.count;
+    red.reasoning = String(red.reasoning || "").replace(/PII\s*\d+\s*건/g, "PII " + n + "건");
+    return red;
+  }
+
+  /* ══════════════════ 로컬 폴백 (직접 입력 문서 · API 불가 시) ══════════════════ */
+  var PII_RULES = [
+    { type: "resident_id", name: "주민등록번호", sev: "critical", re: /[0-9]{6}-[1-4][0-9]{6}/g },
+    { type: "passport", name: "여권번호", sev: "critical", re: /\b[A-Z]{1,2}[0-9]{7,8}\b/g },
+    { type: "driver_license", name: "운전면허번호", sev: "critical", re: /\b[0-9]{2}-[0-9]{6}-[0-9]{2}\b/g },
+    { type: "phone", name: "전화번호", sev: "high", re: /01[0-9]-?[0-9]{3,4}-?[0-9]{4}/g },
+    { type: "email", name: "이메일", sev: "medium", re: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g },
+    { type: "account", name: "계좌번호", sev: "high", re: /[0-9]{3,4}-[0-9]{2,6}-[0-9]{2,6}/g }
+  ];
+  function localPii(text) {
+    var text0 = String(text || "");
+    var hits = [];
+    PII_RULES.forEach(function (r) {
+      var m;
+      r.re.lastIndex = 0;
+      while ((m = r.re.exec(text0)) !== null) {
+        hits.push({ start: m.index, end: m.index + m[0].length, text: m[0], type: r.type, name: r.name, sev: r.sev });
+        if (m.index === r.re.lastIndex) r.re.lastIndex++;
+      }
+    });
+    hits.sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+    var taken = [], accepted = [];
+    hits.forEach(function (h) {
+      var overlap = taken.some(function (t) { return h.start < t.end && t.start < h.end; });
+      if (overlap) return;
+      taken.push(h); accepted.push(h);
+    });
+    accepted.sort(function (a, b) { return a.start - b.start; });
+    var masked = text0;
+    for (var i = accepted.length - 1; i >= 0; i--) {
+      var h = accepted[i];
+      var mk = h.text.slice(0, 2) + new Array(Math.max(1, h.text.length - 1)).join("*");
+      masked = masked.slice(0, h.start) + mk + masked.slice(h.end);
+    }
+    var dets = dedupePii(accepted.map(function (h) {
+      return { type: h.type, name: h.name, severity: h.sev, masked: h.text.slice(0, 2) + new Array(Math.max(1, h.text.length - 1)).join("*") };
+    }));
+    return {
+      count: dets.list.length, removed: dets.removed, types: dets.list, masked: masked,
+      length: text0.length, empty: dets.list.length === 0, heuristic: true
+    };
+  }
+  function localVerdict(doc, pii) {
+    var y = Number(doc.years) || 0;
+    var open = y >= 30;
+    var parts = [];
+    if (open) parts.push("생산 후 " + y + "년 경과 → 30년 원칙적 공개 대상");
+    else parts.push("생산 후 " + y + "년 경과 → 아직 30년 공개 원칙 미도달");
+    var v = open ? "open" : "closed";
+    if (pii && pii.count > 0) {
+      if (/국가안보|군사기밀|외교비밀|수사기밀/.test(doc.content)) {
+        v = "closed"; parts.push("비공개 사유 키워드 포함");
+      } else if (open) {
+        v = "partial"; parts.push("PII " + pii.count + "건 탐지 → 가명처리 후 부분공개");
+      } else {
+        parts.push("PII " + pii.count + "건 탐지");
+      }
+    } else if (!open) {
+      parts.push("특별한 공개 제한 사유는 확인되지 않음");
+    }
+    return {
+      verdict: VERDICT[v], raw: VERDICT[v].label + (v === "closed" ? " 유지" : ""),
+      confidence: null, reasoning: parts.join(". "),
+      legal: open ? "공공기록물법 제34조 (30년 경과 기록물 공개 원칙)" : "공공기록물법 제34조",
+      concerns: [], heuristic: true
+    };
+  }
+
+  /* ══════════════════ API ══════════════════ */
+  function apiPost(path, body, timeoutMs) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 12000);
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    return fetch(API + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl.signal
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        clearTimeout(timer);
+        var ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        var data;
+        try { data = JSON.parse(txt); } catch (e) { throw new Error("응답 형식 오류"); }
+        return { data: data, ms: ms };
+      });
+    }, function (err) { clearTimeout(timer); throw err; });
+  }
+
+  function health() {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 6000);
+    return fetch(API + "/health", { signal: ctrl.signal }).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+
+  /* ══════════════════ 일괄 처리 상태 ══════════════════ */
+  var batch = {
+    docs: PRESETS.map(function (p) { return Object.assign({}, p, { checked: true, preset: true }); }),
+    results: {},
+    order: PRESETS.map(function (p) { return p.id; }),
+    running: false,
+    customSeq: 0
+  };
+
+  /* ---------- 문서 목록 ---------- */
+  function renderDocs() {
+    var box = $("batchDocs");
+    if (!box) return;
+    box.innerHTML = batch.docs.map(function (d, i) {
+      var checked = d.checked ? "true" : "false";
+      return '<div class="doc-item" role="checkbox" tabindex="0" aria-checked="' + checked + '" data-id="' + esc(d.id) + '">' +
+        '<span class="box" aria-hidden="true"></span>' +
+        '<span><span class="dt">' + esc(d.title) + '</span>' +
+        '<span class="dm"><span><b>' + esc(d.agency || "기관 미상") + '</b></span><span>' + esc(d.year || "—") + '년 생산</span><span>' + esc(d.content.length) + '자</span></span>' +
+        '<span class="preview">' + esc(d.content) + '</span></span>' +
+        (d.preset ? "" : '<button class="del" type="button" data-del="' + esc(d.id) + '" aria-label="' + esc(d.title) + ' 삭제">삭제</button>') +
+        '</div>';
+    }).join("");
+    var n = batch.docs.filter(function (d) { return d.checked; }).length;
+    var cb = $("batchCount");
+    if (cb) cb.textContent = n + " / " + batch.docs.length + "건 선택";
+    var run = $("batchRun");
+    if (run) run.textContent = (n === 5 ? "5건" : n + "건") + " 일괄 실행";
+  }
+
+  function toggleDoc(id, force) {
+    var d = batch.docs.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    d.checked = typeof force === "boolean" ? force : !d.checked;
+    renderDocs();
+  }
+
+  /* ---------- 진행 ---------- */
+  function progress(on, done, total, label) {
+    var p = $("batchProgress");
+    if (!p) return;
+    p.className = "progress" + (on ? " on" : "");
+    var bar = p.querySelector("i");
+    if (bar) bar.style.width = total ? Math.round((done / total) * 100) + "%" : "0%";
+    var t = $("batchProgressText");
+    if (t) t.textContent = label || (done + " / " + total + "건 완료");
+  }
+
+  function setBatchMode(kind, text) {
+    var el = $("batchMode");
+    if (!el) return;
+    el.innerHTML = '<span class="pill ' + kind + '"><i class="dot" aria-hidden="true"></i>' + esc(text) + "</span>";
+  }
+
+  /* ---------- 한 문서 처리 ---------- */
+  function processDoc(doc) {
+    var snap = SNAP[doc.id] || null;
+    var jobs = [
+      apiPost("/classify", { title: doc.title, content: doc.content, agency: doc.agency || "" }),
+      apiPost("/pii/detect", { content: doc.content }),
+      apiPost("/redaction/review", { title: doc.title, content: doc.content, years_since_creation: Number(doc.years) || 0 })
+    ];
+    return Promise.all(jobs.map(function (p) {
+      return p.then(function (v) { return { ok: true, v: v }; }, function (e) { return { ok: false, e: e }; });
+    })).then(function (r) {
+      var src = { brm: "none", pii: "none", red: "none" };
+      var ms = {};
+      var brm = null, pii = null, red = null;
+
+      if (r[0].ok) { brm = normBrm(r[0].v.data); ms.brm = r[0].v.ms; src.brm = brm ? "live" : "none"; }
+      else if (snap && snap.classify) { brm = normBrm(snap.classify); src.brm = "snap"; }
+
+      if (r[1].ok) { pii = normPii(r[1].v.data); ms.pii = r[1].v.ms; src.pii = "live"; }
+      else if (snap && snap.pii) { pii = normPii(snap.pii); src.pii = "snap"; }
+      else { pii = localPii(doc.content); src.pii = "heur"; }
+
+      if (r[2].ok) { red = normRed(r[2].v.data); ms.red = r[2].v.ms; src.red = red ? "live" : "none"; }
+      else if (snap && snap.redaction) { red = normRed(snap.redaction); src.red = "snap"; }
+      else { red = localVerdict(doc, pii); src.red = "heur"; }
+
+      alignRed(red, pii);
+      return {
+        doc: doc, brm: brm, pii: pii, red: red, src: src, ms: ms,
+        at: new Date(), live: (src.brm === "live" || src.pii === "live" || src.red === "live")
+      };
+    });
+  }
+
+  /* ---------- 실행 ---------- */
+  function runBatch() {
+    if (batch.running) return;
+    var selected = batch.docs.filter(function (d) { return d.checked; });
+    if (!selected.length) {
+      setBatchMode("warn", "처리할 문서를 하나 이상 선택해 주세요");
+      return;
+    }
+    batch.running = true;
+    var runBtn = $("batchRun");
+    if (runBtn) { runBtn.disabled = true; runBtn.textContent = "실행 중…"; }
+    setBatchMode("warn", "라이브 API 병렬 호출 중…");
+    progress(true, 0, selected.length, "0 / " + selected.length + "건 · 요청 준비");
+    var done = 0;
+    var liveCount = 0;
+
+    selected.reduce(function (chain, doc) {
+      return chain.then(function () {
+        progress(true, done, selected.length, done + " / " + selected.length + "건 · 「" + doc.title + "」 처리 중");
+        return processDoc(doc).then(function (res) {
+          batch.results[doc.id] = res;
+          if (!batch.order.includes(doc.id)) batch.order.push(doc.id);
+          if (res.live) liveCount++;
+          done++;
+          progress(true, done, selected.length, done + " / " + selected.length + "건 완료");
+          renderResults();
+          return null;
+        }, function () {
+          done++;
+          return null;
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      batch.running = false;
+      if (runBtn) { runBtn.disabled = false; }
+      renderDocs();
+      progress(true, selected.length, selected.length, selected.length + " / " + selected.length + "건 완료 · 결과 표 생성");
+      if (liveCount === selected.length) setBatchMode("live", "라이브 API " + liveCount + " / " + selected.length + "건");
+      else if (liveCount > 0) setBatchMode("warn", "혼합 · 라이브 " + liveCount + " / " + selected.length + "건 (나머지 폴백)");
+      else setBatchMode("warn", "오프라인 폴백 · 내장 실측 스냅숏 사용");
+      renderResults();
+      syncHitlDocs();
+    });
+  }
+
+  /* ---------- 결과 렌더 ---------- */
+  function sourceTag(res) {
+    if (res.live) return '<span class="tag mint">LIVE</span>';
+    if (res.src.brm === "snap" || res.src.pii === "snap" || res.src.red === "snap") return '<span class="tag amber">스냅숏</span>';
+    return '<span class="tag">휴리스틱</span>';
+  }
+
+  function pct(v) { return v == null ? "—" : Number(v).toFixed(2); }
+
+  function renderResults() {
+    var out = $("batchResults");
+    if (!out) return;
+    var ids = batch.order.filter(function (id) { return batch.results[id]; });
+    if (!ids.length) {
+      out.innerHTML = '<div class="btable"><p class="batch-empty">문서 5건을 선택하고 <b>일괄 실행</b>을 누르면, 문서별 BRM 분류 · 개인정보 탐지 · 공개 판정 초안이 이 표에 정리됩니다.</p></div>';
+      updateSummary([]);
+      setDownloads(false);
+      return;
+    }
+    var rows = ids.map(function (id) {
+      var r = batch.results[id];
+      var d = r.doc;
+      var brm = r.brm;
+      var chips = "";
+      if (brm) {
+        var p = brm.path;
+        var first = p[0] || "—", mid = p.length > 2 ? p[1] : (p[1] || "—");
+        var last = p[p.length - 1];
+        chips = '<div class="brm-cells">' +
+          '<span class="brm-chip"><i>대</i>' + esc(first) + '</span>' +
+          '<span class="brm-chip"><i>중</i>' + esc(mid) + '</span>' +
+          '<span class="brm-chip son"><i>' + esc(brm.level || "소기능") + '</i>' + esc(last) + '</span></div>' +
+          '<small class="brm-meta">' + esc(brm.level || "—") + " · 신뢰도 " + pct(brm.confidence) +
+          (brm.keywords.length ? " · 근거 「" + esc(brm.keywords.slice(0, 4).join(", ")) + "」" : "") + "</small>";
+      } else {
+        chips = '<span class="brm-meta">분류 미제공 — API 연결 후 다시 실행하면 BRM 경로가 채워집니다.</span>';
+      }
+      var piiCell;
+      if (r.pii) {
+        piiCell = '<span class="pii-n' + (r.pii.count ? "" : " zero") + '">' + r.pii.count + "건</span>" +
+          (r.pii.count ? esc(r.pii.types.map(function (x) { return x.name; }).join(" · ")) : "") +
+          "<small>" + (r.pii.count ? "비식별 처리 · 원문 " + esc(r.pii.length || d.content.length) + "자" : "탐지된 개인정보 없음") + "</small>";
+      } else { piiCell = '<span class="brm-meta">—</span>'; }
+      var vd = r.red ? r.red.verdict : null;
+      var vCell = vd ? '<span class="verdict ' + vd.key + '">' + vd.label + '</span><small>' + esc((r.red.reasoning || "").slice(0, 70)) + ((r.red.reasoning || "").length > 70 ? "…" : "") + "</small>" : '<span class="brm-meta">—</span>';
+
+      return '<div class="brow" role="row" data-row="' + esc(id) + '">' +
+        '<span class="b-doc" role="cell" data-label="문서"><b>' + esc(d.title) + '</b><small>' + esc(d.agency || "—") + " · " + esc(d.year || "—") + "년 · " + esc(d.years) + "년 경과</small></span>" +
+        '<span class="b-brm" role="cell" data-label="BRM 대 › 중 › 소기능">' + chips + "</span>" +
+        '<span class="b-pii" role="cell" data-label="개인정보">' + piiCell + "</span>" +
+        '<span class="b-verdict" role="cell" data-label="공개 판정">' + vCell + "</span>" +
+        '<span class="b-src" role="cell" data-label="처리">' + sourceTag(r) + "<br>" + (r.ms && r.ms.brm ? esc(((r.ms.brm / 1000).toFixed(1)) + "s") : "—") + "</span>" +
+        '<button class="b-toggle" type="button" aria-expanded="false" data-toggle="' + esc(id) + '">근거 · 마스킹 보기 ▾</button>' +
+        '<div class="bdetail" hidden id="bd-' + esc(id) + '">' + detailHtml(r) + "</div>" +
+        "</div>";
+    }).join("");
+
+    out.innerHTML = '<div class="btable" role="table" aria-label="다건 일괄 처리 결과">' +
+      '<div class="brow bhead" role="row"><span role="columnheader">문서</span><span role="columnheader">BRM 대 › 중 › 소기능</span>' +
+      '<span role="columnheader">개인정보</span><span role="columnheader">공개 판정</span><span role="columnheader">처리</span></div>' +
+      rows + "</div>";
+    updateSummary(ids.map(function (id) { return batch.results[id]; }));
+    setDownloads(true);
+    bindRowToggles();
+  }
+
+  function detailHtml(r) {
+    var brm = r.brm, pii = r.pii, red = r.red;
+    var alts = "";
+    if (brm && brm.alts.length > 1) {
+      alts = '<div class="bd-box alts-box"><h5>분류 후보</h5><ul class="alts">' +
+        brm.alts.map(function (a) {
+          return "<li><b>" + esc(a.rank) + ". " + esc(a.name) + "</b> · " + esc(a.level || "") + " · 신뢰도 " + pct(a.confidence) +
+            "<br>" + esc((a.path || []).join(" › ")) + "</li>";
+        }).join("") + "</ul></div>";
+    }
+    var masked = '<div class="bd-box"><h5>마스킹 결과' + (pii && pii.removed ? " · 중복 유형 " + pii.removed + "건 정리" : "") + '</h5><p class="masked-mini">' +
+      esc(pii && pii.masked ? pii.masked : "—") + "</p>" +
+      (pii && pii.types.length ? '<div style="margin-top:7px">' + pii.types.map(function (x) {
+        return '<span class="kw">' + esc(x.name) + " " + esc(x.masked) + "</span>";
+      }).join("") + "</div>" : "") + "</div>";
+    var reason = '<div class="bd-box"><h5>판정 근거</h5><p>' + esc((red && red.reasoning) || "—") + "</p>" +
+      (red && red.legal ? '<p style="margin-top:6px;font-size:10.5px;color:var(--dim)">' + esc(red.legal) + "</p>" : "") + "</div>";
+
+    return masked + reason + alts;
+  }
+
+  function bindRowToggles() {
+    $$("[data-toggle]").forEach(function (btn) {
+      if (btn.__bound) return;
+      btn.__bound = true;
+      btn.addEventListener("click", function () {
+        var id = btn.dataset.toggle;
+        var box = $("bd-" + id);
+        if (!box) return;
+        var open = box.hidden;
+        box.hidden = !open;
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.textContent = open ? "근거 · 마스킹 접기 ▴" : "근거 · 마스킹 보기 ▾";
+      });
+    });
+  }
+
+  function updateSummary(list) {
+    var box = $("batchSummary");
+    if (!box) return;
+    if (!list.length) { box.innerHTML = ""; return; }
+    var n = list.length;
+    var open = 0, partial = 0, closed = 0, pii = 0, lowConf = 0;
+    list.forEach(function (r) {
+      if (r.red && r.red.verdict) {
+        if (r.red.verdict.key === "open") open++;
+        else if (r.red.verdict.key === "partial") partial++;
+        else closed++;
+      }
+      if (r.pii) pii += r.pii.count;
+      if (r.brm && r.brm.confidence != null && r.brm.confidence < 0.85) lowConf++;
+    });
+    box.innerHTML =
+      '<div class="sum"><span>처리 문서</span><b>' + n + "건</b></div>" +
+      '<div class="sum"><span>공개</span><b class="open">' + open + "건</b></div>" +
+      '<div class="sum"><span>부분공개</span><b class="partial">' + partial + "건</b></div>" +
+      '<div class="sum"><span>비공개</span><b class="closed">' + closed + "건</b></div>" +
+      '<div class="sum"><span>개인정보 탐지</span><b class="pii">' + pii + "건</b></div>" +
+      '<div class="sum"><span>분류 신뢰도&lt;0.85</span><b>' + lowConf + "건</b></div>";
+  }
+
+  function setDownloads(on) {
+    ["dlCsv", "dlDoc"].forEach(function (id) {
+      var b = $(id);
+      if (b) b.disabled = !on;
+    });
+  }
+
+  /* ---------- 현재 결과 문서 목록 ---------- */
+  function currentResults() {
+    return batch.order.filter(function (id) { return batch.results[id]; }).map(function (id) { return batch.results[id]; });
+  }
+
+  /* ---------- CSV ---------- */
+  function csvCell(v) {
+    var s = v == null ? "" : String(v);
+    return '"' + s.replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
+  }
+  function downloadCsv() {
+    var list = currentResults();
+    if (!list.length) return;
+    var head = ["문서ID", "제목", "생산기관", "생산연도", "경과연수", "BRM대분류", "BRM중분류", "BRM소기능", "BRM노드수준", "BRM경로", "분류신뢰도",
+      "개인정보탐지", "개인정보유형", "마스킹본문", "공개판정", "판정근거", "법적근거", "처리방식", "응답ms"];
+    var lines = [head.map(csvCell).join(",")];
+    list.forEach(function (r) {
+      var p = r.brm ? r.brm.path : [];
+      lines.push([
+        r.doc.id, r.doc.title, r.doc.agency, r.doc.year, r.doc.years,
+        p[0] || "", p.length > 2 ? p[1] : "", p[p.length - 1] || "",
+        r.brm ? r.brm.level : "", p.join(" > "), r.brm && r.brm.confidence != null ? r.brm.confidence : "",
+        r.pii ? r.pii.count : "", r.pii ? r.pii.types.map(function (x) { return x.name; }).join(" / ") : "",
+        r.pii ? r.pii.masked : "", r.red ? r.red.verdict.label : "", r.red ? r.red.reasoning : "", r.red ? r.red.legal : "",
+        r.live ? "live" : (r.src.brm === "snap" || r.src.pii === "snap" || r.src.red === "snap" ? "snapshot" : "heuristic"),
+        r.ms && r.ms.brm ? r.ms.brm : ""
+      ].map(csvCell).join(","));
+    });
+    var csv = "\uFEFF" + lines.join("\r\n") + "\r\n";
+    saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "nara-ai-batch-" + stamp() + ".csv");
+  }
+
+  /* ---------- 공문서(.doc) ---------- */
+  function docHtml() {
+    var list = currentResults();
+    var now = new Date();
+    var docNo = "NARA-AI-일괄-" + now.getFullYear() + "-" + pad2(now.getMonth() + 1) + pad2(now.getDate()) + "-001";
+    var rows = list.map(function (r, i) {
+      var p = r.brm ? r.brm.path : [];
+      return "<tr>" +
+        "<td class=c>" + (i + 1) + "</td>" +
+        "<td>" + esc(r.doc.title) + "<br><span class=s>" + esc(r.doc.agency || "") + " · " + esc(r.doc.year) + "년</span></td>" +
+        "<td>" + esc(p.slice(0, 2).join(" › ") || "—") + "<br><span class=s>" + esc(p[p.length - 1] || "") + " (" + esc(r.brm ? r.brm.level : "") + ")</span></td>" +
+        "<td class=c>" + (r.pii ? r.pii.count : 0) + "건<br><span class=s>" + esc(r.pii ? r.pii.types.map(function (x) { return x.name; }).join("·") : "—") + "</span></td>" +
+        "<td class=c><b>" + esc(r.red ? r.red.verdict.label : "—") + "</b></td>" +
+        "<td>" + esc((r.red ? r.red.reasoning : "") || "—") + "</td>" +
+        "</tr>";
+    }).join("");
+    var attach = list.map(function (r, i) {
+      return "<p class=at><b>[" + (i + 1) + "] " + esc(r.doc.title) + "</b><br>" +
+        "<span class=s>비식별 본문 ·</span> " + esc(r.pii ? r.pii.masked : r.doc.content) + "</p>";
+    }).join("");
+
+    return "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
+      "<head><meta charset='utf-8'><title>공문서 일괄 처리 결과 보고</title>" +
+      "<style>" +
+      "@page{size:A4;margin:20mm 18mm 18mm 20mm}" +
+      "body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10.5pt;line-height:1.7;color:#111}" +
+      ".org{text-align:center;font-size:17pt;font-weight:700;letter-spacing:6pt;margin:0 0 2mm}" +
+      ".rule{border-top:2.5pt solid #1f3864;border-bottom:.6pt solid #1f3864;height:2.5mm;margin-bottom:6mm}" +
+      "table.meta{width:100%;border-collapse:collapse;margin-bottom:6mm}" +
+      "table.meta td{border:.6pt solid #777;padding:2mm 3mm;font-size:9.5pt;vertical-align:top}" +
+      "table.meta td.k{background:#eef2f8;width:22%;font-weight:700}" +
+      ".t{text-align:center;font-size:15pt;font-weight:700;margin:4mm 0 5mm}" +
+      "table.res{width:100%;border-collapse:collapse;font-size:8.6pt}" +
+      "table.res th{border:.6pt solid #555;background:#eef2f8;padding:2mm 1.6mm;font-weight:700;white-space:nowrap}" +
+      "table.res td{border:.6pt solid #999;padding:1.8mm 1.6mm;vertical-align:top}" +
+      "td.c{text-align:center}" +
+      ".s{font-size:8pt;color:#555}" +
+      ".at{font-size:8.8pt;margin:0 0 3mm}" +
+      "h4{font-size:10.5pt;margin:6mm 0 2mm}" +
+      "table.approval{width:52mm;border-collapse:collapse;margin-left:auto;margin-top:8mm;font-size:8.5pt}" +
+      "table.approval td{border:.6pt solid #555;padding:2mm;text-align:center;height:14mm;vertical-align:middle}" +
+      "table.approval td.h{height:6mm;background:#eef2f8;font-weight:700}" +
+      ".warn{font-size:8pt;color:#7a4b00;border:.6pt solid #c39a4a;background:#fdf6e8;padding:2.5mm;margin-top:6mm}" +
+      "</style></head><body>" +
+      "<p class=org>국가기록원</p><div class=rule></div>" +
+      "<table class=meta>" +
+      "<tr><td class=k>문서번호</td><td>" + esc(docNo) + "</td><td class=k>시행일자</td><td>" + now.getFullYear() + "년 " + (now.getMonth() + 1) + "월 " + now.getDate() + "일</td></tr>" +
+      "<tr><td class=k>수신</td><td>기록물관리 전문가</td><td class=k>참조</td><td>기록물정책과</td></tr>" +
+      "<tr><td class=k>제목</td><td colspan=3>공문서 일괄 처리 결과 보고 (BRM 분류 · 개인정보 비식별 · 공개 판정 초안)</td></tr>" +
+      "</table>" +
+      "<p class=t>공문서 일괄 처리 결과</p>" +
+      "<p style='font-size:9.5pt'>1. 관련 : NARA-AI 기록관리 지능화 파이프라인 운영 지침<br>" +
+      "2. 위와 같이 " + list.length + "건의 공문서를 일괄 처리하고 그 결과를 아래와 같이 보고합니다.</p>" +
+      "<table class=res><thead><tr><th>연번</th><th>문서</th><th>BRM 분류</th><th>개인정보</th><th>공개 판정</th><th>판정 근거</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+      "<h4>붙임 · 문서별 비식별 본문</h4>" + attach +
+      "<div class=warn>본 문서는 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. BRM 분류·개인정보 탐지·공개 판정은 AI의 초안이며, 최종 결정은 기록물관리 전문가의 HITL 승인을 거쳐야 합니다. (공공기록물법 제34조)</div>" +
+      "<table class=approval><tr><td class=h>담당</td><td class=h>검토</td><td class=h>승인</td></tr><tr><td></td><td></td><td></td></tr></table>" +
+      "</body></html>";
+  }
+  function downloadDoc() {
+    var list = currentResults();
+    if (!list.length) return;
+    saveBlob(new Blob(["\uFEFF" + docHtml()], { type: "application/msword;charset=utf-8" }), "nara-ai-batch-" + stamp() + ".doc");
+  }
+
+  function saveBlob(blob, name) {
+    var a = document.createElement("a");
+    var url = URL.createObjectURL(blob);
+    a.href = url; a.download = name; a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  /* ══════════════════ HITL 게이트 ══════════════════ */
+  var GATES = [
+    {
+      id: "classify", num: "G1", step: "STEP 05 · 분류", name: "분류 확정", law: "공공기록물법 제33조",
+      agent: "BRM 분류 에이전트",
+      ask: "이 BRM 경로로 분류를 확정할까요?",
+      checks: [
+        "상위 후보와 근거 키워드가 문서 실제 맥락과 맞는지 확인합니다.",
+        "기관 이관 이력·유사 기록물 분류와 충돌하지 않는지 봅니다.",
+        "확정하면 분류 이력이 감사 추적으로 남고, 이후 이의는 제33조 절차를 따릅니다."
+      ],
+      reasons: ["상위 후보가 더 적합", "근거 키워드 약함", "기관 이관 이력 반영 필요", "유사 기록물과 불일치"]
+    },
+    {
+      id: "pii", num: "G2", step: "STEP 07 · 비밀해제", name: "개인정보 비식별 승인", law: "공공기록물법 제34조 · 개인정보보호법 제21조",
+      agent: "비밀해제 심사 에이전트",
+      ask: "탐지된 개인정보를 이 범위로 비식별 처리할까요?",
+      checks: [
+        "탐지 유형과 마스킹 범위가 적절한지 확인합니다.",
+        "정형 패턴에 걸리지 않는 성명·주소·직위 등 비정형 정보가 없는지 봅니다.",
+        "가명처리·부분 마스킹으로 대체할지 결정합니다."
+      ],
+      reasons: ["과잉 마스킹", "탐지 누락 의심", "가명처리로 대체", "마스킹 범위 조정"]
+    },
+    {
+      id: "disclosure", num: "G3", step: "STEP 07 · 공개 심사", name: "공개여부 확정", law: "공공기록물법 제34조",
+      agent: "공개 심사 에이전트",
+      ask: "AI 추천과 같은 공개 판정으로 확정할까요?",
+      checks: [
+        "생산 후 30년 경과 여부와 공개 원칙 적용을 확인합니다.",
+        "제3자 정보·법령상 비공개 사유(제34조 단서)가 있는지 봅니다.",
+        "부분공개 시 비공개로 남길 부분을 특정합니다."
+      ],
+      reasons: ["제3자 정보 포함", "법령상 비공개 사유", "개인정보 보호 필요", "공개 범위 축소"]
+    },
+    {
+      id: "retention", num: "G4", step: "STEP 10 · 보존", name: "보존기간 확정", law: "공공기록물법 제38조",
+      agent: "보존기간 산정 에이전트",
+      ask: "제안된 보존기간으로 확정할까요?",
+      checks: [
+        "기록물 유형별 법정 보존기간과 업무 증빙 필요성을 확인합니다.",
+        "준영구·영구 대상 여부와 평가심의회 심의 대상을 봅니다.",
+        "변경 시 사유와 근거를 함께 기록합니다."
+      ],
+      reasons: ["업무 증빙 필요", "법정 보존기간 미확인", "이력 관리 필요", "평가심의회 회부"]
+    }
+  ];
+  var RETENTION_OPTS = ["준영구", "30년", "10년", "5년", "1년"];
+
+  var hitl = {
+    docId: PRESETS[0].id,
+    gateId: "classify",
+    byDoc: {}
+  };
+
+  function newDocState() {
+    var s = { gates: {}, log: [] };
+    GATES.forEach(function (g) { s.gates[g.id] = { status: "pending", reason: "", choice: null, masks: null, reviseCount: 0 }; });
+    return s;
+  }
+  function docState() {
+    if (!hitl.byDoc[hitl.docId]) hitl.byDoc[hitl.docId] = newDocState();
+    return hitl.byDoc[hitl.docId];
+  }
+
+  function hitlDocList() {
+    var list = batch.docs.map(function (d) { return { id: d.id, title: d.title }; });
+    return list.length ? list : PRESETS.map(function (p) { return { id: p.id, title: p.title }; });
+  }
+
+  function syncHitlDocs() {
+    var sel = $("hitlDoc");
+    if (!sel) return;
+    var list = hitlDocList();
+    var keep = hitl.docId;
+    sel.innerHTML = list.map(function (d) {
+      return '<option value="' + esc(d.id) + '"' + (d.id === keep ? " selected" : "") + ">" + esc(d.title) + "</option>";
+    }).join("");
+    if (!list.some(function (d) { return d.id === keep; }) && list.length) {
+      hitl.docId = list[0].id;
+      sel.value = hitl.docId;
+    }
+  }
+
+  function docOf(id) {
+    return batch.docs.filter(function (d) { return d.id === id; })[0] || PRESETS.filter(function (p) { return p.id === id; })[0] || PRESETS[0];
+  }
+
+  /* 게이트가 참조할 문서 데이터: 일괄 처리 결과 → 내장 스냅숏 → 로컬 계산 */
+  function gateData(id) {
+    var res = batch.results[id];
+    if (res) return res;
+    var doc = docOf(id);
+    var snap = SNAP[id];
+    if (snap) {
+      var pii = normPii(snap.pii);
+      return {
+        doc: doc, brm: normBrm(snap.classify), pii: pii, red: alignRed(normRed(snap.redaction), pii),
+        src: { brm: "snap", pii: "snap", red: "snap" }, ms: {}, at: null, live: false
+      };
+    }
+    var lp = localPii(doc.content);
+    return { doc: doc, brm: null, pii: lp, red: localVerdict(doc, lp), src: { brm: "none", pii: "heur", red: "heur" }, ms: {}, at: null, live: false };
+  }
+
+  function defaultRetention(data) {
+    var path = data.brm ? data.brm.path.join(" ") : "";
+    if (/국가기록물|기록물 관리/.test(path)) return "준영구";
+    if (Number(data.doc.years) >= 30) return "30년";
+    return "10년";
+  }
+
+  function gateSummary(g, data) {
+    if (g.id === "classify") return data.brm ? data.brm.name : "BRM 경로 없음";
+    if (g.id === "pii") return data.pii && data.pii.count ? data.pii.count + "건 · " + data.pii.types.map(function (x) { return x.name; }).join(" · ") : "탐지 없음";
+    if (g.id === "disclosure") return data.red ? "AI 추천 " + data.red.verdict.label : "판정 없음";
+    return "AI 제안 " + defaultRetention(data);
+  }
+
+  function renderGateCards() {
+    var box = $("gateGrid");
+    if (!box) return;
+    var data = gateData(hitl.docId);
+    var st = docState();
+    box.innerHTML = GATES.map(function (g) {
+      var s = st.gates[g.id];
+      var stateTxt = s.status === "approved" ? "승인" : (s.status === "revise" ? "보완 요청" : "대기");
+      return '<button class="gate-card" type="button" role="button" data-gate="' + g.id + '" aria-pressed="' + (hitl.gateId === g.id ? "true" : "false") + '" data-state="' + s.status + '">' +
+        '<span class="gc-state">' + stateTxt + "</span>" +
+        '<span class="gc-top"><span class="gc-num">' + g.num + "</span><span class=\"gc-step\">" + esc(g.step) + "</span></span>" +
+        "<b>" + esc(g.name) + "</b>" +
+        '<span class="gc-ai">' + esc(gateSummary(g, data)) + "</span>" +
+        "</button>";
+    }).join("");
+    var ok = GATES.filter(function (g) { return st.gates[g.id].status === "approved"; }).length;
+    var rev = GATES.filter(function (g) { return st.gates[g.id].status === "revise"; }).length;
+    var cnt = $("hitlCount");
+    if (cnt) cnt.textContent = ok + " / 4 승인" + (rev ? " · 보완 " + rev + "건" : "");
+    var segs = $$("#hitlSegs i");
+    GATES.forEach(function (g, i) {
+      if (!segs[i]) return;
+      segs[i].className = st.gates[g.id].status === "approved" ? "ok" : (st.gates[g.id].status === "revise" ? "rev" : "");
+    });
+    var banner = $("hitlBanner");
+    if (banner) banner.className = "hitl-banner" + (ok === 4 ? " on" : "");
+  }
+
+  function renderGateDetail() {
+    var box = $("gateDetail");
+    if (!box) return;
+    var g = GATES.filter(function (x) { return x.id === hitl.gateId; })[0];
+    var data = gateData(hitl.docId);
+    var st = docState();
+    var s = st.gates[g.id];
+    var left = "", right = "";
+    var extra = "";
+
+    if (g.id === "classify") {
+      var brm = data.brm;
+      if (!brm) {
+        left = '<p class="ask">BRM 분류 결과가 없습니다.</p><p>라이브 API가 연결되면 17,634개 노드 사전으로 분류한 경로가 이 자리에 표시됩니다. 지금은 분류를 확정할 수 없으므로 <b>보완 요청</b>으로 재분류를 지시해 보세요.</p>';
+      } else {
+        left = '<p class="ask">' + esc(g.ask) + "</p>" +
+          '<div class="gd-path">' + brm.path.map(function (p, i) {
+            return "<span>" + esc(p) + "</span>" + (i < brm.path.length - 1 ? '<span style="border:none;background:none;padding:0 1px;color:#4d5f7a">›</span>' : "");
+          }).join("") + "</div>" +
+          '<div class="gd-meta"><span class="tag blue">' + esc(brm.level || "—") + "</span>" +
+          '<span class="tag">신뢰도 ' + pct(brm.confidence) + "</span>" +
+          (brm.keywords.length ? '<span class="tag">근거 ' + brm.keywords.length + "개 키워드</span>" : "") + "</div>" +
+          (brm.keywords.length ? '<p style="margin-top:8px;font-size:11px;color:var(--dim)">' + brm.keywords.slice(0, 6).map(function (k) { return '<span class="kw">' + esc(k) + "</span>"; }).join("") + "</p>" : "");
+        if (brm.alts.length > 1) {
+          extra = '<div class="alt-pick" role="radiogroup" aria-label="분류 후보 선택">' + brm.alts.map(function (a, i) {
+            var sel = (s.choice == null ? 0 : s.choice) === i;
+            return '<label class="' + (sel ? "sel" : "") + '"><input type="radio" name="gdPath" value="' + i + '"' + (sel ? " checked" : "") + ">" +
+              "<span><b>후보 " + esc(a.rank) + "</b> · " + esc(a.name) + " (" + esc(a.level || "—") + ", 신뢰도 " + pct(a.confidence) + ")<br>" +
+              '<span style="font-size:10.5px;color:var(--dim)">' + esc((a.path || []).join(" › ")) + "</span></span></label>";
+          }).join("") + "</div>";
+        }
+      }
+      right = '<h4>확인 필요</h4><ul>' + g.checks.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" +
+        (brm ? '<p style="margin-top:9px;font-size:10.5px;color:var(--dim)">BRM 사전 매칭 ' + esc(brm.total ? Number(brm.total).toLocaleString("ko-KR") : "—") + "건 중 상위 4건을 표시합니다. 다른 후보를 지정하면 그 경로로 확정됩니다.</p>" : "");
+    }
+
+    if (g.id === "pii") {
+      var pii = data.pii || { count: 0, types: [], masked: "" };
+      var masks = s.masks || (pii.types.map(function () { return true; }));
+      left = '<p class="ask">' + esc(g.ask) + "</p>" +
+        (pii.count ? '<div class="pii-checks">' + pii.types.map(function (x, i) {
+          return '<label><input type="checkbox" data-mask="' + i + '"' + (masks[i] !== false ? " checked" : "") + ">" +
+            "<span>" + esc(x.name) + " · " + esc(x.severity) + "</span><code>" + esc(x.masked) + "</code></label>";
+        }).join("") + "</div>" +
+          '<div class="gd-box" style="margin-top:9px"><h4>마스킹 미리보기</h4><p class="masked-mini" style="font-family:var(--mono);font-size:10.5px;line-height:1.8">' + esc(pii.masked) + "</p></div>"
+          : '<p style="font-size:12.5px">이 문서에서는 정형 개인정보가 탐지되지 않았습니다. 비정형 정보(성명·주소·직위)가 없는지 직접 확인한 뒤 승인해 주세요.</p>') +
+        (pii.removed ? '<p style="margin-top:8px;font-size:10.5px;color:var(--dim)">동일 문자열이 여러 유형 패턴에 걸려 중복 집계된 ' + pii.removed + "건은 대표 유형으로 정리했습니다.</p>" : "");
+      right = '<h4>확인 필요</h4><ul>' + g.checks.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
+    }
+
+    if (g.id === "disclosure") {
+      var red = data.red;
+      var cur = s.choice == null && red ? red.verdict.key : (s.choice || (red ? red.verdict.key : "closed"));
+      left = '<p class="ask">' + esc(g.ask) + "</p>" +
+        (red ? '<div class="gd-meta"><span class="verdict ' + red.verdict.key + '">AI 추천 · ' + red.verdict.label + "</span>" +
+          (red.confidence != null ? '<span class="tag">신뢰도 ' + pct(red.confidence) + "</span>" : "") + "</div>" +
+          '<p style="margin-top:9px">' + esc(red.reasoning || "—") + "</p>" +
+          '<p style="margin-top:6px;font-size:10.5px;color:var(--dim)">' + esc(red.legal || "") + "</p>"
+          : '<p style="font-size:12.5px">공개 판정 데이터를 불러오지 못했습니다.</p>') +
+        '<div class="opt-row" role="radiogroup" aria-label="공개 판정">' + ["open", "partial", "closed"].map(function (k) {
+          var v = VERDICT[k];
+          var sel = cur === k;
+          return '<label class="' + (sel ? "sel" : "") + '"><input type="radio" name="gdVerdict" value="' + k + '"' + (sel ? " checked" : "") + ">" +
+            "<span>" + v.label + (red && red.verdict.key === k ? ' <span class="tag mint" style="margin-left:6px">AI 추천</span>' : "") + "</span></label>";
+        }).join("") + "</div>";
+      right = '<h4>확인 필요</h4><ul>' + g.checks.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" +
+        (red && red.concerns && red.concerns.length ? '<p style="margin-top:8px;font-size:11px;color:var(--amber)">보안 우려: ' + esc(red.concerns.join(", ")) + "</p>" : "");
+    }
+
+    if (g.id === "retention") {
+      var def = defaultRetention(data);
+      var rcur = s.choice || def;
+      left = '<p class="ask">' + esc(g.ask) + "</p>" +
+        '<div class="gd-meta"><span class="tag amber">AI 제안 · ' + esc(def) + "</span>" +
+        '<span class="tag">' + esc(data.doc.agency || "—") + "</span>" +
+        '<span class="tag">' + esc(data.doc.year) + "년 생산</span></div>" +
+        '<p style="margin-top:9px">분류 경로와 업무 성격을 기준으로 제안했습니다. 준영구 이상은 평가심의회 심의 대상입니다.</p>' +
+        '<div class="opt-row" role="radiogroup" aria-label="보존기간">' + RETENTION_OPTS.map(function (o) {
+          return '<label class="' + (rcur === o ? "sel" : "") + '"><input type="radio" name="gdRet" value="' + esc(o) + '"' + (rcur === o ? " checked" : "") + "><span>" + esc(o) + (o === def ? '<span class="tag amber" style="margin-left:6px">AI 제안</span>' : "") + "</span></label>";
+        }).join("") + "</div>";
+      right = '<h4>확인 필요</h4><ul>' + g.checks.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>";
+    }
+
+    var stateLine = "";
+    if (s.status === "approved") {
+      stateLine = '<div class="gd-state" style="color:#a9f0da">✓ <b>승인 완료</b> · ' + esc(decisionDetail(g.id, s, data)) + (s.reason ? " · 사유: " + esc(s.reason) : "") + "</div>";
+    } else if (s.status === "revise") {
+      stateLine = '<div class="gd-state" style="color:#ffc9d0">↩︎ <b>보완 요청 ' + (s.reviseCount ? "(" + s.reviseCount + "회차)" : "") + "</b> · 사유: " + esc(s.reason || "—") +
+        "<br><span style=\"color:var(--dim)\">에이전트가 사유를 반영해 다시 올립니다. 재작업 결과를 확인한 뒤 아래에서 승인할 수 있습니다.</span></div>";
+    }
+
+    box.innerHTML =
+      '<div class="gd-head"><div><h3>' + g.num + ". " + esc(g.name) + '</h3><div class="gd-sub">' + esc(g.agent) + " · " + esc(g.step) + " · 대상: " + esc(data.doc.title) + '</div></div><span class="gd-law">' + esc(g.law) + "</span></div>" +
+      '<div class="gd-grid"><div class="gd-box">' + left + "</div><div class=\"gd-box\">" + right + "</div></div>" +
+      extra +
+      '<div class="gd-decide">' +
+      '<div class="field"><label for="gdReason">결정 사유 (보완 요청 시 필수)</label><textarea id="gdReason" maxlength="300" placeholder="예: 상위 후보 2번이 문서 맥락에 더 맞습니다.">' + esc(s.reason || "") + "</textarea></div>" +
+      '<div class="chips">' + g.reasons.map(function (r) { return '<button class="chip-r" type="button" data-reason="' + esc(r) + '">' + esc(r) + "</button>"; }).join("") + "</div>" +
+      '<div class="decide-row" style="margin-top:11px">' +
+      '<button class="btn btn-approve" type="button" id="gdApprove">' + (s.status === "revise" ? "재작업 결과 승인" : "승인") + "</button>" +
+      '<button class="btn btn-revise" type="button" id="gdRevise">보완 요청</button>' +
+      '<button class="btn btn-ghost btn-sm" type="button" id="gdNext">다음 게이트 →</button>' +
+      "</div>" + stateLine + "</div>";
+
+    bindGateDetail(g, data);
+  }
+
+  function decisionDetail(gid, s, data) {
+    if (gid === "classify") {
+      var brm = data.brm;
+      if (!brm) return "분류 없음";
+      var idx = s.choice == null ? 0 : s.choice;
+      var a = brm.alts[idx] || { name: brm.name, level: brm.level };
+      return a.name + " (" + (a.level || brm.level || "—") + ") 확정";
+    }
+    if (gid === "pii") {
+      if (data.pii && data.pii.count === 0) return "탐지 없음 확인";
+      var n = (s.masks || []).filter(Boolean).length;
+      return s.masks ? n + "종 비식별 반영" : (data.pii && data.pii.count ? data.pii.count + "종 비식별 반영" : "탐지 없음 확인");
+    }
+    if (gid === "disclosure") return (VERDICT[s.choice] ? VERDICT[s.choice].label : "—") + " 확정";
+    return (s.choice || "—") + " 확정";
+  }
+
+  function bindGateDetail(g, data) {
+    var textarea = $("gdReason");
+    if (textarea) {
+      textarea.addEventListener("input", function () { docState().gates[g.id].reason = textarea.value; });
+    }
+    $$(".chip-r", $("gateDetail")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var st = docState().gates[g.id];
+        st.reason = (st.reason ? st.reason + " / " : "") + b.dataset.reason;
+        if (textarea) { textarea.value = st.reason; textarea.focus(); }
+      });
+    });
+    $$('input[name="gdPath"]', $("gateDetail")).forEach(function (r) {
+      r.addEventListener("change", function () {
+        var st = docState().gates[g.id];
+        st.choice = Number(r.value);
+        markSelected("gdPath");
+      });
+    });
+    $$('input[name="gdVerdict"]', $("gateDetail")).forEach(function (r) {
+      r.addEventListener("change", function () {
+        docState().gates[g.id].choice = r.value;
+        markSelected("gdVerdict");
+      });
+    });
+    $$('input[name="gdRet"]', $("gateDetail")).forEach(function (r) {
+      r.addEventListener("change", function () {
+        docState().gates[g.id].choice = r.value;
+        markSelected("gdRet");
+      });
+    });
+    $$('input[data-mask]', $("gateDetail")).forEach(function (c) {
+      c.addEventListener("change", function () {
+        var st = docState().gates[g.id];
+        if (!st.masks) st.masks = data.pii.types.map(function () { return true; });
+        st.masks[Number(c.dataset.mask)] = c.checked;
+      });
+    });
+    var ap = $("gdApprove");
+    if (ap) ap.addEventListener("click", function () { decide("approved", g, data); });
+    var rv = $("gdRevise");
+    if (rv) rv.addEventListener("click", function () { decide("revise", g, data); });
+    var nx = $("gdNext");
+    if (nx) nx.addEventListener("click", function () {
+      var i = GATES.findIndex(function (x) { return x.id === g.id; });
+      hitl.gateId = GATES[(i + 1) % GATES.length].id;
+      renderGateCards(); renderGateDetail();
+      var det = $("gateDetail");
+      if (det) det.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
+
+  function markSelected(name) {
+    $$('input[name="' + name + '"]').forEach(function (r) {
+      var lab = r.closest("label");
+      if (lab) lab.classList.toggle("sel", r.checked);
+    });
+  }
+
+  function decide(kind, g, data) {
+    var st = docState();
+    var s = st.gates[g.id];
+    var reasonEl = $("gdReason");
+    var reason = (reasonEl ? reasonEl.value : s.reason || "").trim();
+    if (kind === "revise" && !reason) {
+      if (reasonEl) { reasonEl.focus(); reasonEl.style.borderColor = "rgba(255,122,138,.8)"; }
+      return;
+    }
+    if (kind === "approved") {
+      if (g.id === "classify") {
+        if (s.choice == null) s.choice = 0;
+      }
+      if (g.id === "pii") {
+        if (!s.masks) s.masks = (data.pii && data.pii.types ? data.pii.types.map(function () { return true; }) : []);
+      }
+      if (g.id === "disclosure" && s.choice == null) {
+        s.choice = data.red ? data.red.verdict.key : "closed";
+      }
+      if (g.id === "retention" && s.choice == null) s.choice = defaultRetention(data);
+    }
+    s.status = kind;
+    if (kind === "revise") s.reviseCount = (s.reviseCount || 0) + 1;
+    s.reason = reason;
+
+    st.log.unshift({
+      at: new Date(), gate: g, kind: kind, reason: reason,
+      detail: kind === "approved" ? decisionDetail(g.id, s, data) : "재작업 요청"
+    });
+    renderGateCards();
+    renderGateDetail();
+    renderAudit();
+  }
+
+  function renderAudit() {
+    var ol = $("auditLog");
+    if (!ol) return;
+    var st = docState();
+    if (!st.log.length) {
+      ol.innerHTML = '<li class="log-empty">아직 결정이 없습니다. 게이트에서 승인 또는 보완 요청을 누르면 시각·게이트·사유가 이 로그에 남습니다.</li>';
+      return;
+    }
+    ol.innerHTML = st.log.map(function (l) {
+      return '<li class="' + (l.kind === "approved" ? "approve" : "revise") + '">' +
+        "<time>" + hhmmss(l.at) + "</time>" +
+        "<b>" + esc(l.gate.num + " " + l.gate.name) + "</b>" +
+        '<span class="lg-dec">' + (l.kind === "approved" ? "승인" : "보완 요청") + "</span>" +
+        "<p>" + esc(l.detail) + (l.reason ? " · " + esc(l.reason) : "") + " · 기록물관리 전문가(체험)</p>" +
+        "</li>";
+    }).join("");
+  }
+
+  /* ══════════════════ 초기화 · 바인딩 ══════════════════ */
+  function bindBatch() {
+    var docsBox = $("batchDocs");
+    if (docsBox) {
+      docsBox.addEventListener("click", function (e) {
+        var del = e.target.closest("[data-del]");
+        if (del) {
+          e.stopPropagation();
+          var id = del.dataset.del;
+          batch.docs = batch.docs.filter(function (d) { return d.id !== id; });
+          delete batch.results[id];
+          batch.order = batch.order.filter(function (x) { return x !== id; });
+          renderDocs(); renderResults(); syncHitlDocs();
+          return;
+        }
+        var item = e.target.closest(".doc-item");
+        if (item) toggleDoc(item.dataset.id);
+      });
+      docsBox.addEventListener("keydown", function (e) {
+        if (e.key !== " " && e.key !== "Enter") return;
+        var item = e.target.closest(".doc-item");
+        if (!item) return;
+        e.preventDefault();
+        toggleDoc(item.dataset.id);
+      });
+    }
+    var run = $("batchRun");
+    if (run) run.addEventListener("click", runBatch);
+
+    var reset = $("batchReset");
+    if (reset) reset.addEventListener("click", function () {
+      batch.results = {};
+      batch.order = PRESETS.map(function (p) { return p.id; });
+      batch.docs = PRESETS.map(function (p) { return Object.assign({}, p, { checked: true, preset: true }); });
+      renderDocs(); renderResults(); syncHitlDocs();
+      progress(false, 0, 0, "");
+      setBatchMode("live", "라이브 API 연결됨");
+      health().then(function (h) { setBatchMode("live", "라이브 API 연결됨 · v" + (h.version || "—")); },
+        function () { setBatchMode("warn", "오프라인 · 내장 실측 스냅숏 사용 가능"); });
+    });
+
+    var addBtn = $("addDoc");
+    if (addBtn) addBtn.addEventListener("click", function () {
+      var t = $("newTitle").value.trim();
+      var a = $("newAgency").value.trim();
+      var y = parseInt($("newYear").value, 10);
+      var c = $("newContent").value.trim();
+      if (!c) { $("newContent").focus(); return; }
+      batch.customSeq++;
+      var id = "U-" + pad2(batch.customSeq);
+      var cy = y ? new Date().getFullYear() - y : 0;
+      batch.docs.push({
+        id: id, title: t || "직접 입력 문서 " + batch.customSeq, agency: a || "기관 미입력",
+        year: y || "—", years: cy < 0 ? 0 : cy, content: c, checked: true, preset: false
+      });
+      $("newTitle").value = ""; $("newAgency").value = ""; $("newYear").value = ""; $("newContent").value = "";
+      renderDocs();
+      var det = $("addDocBox");
+      if (det) det.open = false;
+    });
+
+    var csv = $("dlCsv"); if (csv) csv.addEventListener("click", downloadCsv);
+    var doc = $("dlDoc"); if (doc) doc.addEventListener("click", downloadDoc);
+  }
+
+  function bindHitl() {
+    var grid = $("gateGrid");
+    if (grid) {
+      grid.addEventListener("click", function (e) {
+        var card = e.target.closest("[data-gate]");
+        if (!card) return;
+        hitl.gateId = card.dataset.gate;
+        renderGateCards(); renderGateDetail();
+      });
+    }
+    var sel = $("hitlDoc");
+    if (sel) sel.addEventListener("change", function () {
+      hitl.docId = sel.value;
+      renderGateCards(); renderGateDetail(); renderAudit();
+    });
+    var reset = $("hitlReset");
+    if (reset) reset.addEventListener("click", function () {
+      hitl.byDoc[hitl.docId] = newDocState();
+      hitl.gateId = "classify";
+      renderGateCards(); renderGateDetail(); renderAudit();
+    });
+    var resetAll = $("hitlResetAll");
+    if (resetAll) resetAll.addEventListener("click", function () {
+      hitl.byDoc = {}; hitl.gateId = "classify";
+      renderGateCards(); renderGateDetail(); renderAudit();
+    });
+  }
+
+  function init() {
+    if (!$("batchDocs")) return;
+    renderDocs();
+    renderResults();
+    syncHitlDocs();
+    renderGateCards();
+    renderGateDetail();
+    renderAudit();
+    bindBatch();
+    bindHitl();
+    setBatchMode("warn", "API 연결 확인 중…");
+    health().then(function (h) {
+      setBatchMode("live", "라이브 API 연결됨 · v" + (h.version || "—"));
+    }, function () {
+      setBatchMode("warn", "오프라인 · 내장 실측 스냅숏으로 폴백");
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
