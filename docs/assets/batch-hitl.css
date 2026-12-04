@@ -4,6 +4,8 @@
    ───────────────────────────────────────────────────────────── */
 
 /* ---------- 공통 셸 ---------- */
+/* 내비 앵커로 이동할 때 sticky 헤더가 제목을 가리지 않도록 */
+section.block{scroll-margin-top:78px}
 .batch-shell,
 .hitl-shell{
   border:1px solid var(--line-strong);border-radius:var(--radius);
