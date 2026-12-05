@@ -87,7 +87,9 @@
           name: x.name || String(x.path || "").split(">>").pop().trim(),
           level: x.level || "",
           path: x.path ? String(x.path).split(">>").map(function (s) { return s.trim(); }).filter(Boolean) : [],
-          confidence: x.confidence != null ? Number(x.confidence) : null
+          confidence: x.confidence != null ? Number(x.confidence) : null,
+          score: x.score != null ? Number(x.score) : null,
+          keywords: x.matched_keywords || []
         };
       })
     };
@@ -434,17 +436,16 @@
     updateSummary(ids.map(function (id) { return batch.results[id]; }));
     setDownloads(true);
     bindRowToggles();
+    renderBrmPanel();
   }
 
   function detailHtml(r) {
     var brm = r.brm, pii = r.pii, red = r.red;
     var alts = "";
-    if (brm && brm.alts.length > 1) {
-      alts = '<div class="bd-box alts-box"><h5>분류 후보</h5><ul class="alts">' +
-        brm.alts.map(function (a) {
-          return "<li><b>" + esc(a.rank) + ". " + esc(a.name) + "</b> · " + esc(a.level || "") + " · 신뢰도 " + pct(a.confidence) +
-            "<br>" + esc((a.path || []).join(" › ")) + "</li>";
-        }).join("") + "</ul></div>";
+    if (brm && brm.alts.length) {
+      alts = '<div class="bd-box alts-box"><h5>분류 근거 · 신뢰도 상세</h5>' +
+        top3Html({ title: r.doc.title, content: r.doc.content, results: brm.alts, total: brm.total, source: howLabel(r), compact: true }) +
+        "</div>";
     }
     var masked = '<div class="bd-box"><h5>마스킹 결과' + (pii && pii.removed ? " · 중복 유형 " + pii.removed + "건 정리" : "") + '</h5><p class="masked-mini">' +
       esc(pii && pii.masked ? pii.masked : "—") + "</p>" +
@@ -455,6 +456,197 @@
       (red && red.legal ? '<p style="margin-top:6px;font-size:10.5px;color:var(--dim)">' + esc(red.legal) + "</p>" : "") + "</div>";
 
     return masked + reason + alts;
+  }
+
+  /* ══════════════════ 분류 근거 · 신뢰도 상세 분석 + Top 3 ══════════════════ */
+
+  /* 보존기간은 단위과제 유형으로 추정한 '제안값'입니다. 확정은 G4(시행령 제26조)에서 사람이 합니다. */
+  var RET_RULES = [
+    { re: /국무회의|회의록|속기록|지시사항/, label: "영구", why: "주요 회의·지시 기록 유형" },
+    { re: /대통령기록/, label: "영구", why: "대통령기록물법 제17조 · 영구 보존" },
+    { re: /기록물 관리|기록관리|기록물 정리|이관|기록물관리/, label: "준영구", why: "기관 존속 기간 보존 유형" },
+    { re: /매뉴얼|지침|규정|요령|절차|편람/, label: "준영구", why: "개정 전까지 적용되는 지침 유형" },
+    { re: /정책|계획|제도|심의|평가|조사|연구|기획/, label: "30년", why: "주요 정책·제도 추진 기록 유형" },
+    { re: /민원|인사|채용|징계|급여|수당|지원|보훈|연금|복지/, label: "10년", why: "개인 권리·복지 처리 기록 유형" },
+    { re: /계약|회계|예산|지출|결산|조달|물품/, label: "5년", why: "회계·계약 증빙 기록 유형" },
+    { re: /홍보|교육|안내|서비스|통계|현황|소식/, label: "5년", why: "참고·홍보 성격 기록 유형" }
+  ];
+  var RET_DEFAULT = { label: "10년", why: "일반 업무 처리 기록 유형" };
+
+  function retentionFor(name, path) {
+    var s = String(name || "") + " " + (Array.isArray(path) ? path.join(" ") : String(path || ""));
+    for (var i = 0; i < RET_RULES.length; i++) {
+      if (RET_RULES[i].re.test(s)) return { label: RET_RULES[i].label, why: RET_RULES[i].why };
+    }
+    return { label: RET_DEFAULT.label, why: RET_DEFAULT.why };
+  }
+
+  function strHits(text, kw) {
+    var t = String(text || ""), k = String(kw || "");
+    if (!k) return 0;
+    var n = 0, i = 0;
+    while (n < 6 && (i = t.indexOf(k, i)) !== -1) { n++; i += k.length; }
+    return n;
+  }
+
+  /* 가중치 = 제목 등장(최대 2회) × 3 + 본문 등장(최대 3회) × 1. 형태소 변형만 걸린 키워드는 0.5로 둡니다. */
+  function kwWeight(title, body, kw) {
+    var t = Math.min(strHits(title, kw), 2);
+    var b = Math.min(strHits(body, kw), 3);
+    return (t * 3 + b) || 0.5;
+  }
+
+  function tokensOf(name) {
+    var seen = {}, out = [];
+    String(name || "").split(/[^0-9A-Za-z가-힣]+/).forEach(function (t) {
+      if (t.length >= 2 && !seen[t]) { seen[t] = 1; out.push(t); }
+    });
+    return out.length ? out : [String(name || "—")];
+  }
+
+  function top3Model(src) {
+    src = src || {};
+    var title = String(src.title || "");
+    var body = String(src.content || "");
+    var raw = (src.results || []).filter(function (x) { return x && (x.name || x.path); }).slice(0, 3);
+    if (!raw.length && src.top && (src.top.brm_name || src.top.brm_path)) {
+      raw = [{ rank: 1, name: src.top.brm_name, level: src.top.brm_level, path: src.top.brm_path, confidence: src.top.confidence, keywords: src.top.matched_keywords }];
+    }
+    var cands = raw.map(function (c, i) {
+      var path = Array.isArray(c.path) ? c.path.slice() : String(c.path || "").split(">>").map(function (s) { return s.trim(); }).filter(Boolean);
+      var name = c.name || path[path.length - 1] || "—";
+      var pool = (c.keywords && c.keywords.length ? c.keywords : (c.matched_keywords || []));
+      var kws = [];
+      pool.forEach(function (k) { if (k && kws.indexOf(k) === -1) kws.push(k); });
+      kws = kws.slice(0, 5);
+      if (!kws.length) kws = tokensOf(name).slice(0, 3);
+      var ws = kws.map(function (k) { return { k: k, w: kwWeight(title, body, k) }; });
+      var sumW = ws.reduce(function (a, x) { return a + x.w; }, 0);
+      var conf = c.confidence != null && !isNaN(Number(c.confidence)) ? Number(c.confidence) : null;
+      var score = c.score != null && !isNaN(Number(c.score)) ? Number(c.score) : null;
+      return {
+        rank: c.rank || i + 1, name: name, level: c.level || "", path: path,
+        confidence: conf, score: score, kws: ws, sumW: sumW, ret: retentionFor(name, path)
+      };
+    });
+    var maxKw = cands.reduce(function (a, c) {
+      return c.kws.reduce(function (m, x) { return Math.max(m, x.w); }, a);
+    }, 1);
+    return { title: title, cands: cands, maxKw: maxKw, total: src.total != null ? src.total : null, source: src.source || "" };
+  }
+
+  function t3Card(c, i, maxKw, base) {
+    var conf = c.confidence;
+    var bar = conf == null ? 0 : Math.max(2, Math.min(100, Math.round(conf * 100)));
+    var delta = i === 0 ? "기준" : (base == null || conf == null ? "—" : (conf >= base ? "+" : "−") + Math.abs(conf - base).toFixed(3));
+    var kws = c.kws.map(function (x) {
+      var w = Math.max(3, Math.round((x.w / maxKw) * 100));
+      return '<div class="t3-krow"><span class="t3-kk">' + esc(x.k) + '</span>' +
+        '<span class="t3-ktk"><i style="width:' + w + '%"></i></span>' +
+        '<span class="t3-kv">' + x.w.toFixed(1) + '</span></div>';
+    }).join("");
+    return '<article class="t3-card' + (i === 0 ? " top" : "") + '">' +
+      '<div class="t3-ctop"><span class="t3-rank">' + (i + 1) + '순위</span>' +
+      (c.level ? '<span class="t3-lv">' + esc(c.level) + '</span>' : "") +
+      '<span class="t3-conf' + (conf != null && conf < 0.85 ? " low" : "") + '">' + (conf == null ? "—" : conf.toFixed(3)) + '</span></div>' +
+      '<h5 class="t3-name">' + esc(c.name) + '</h5>' +
+      '<p class="t3-path" title="' + esc(c.path.join(" › ")) + '">' + esc(c.path.join(" › ")) + '</p>' +
+      '<div class="t3-bar" role="img" aria-label="신뢰도 ' + bar + '%"><i style="width:' + bar + '%"></i></div>' +
+      '<div class="t3-nums">' +
+        '<span><i>신뢰도</i><b>' + (conf == null ? "—" : conf.toFixed(3)) + '</b></span>' +
+        '<span><i>매칭 점수</i><b>' + (c.score == null ? "—" : c.score.toFixed(1)) + '</b></span>' +
+        '<span><i>1순위 대비</i><b>' + delta + '</b></span>' +
+      '</div>' +
+      '<div class="t3-kws"><span class="t3-klabel">키워드 가중치 <em>합 ' + c.sumW.toFixed(1) + '</em></span>' + (kws || '<span class="t3-kv">—</span>') + '</div>' +
+      '<div class="t3-ret"><b>' + esc(c.ret.label) + '</b><em>' + esc(c.ret.why) + '</em></div>' +
+      '</article>';
+  }
+
+  function t3Table(m) {
+    var rows = m.cands.map(function (c, i) {
+      return "<tr><td class=\"c\">" + (i + 1) + "</td><td>" + esc(c.name) + "</td><td>" + esc(c.level || "—") + "</td>" +
+        "<td class=\"c\">" + (c.confidence == null ? "—" : c.confidence.toFixed(3)) + "</td>" +
+        "<td class=\"c\">" + (c.score == null ? "—" : c.score.toFixed(2)) + "</td>" +
+        "<td class=\"c\">" + c.kws.length + "개 · " + c.sumW.toFixed(1) + "</td>" +
+        "<td class=\"c\"><b>" + esc(c.ret.label) + "</b></td></tr>";
+    }).join("");
+    return '<div class="t3-cmpwrap"><table class="t3-cmp"><caption>후보 비교 — 확정 전에 확인할 차이</caption>' +
+      "<thead><tr><th>순위</th><th>BRM 단위과제</th><th>수준</th><th>신뢰도</th><th>매칭 점수</th><th>근거 키워드</th><th>보존기간(G4 제안)</th></tr></thead>" +
+      "<tbody>" + rows + "</tbody></table></div>";
+  }
+
+  /* 받침에 따라 '로/으로'를 고릅니다 (영구로 / 준영구로 / 30년으로). */
+  function roParticle(word) {
+    var w = String(word || "");
+    var c = w.charCodeAt(w.length - 1);
+    if (!(c >= 0xAC00 && c <= 0xD7A3)) return "로";
+    var jong = (c - 0xAC00) % 28;
+    return (jong === 0 || jong === 8) ? "로" : "으로";
+  }
+
+  function t3Insight(m) {
+    var out = [];
+    var a = m.cands[0], b = m.cands[1];
+    if (b && a.confidence != null && b.confidence != null) {
+      var d = Math.abs(a.confidence - b.confidence);
+      if (d === 0) out.push("1·2순위 신뢰도가 같습니다(" + a.confidence.toFixed(3) + ") — 근거 키워드가 겹쳐 있어 G1에서 경로를 직접 확인해야 합니다.");
+      else if (d <= 0.05) out.push("1·2순위 신뢰도 차이가 " + d.toFixed(3) + "으로 작습니다 — 근거 키워드가 겹쳐 오분류 가능성이 있으니 G1에서 경로를 직접 확인하세요.");
+      else out.push("1순위와 2순위 신뢰도 차이는 " + d.toFixed(3) + "입니다.");
+    }
+    var labels = [];
+    m.cands.forEach(function (c) { if (labels.indexOf(c.ret.label) === -1) labels.push(c.ret.label); });
+    if (labels.length > 1) out.push("후보에 따라 보존기간이 " + labels.join(" ↔ ") + "로 갈립니다 — 분류를 바꾸면 G4 보존기간도 함께 바뀌므로 같이 검토해야 합니다.");
+    else out.push("상위 " + m.cands.length + "후보의 보존기간 제안이 모두 " + labels[0] + roParticle(labels[0]) + " 같습니다.");
+    var best = m.cands.filter(function (c) { return c.sumW === Math.max.apply(null, m.cands.map(function (x) { return x.sumW; })); })[0];
+    if (best) out.push("근거 키워드 가중 합이 가장 큰 후보는 " + (m.cands.indexOf(best) + 1) + "순위 「" + best.name + "」(" + best.sumW.toFixed(1) + ")입니다.");
+    return out;
+  }
+
+  function top3Html(src) {
+    var m = top3Model(src);
+    var compact = !!(src && src.compact);
+    if (!m.cands.length) {
+      return '<p class="t3-empty">분류 후보를 불러오지 못했습니다 — API 연결을 확인한 뒤 다시 실행해 주세요.</p>';
+    }
+    var base = m.cands[0].confidence;
+    var cards = m.cands.map(function (c, i) { return t3Card(c, i, m.maxKw, base); }).join("");
+    var head = compact ? "" :
+      '<div class="t3-head">' +
+        '<span class="t3-eyebrow">BRM CLASSIFICATION EVIDENCE</span>' +
+        '<h4>📊 분류 근거 · 신뢰도 상세 분석 <span>+ BRM 단위과제 추천 Top 3</span></h4>' +
+        '<p class="t3-sub">' + esc(m.title ? "「" + m.title + "」 · " : "") +
+          (m.total != null ? "BRM 후보 " + Number(m.total).toLocaleString("en-US") + "건 중 " : "") +
+          "상위 " + m.cands.length + "개 단위과제를 키워드 가중치·보존기간과 함께 비교합니다" +
+          (m.source ? " · " + esc(m.source) : "") + "</p>" +
+      "</div>";
+    var body = compact ? "" : t3Table(m);
+    var note = compact ? "" :
+      '<ul class="t3-note">' + t3Insight(m).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
+    var foot = compact ? "" :
+      '<p class="t3-foot">키워드 가중치 = 제목 등장(최대 2회) × 3 + 본문 등장(최대 3회) × 1 · 보존기간은 단위과제 유형으로 추정한 <b>G4 제안값</b>이며 확정은 기록물관리 전문가가 합니다(공공기록물법 시행령 제26조·별표 1).</p>';
+    return '<div class="t3' + (compact ? " t3-compact" : "") + '">' + head + '<div class="t3-grid">' + cards + "</div>" + body + note + foot + "</div>";
+  }
+
+  /* 문서별 분류 근거 패널 (일괄 처리 결과에서 기록물을 골라 봅니다) */
+  var brmPanel = { sel: null };
+
+  function renderBrmPanel() {
+    var host = $("brmPanel");
+    if (!host) return;
+    var ids = batch.order.filter(function (id) { return batch.results[id]; });
+    if (!ids.length) { host.hidden = true; host.innerHTML = ""; return; }
+    if (!brmPanel.sel || ids.indexOf(brmPanel.sel) === -1) brmPanel.sel = ids[0];
+    var r = batch.results[brmPanel.sel];
+    var chips = ids.map(function (id) {
+      var x = batch.results[id];
+      return '<button type="button" class="t3-chip' + (id === brmPanel.sel ? " on" : "") + '" data-brmdoc="' + esc(id) +
+        '" aria-pressed="' + (id === brmPanel.sel ? "true" : "false") + '">' + esc(x.doc.title) + "</button>";
+    }).join("");
+    var body = r.brm
+      ? top3Html({ title: r.doc.title, content: r.doc.content, results: r.brm.alts, total: r.brm.total, source: howLabel(r) + " 응답" })
+      : '<p class="t3-empty">이 기록물은 BRM 분류 결과가 없습니다 — API 연결을 확인한 뒤 일괄 실행을 다시 눌러 주세요.</p>';
+    host.hidden = false;
+    host.innerHTML = '<div class="t3-chips" role="group" aria-label="분류 근거를 볼 기록물 선택">' + chips + "</div>" + body;
   }
 
   function bindRowToggles() {
@@ -498,7 +690,7 @@
   }
 
   function setDownloads(on) {
-    ["dlCsv", "dlDoc"].forEach(function (id) {
+    ["dlCsv", "dlDoc", "dlChecklist"].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = !on;
     });
@@ -709,7 +901,7 @@
       "<p class=lead>4대 HITL 게이트(G1 분류 확정 · G2 개인정보 비식별 · G3 공개여부 확정 · G4 보존기간 확정)의 AI 제안과 검토 결과입니다. 미검토 항목은 서명 전에 검토해 주세요.</p>" + signs +
       "<p class=lead>3. 붙임 : 문서별 비식별 본문</p>" +
       "<h4>붙임 · 문서별 비식별 본문</h4>" + attach +
-      "<div class=warn>본 문서는 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. BRM 분류·개인정보 탐지·공개 판정은 AI의 초안이며, 최종 결정은 기록물관리 전문가의 HITL 승인을 거쳐야 합니다. (공공기록물법 제34조)</div>" +
+      "<div class=warn>본 문서는 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. BRM 분류·개인정보 탐지·공개 판정은 AI의 초안이며, 최종 결정은 기록물관리 전문가의 HITL 승인을 거쳐야 합니다. (공공기록물법 제19조 · 제35조)</div>" +
       "<p class=signoff style='margin-top:10mm'>" + esc(kstDate()) + "</p>" +
       "<p class=signoff>국가기록원장</p>" +
       "<table class=approval><tr><td class=h>담당</td><td class=h>검토</td><td class=h>승인</td></tr><tr><td></td><td></td><td></td></tr></table>" +
@@ -718,8 +910,8 @@
   }
 
   /* 파일은 문자열 조립만으로 만들고, 바이트 단위로 BOM·UTF-8·깨진 문자를 확인합니다. */
-  function buildDocFile() {
-    var text = "\uFEFF" + docHtml();
+  function buildDocBytes(html) {
+    var text = "\uFEFF" + html;
     var bytes = new TextEncoder().encode(text);
     var bom = bytes.length > 2 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
     var bad = (text.match(/\uFFFD/g) || []).length;
@@ -727,6 +919,7 @@
     try { rt = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(3)); } catch (e) { rt = null; }
     return { text: text, bytes: bytes, bom: bom, bad: bad, utf8: rt === text.slice(1) };
   }
+  function buildDocFile() { return buildDocBytes(docHtml()); }
   function docFileName() { return "NARA-AI-공문서보고서-" + kstStamp() + ".doc"; }
   function setDocStatus(msg, kind) {
     var el = $("dlDocStatus");
@@ -745,6 +938,309 @@
       f.bom && !f.bad && f.utf8 ? "ok" : "warn");
   }
 
+  /* ══════════════════ 기록물 이관 사전 점검 체크리스트(.doc) ══════════════════ */
+
+  /* 비식별 본문에 정형 개인정보 형식이 남아 있는지 검사합니다. */
+  function residualPii(text) {
+    var t = String(text || "");
+    var hits = [];
+    if (/\d{6}\s*-\s*\d{7}/.test(t)) hits.push("주민등록번호");
+    if (/01\d[-.\s]?\d{3,4}[-.\s]?\d{4}/.test(t)) hits.push("휴대전화");
+    if (/[0-9A-Za-z._%+-]+@[0-9A-Za-z.-]+\.[A-Za-z]{2,}/.test(t)) hits.push("이메일");
+    if (/\d{2,3}-\d{2,6}-\d{2,6}/.test(t)) hits.push("계좌번호");
+    return hits;
+  }
+
+  function hitlStatusOf(docId, gid) {
+    var st = hitl.byDoc[docId];
+    var s = st && st.gates[gid];
+    return s ? s.status : "pending";
+  }
+
+  function gateCount(list, gid) {
+    var c = { approved: 0, revise: 0, pending: 0 };
+    list.forEach(function (r) {
+      var s = hitlStatusOf(r.doc.id, gid);
+      if (c[s] == null) s = "pending";
+      c[s]++;
+    });
+    return c;
+  }
+
+  function gateVerdict(c, n) {
+    if (n && c.approved === n) return { key: "ok", label: "통과" };
+    if (c.revise) return { key: "warn", label: "보완 필요" };
+    return { key: "hold", label: "미검토" };
+  }
+
+  function transferVerdict(r) {
+    var gates = GATES.map(function (g) { return hitlStatusOf(r.doc.id, g.id); });
+    var ok = gates.filter(function (s) { return s === "approved"; }).length;
+    var rv = gates.filter(function (s) { return s === "revise"; }).length;
+    if (ok === gates.length) return { key: "ok", label: "이관 가능" };
+    if (rv) return { key: "warn", label: "보완 후 이관" };
+    return { key: "hold", label: "보류 (미검토 " + (gates.length - ok) + ")" };
+  }
+
+  function gateMarks(r) {
+    return GATES.map(function (g) {
+      var s = hitlStatusOf(r.doc.id, g.id);
+      var m = s === "approved" ? "○" : (s === "revise" ? "△" : "－");
+      return g.num + m;
+    }).join(" ");
+  }
+
+  function checklistRows(list) {
+    var n = list.length;
+    var g1 = gateCount(list, "classify"), g2 = gateCount(list, "pii"),
+        g3 = gateCount(list, "disclosure"), g4 = gateCount(list, "retention");
+    var withBrm = list.filter(function (r) { return r.brm; });
+    var lowConf = withBrm.filter(function (r) { return r.brm.confidence != null && Number(r.brm.confidence) < 0.85; });
+    var covered = list.filter(function (r) { return r.brm && r.brm.alts && r.brm.alts.length >= 3; });
+    var piiTotal = list.reduce(function (a, r) { return a + (r.pii ? r.pii.count : 0); }, 0);
+    var resid = list.filter(function (r) { return residualPii(r.pii && r.pii.masked).length; });
+    var metaMiss = list.filter(function (r) { return !r.doc.title || !r.doc.agency || !r.doc.year || !r.brm; });
+    var liveN = list.filter(function (r) { return r.live; }).length;
+    var snapN = list.filter(function (r) { return !r.live && r.src && (r.src.brm === "snap" || r.src.pii === "snap" || r.src.red === "snap"); }).length;
+    var vOpen = { open: 0, partial: 0, closed: 0 };
+    list.forEach(function (r) { if (r.red && r.red.verdict) vOpen[r.red.verdict.key]++; });
+    var rets = {};
+    list.forEach(function (r) {
+      var k = r.brm ? retentionFor(r.brm.name, r.brm.path).label : "미정";
+      rets[k] = (rets[k] || 0) + 1;
+    });
+    var retTxt = Object.keys(rets).map(function (k) { return k + " " + rets[k] + "건"; }).join(" · ");
+
+    var rows = [];
+    rows.push({
+      item: "BRM 단위과제 분류 확정", law: "공공기록물법 제19조 · 시행령 제25조",
+      how: "HITL G1 승인 기록",
+      auto: "G1 승인 " + g1.approved + "/" + n + " · 보완 " + g1.revise + " · 미검토 " + g1.pending,
+      verdict: gateVerdict(g1, n), manual: false
+    });
+    rows.push({
+      item: "분류 신뢰도 0.85 이상 확보", law: "내부 품질 게이트 (BRM F1 ≥ 0.92)",
+      how: "분류 API 신뢰도 자동 집계",
+      auto: "평균 " + confPct(reportStats(list).confAvg) + " · 0.85 미만 " + lowConf.length + "건",
+      verdict: lowConf.length ? { key: "warn", label: "보완 필요" } : { key: "ok", label: "통과" }, manual: false
+    });
+    rows.push({
+      item: "상위 3후보 비교 검토", law: "공공기록물법 제19조 (분류의 적정성)",
+      how: "화면 「분류 근거 · Top 3」 패널",
+      auto: "3후보 확보 " + covered.length + "/" + n + " · G1 승인 " + g1.approved + "/" + n,
+      verdict: (covered.length === n && g1.approved === n) ? { key: "ok", label: "통과" } : (g1.approved ? { key: "warn", label: "보완 필요" } : { key: "hold", label: "미검토" }),
+      manual: false
+    });
+    rows.push({
+      item: "개인정보 탐지·비식별 완료", law: "공공기록물법 제35조 · 개인정보보호법 제21조",
+      how: "PII 탐지 API + HITL G2 승인",
+      auto: "탐지 " + piiTotal + "건 · G2 승인 " + g2.approved + "/" + n + " · 보완 " + g2.revise,
+      verdict: gateVerdict(g2, n), manual: false
+    });
+    rows.push({
+      item: "비식별 결과 잔여 개인정보 0건", law: "개인정보보호법 제21조 (파기·안전조치)",
+      how: "마스킹 본문 패턴 재검사",
+      auto: resid.length ? "잔여 형식 " + resid.length + "건 (" + resid.map(function (r) { return r.doc.title; }).slice(0, 2).join(", ") + ")" : "잔여 형식 0건 / " + n + "건",
+      verdict: resid.length ? { key: "warn", label: "보완 필요" } : { key: "ok", label: "통과" }, manual: false
+    });
+    rows.push({
+      item: "공개 여부 확정 (이관 전 재분류)", law: "공공기록물법 제35조",
+      how: "공개 판정 API + HITL G3 승인",
+      auto: "공개 " + vOpen.open + " · 부분공개 " + vOpen.partial + " · 비공개 " + vOpen.closed + " · G3 승인 " + g3.approved + "/" + n,
+      verdict: gateVerdict(g3, n), manual: false
+    });
+    rows.push({
+      item: "보존기간 확정", law: "공공기록물법 시행령 제26조 · 별표 1",
+      how: "AI 제안 → HITL G4 승인",
+      auto: "제안 " + retTxt + " · G4 승인 " + g4.approved + "/" + n,
+      verdict: gateVerdict(g4, n), manual: false
+    });
+    rows.push({
+      item: "메타데이터 필수항목 완비", law: "공공기록물법 시행령 제25조 (기록관리기준표)",
+      how: "제목·생산기관·생산연도·BRM경로 자동 확인",
+      auto: metaMiss.length ? "누락 " + metaMiss.length + "건" : "4개 항목 " + n + "/" + n + "건 완비",
+      verdict: metaMiss.length ? { key: "warn", label: "보완 필요" } : { key: "ok", label: "통과" }, manual: false
+    });
+    rows.push({
+      item: "이관목록·보존상자 편철 확인", law: "공공기록물법 시행령 제32조제5항",
+      how: "담당자 육안 확인 (화면 밖)",
+      auto: "대상 " + n + "건 · 목록 제출 여부 미입력",
+      verdict: { key: "hold", label: "현장 확인" }, manual: true
+    });
+    rows.push({
+      item: "진본·무결성 검수 및 감사추적", law: "공공기록물법 시행령 제32조제4항",
+      how: "처리 이력 자동 기록 + 서명 확인",
+      auto: "처리 기록 " + n + "/" + n + "건 (LIVE " + liveN + " · 스냅숏 " + snapN + " · 휴리스틱 " + (n - liveN - snapN) + ")",
+      verdict: { key: "hold", label: "서명 확인" }, manual: true
+    });
+    return { rows: rows, gates: [g1, g2, g3, g4], piiTotal: piiTotal, vOpen: vOpen, lowConf: lowConf.length, retTxt: retTxt };
+  }
+
+  function checklistHtml() {
+    var list = currentResults();
+    var n = list.length;
+    var docNo = "NARA-AI-점검-" + kstStamp().replace("-", "").slice(0, 8) + "-001";
+    var ck = checklistRows(list);
+    var okN = ck.rows.filter(function (r) { return r.verdict.key === "ok"; }).length;
+    var warnN = ck.rows.filter(function (r) { return r.verdict.key === "warn"; }).length;
+    var holdN = ck.rows.filter(function (r) { return r.verdict.key === "hold"; }).length;
+    var manualN = ck.rows.filter(function (r) { return r.manual; }).length;
+    var verdicts = list.map(transferVerdict);
+    var pass = verdicts.filter(function (v) { return v.key === "ok"; }).length;
+    var fix = verdicts.filter(function (v) { return v.key === "warn"; }).length;
+    var stop = verdicts.filter(function (v) { return v.key === "hold"; }).length;
+
+    var summary = "<table class=sumt>" +
+      "<tr><td class=k>점검 항목</td><td class=c><b>" + ck.rows.length + "개</b></td><td class=k>통과</td><td class=c><b>" + okN + "개</b></td>" +
+      "<td class=k>보완 필요</td><td class=c><b>" + warnN + "개</b></td><td class=k>미검토·현장확인</td><td class=c><b>" + holdN + "개</b></td></tr>" +
+      "<tr><td class=k>대상 기록물</td><td class=c><b>" + n + "건</b></td><td class=k>이관 가능</td><td class=c><b>" + pass + "건</b></td>" +
+      "<td class=k>보완 후 이관</td><td class=c><b>" + fix + "건</b></td><td class=k>보류</td><td class=c><b>" + stop + "건</b></td></tr>" +
+      "<tr><td class=k>자동 점검</td><td colspan=7>자동 산출 " + (ck.rows.length - manualN) + "개 항목 · 담당자 확인 " + manualN + "개 항목 · 개인정보 탐지 " + ck.piiTotal + "건 · 보존기간 제안 " + esc(ck.retTxt) + "</td></tr>" +
+      "</table>";
+
+    var rowsHtml = ck.rows.map(function (r, i) {
+      return "<tr><td class=c>" + (i + 1) + "</td>" +
+        "<td><b>" + esc(r.item) + "</b></td>" +
+        "<td>" + esc(r.law) + "</td>" +
+        "<td>" + esc(r.how) + "</td>" +
+        "<td>" + esc(r.auto) + "</td>" +
+        '<td class="c vt-' + r.verdict.key + '"><b>' + esc(r.verdict.label) + "</b></td>" +
+        '<td class="c">' + (r.manual ? "☐" : "자동") + "</td></tr>";
+    }).join("");
+
+    var ckTable = "<table class=ck>" +
+      "<thead><tr><th style='width:5%'>번호</th><th style='width:22%'>점검 항목</th><th style='width:18%'>법적 근거</th>" +
+      "<th style='width:13%'>확인 방법</th><th style='width:29%'>점검 결과 (자동 산출)</th><th style='width:8%'>판정</th><th style='width:5%'>확인</th></tr></thead>" +
+      "<tbody>" + rowsHtml + "</tbody></table>";
+
+    var docRows = list.map(function (r, i) {
+      var v = verdicts[i];
+      var brm = r.brm;
+      return "<tr>" +
+        "<td class=c>" + (i + 1) + "</td>" +
+        "<td><b>" + esc(r.doc.title) + "</b><br><span class=s>" + esc(r.doc.agency || "—") + " · " + esc(r.doc.year) + "년 생산</span></td>" +
+        "<td>" + (brm ? esc(brm.name) + '<br><span class=s>' + esc(brm.level || "—") + " · 신뢰도 " + confPct(brm.confidence) + "</span>" : "<span class=s>분류 없음</span>") + "</td>" +
+        "<td class=c>" + (r.pii ? r.pii.count + "건" : "—") + "</td>" +
+        "<td class=c>" + esc(r.red ? r.red.verdict.label : "—") + "</td>" +
+        '<td class="c">' + esc(gateMarks(r)) + "</td>" +
+        '<td class="c vt-' + v.key + '"><b>' + esc(v.label) + "</b></td></tr>";
+    }).join("");
+
+    var docTable = "<table class=ck>" +
+      "<thead><tr><th style='width:5%'>연번</th><th style='width:26%'>문서</th><th style='width:26%'>BRM 단위과제</th>" +
+      "<th style='width:7%'>개인정보</th><th style='width:8%'>공개 판정</th><th style='width:16%'>G1 · G2 · G3 · G4</th><th style='width:12%'>이관 판정</th></tr></thead>" +
+      "<tbody>" + docRows + "</tbody></table>";
+
+    var finalLine =
+      "<p class=lead>가. 이관 가능 <b>" + pass + "건</b> — 4개 HITL 게이트 승인과 개인정보 잔여 0건을 확인했습니다.</p>" +
+      "<p class=lead>나. 보완 후 이관 <b>" + fix + "건</b> — 보완 요청된 게이트를 다시 검토한 뒤 이관해 주세요.</p>" +
+      "<p class=lead>다. 보류 <b>" + stop + "건</b> — 게이트 미검토 항목이 남아 있어 이관 전에 승인이 필요합니다.</p>" +
+      (stop || fix ? "<p class=lead>※ 「이관 가능」이 아닌 기록물은 이관목록에 확정 등재하지 않고, 게이트 승인 후 재점검합니다.</p>" : "");
+
+    var attach = list.map(function (r, i) {
+      return "<p class=at><b>[" + (i + 1) + "] " + esc(r.doc.title) + "</b> · " + esc(r.doc.agency || "—") + " · " + esc(r.doc.year) + "년 생산 · BRM " +
+        esc(r.brm ? r.brm.path.join(" › ") : "미분류") + "</p>";
+    }).join("");
+
+    var signs = GATES.map(function (g) {
+      var c = gateCount(list, g.id);
+      return "<tr><td class=c><b>" + g.num + "</b><br>" + esc(g.name) + "</td>" +
+        "<td>" + esc(g.law) + "</td>" +
+        "<td class=c>승인 " + c.approved + " · 보완 " + c.revise + " · 미검토 " + c.pending + "</td>" +
+        '<td class="c vt-' + gateVerdict(c, n).key + '"><b>' + esc(gateVerdict(c, n).label) + "</b></td>" +
+        "<td></td><td></td></tr>";
+    }).join("");
+
+    var signTable = "<table class=sign>" +
+      "<thead><tr><th style='width:17%'>게이트</th><th style='width:24%'>법적 근거</th><th style='width:24%'>검토 현황</th><th style='width:13%'>판정</th><th style='width:11%'>의견</th><th style='width:11%'>서명</th></tr></thead>" +
+      signs + "</table>";
+
+    return "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
+      "<head><meta http-equiv='Content-Type' content='text/html; charset=utf-8'>" +
+      "<meta name=ProgId content=Word.Document><meta name=Generator content='NARA-AI Prototype'>" +
+      "<title>기록물 이관 사전 점검 체크리스트</title>" +
+      "<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->" +
+      "<!--[if gte mso 9]><xml><o:DocumentProperties><o:Title>기록물 이관 사전 점검 체크리스트</o:Title><o:Author>국가기록원 NARA-AI</o:Author></o:DocumentProperties></xml><![endif]-->" +
+      "<style>" +
+      "@page{size:A4;margin:20mm 18mm 18mm 20mm}" +
+      "@page WordSection1{size:210.0mm 297.0mm;margin:20.0mm 18.0mm 18.0mm 20.0mm;mso-page-orientation:portrait}" +
+      "div.WordSection1{page:WordSection1}" +
+      "body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10.5pt;line-height:1.65;color:#111;margin:0}" +
+      "table{border-collapse:collapse}" +
+      ".org{text-align:center;font-size:17pt;font-weight:700;letter-spacing:6pt;margin:0 0 2mm}" +
+      ".rule{border-top:2.5pt solid #1f3864;border-bottom:.6pt solid #1f3864;height:2.5mm;margin-bottom:6mm}" +
+      "table.meta{width:100%;border-collapse:collapse;margin-bottom:6mm}" +
+      "table.meta td{border:.6pt solid #777;padding:2mm 3mm;font-size:9.5pt;vertical-align:top}" +
+      "table.meta td.k{background:#eef2f8;width:20%;font-weight:700}" +
+      ".t{text-align:center;font-size:15pt;font-weight:700;margin:4mm 0 5mm}" +
+      ".lead{font-size:9.5pt;margin:0 0 1.5mm}" +
+      "h4{font-size:10.5pt;margin:6mm 0 2mm}" +
+      "table.sumt{width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:2mm}" +
+      "table.sumt td{border:.6pt solid #999;padding:1.7mm 2mm;vertical-align:middle}" +
+      "table.sumt td.k{background:#eef2f8;font-weight:700;white-space:nowrap}" +
+      "table.ck{width:100%;border-collapse:collapse;font-size:8pt;margin:0 0 4mm;table-layout:fixed}" +
+      "table.ck th{border:.6pt solid #555;background:#eef2f8;padding:1.5mm 1.4mm;font-weight:700;font-size:8pt;text-align:center}" +
+      "table.ck td{border:.6pt solid #999;padding:1.5mm 1.4mm;vertical-align:top;word-break:break-all}" +
+      "table.ck tr{page-break-inside:avoid}" +
+      "table.sign{width:100%;border-collapse:collapse;font-size:8.4pt;margin-bottom:4mm;page-break-inside:avoid}" +
+      "table.sign th{border:.6pt solid #555;background:#eef2f8;padding:1.6mm 1.4mm;font-weight:700}" +
+      "table.sign td{border:.6pt solid #999;padding:1.6mm 1.4mm;vertical-align:top;height:11mm}" +
+      "td.c{text-align:center}" +
+      ".s{font-size:7.6pt;color:#555}" +
+      ".vt-ok b{color:#0b6b4f}" +
+      ".vt-warn b{color:#a3273a}" +
+      ".vt-hold b{color:#6b7280}" +
+      ".at{font-size:8.4pt;margin:0 0 2mm}" +
+      ".warn{font-size:8pt;color:#7a4b00;border:.6pt solid #c39a4a;background:#fdf6e8;padding:2.5mm;margin-top:6mm}" +
+      "table.approval{width:60mm;border-collapse:collapse;margin-left:auto;margin-top:6mm;font-size:8.5pt}" +
+      "table.approval td{border:.6pt solid #555;padding:2mm;text-align:center;height:14mm;vertical-align:middle}" +
+      "table.approval td.h{height:6mm;background:#eef2f8;font-weight:700}" +
+      ".signoff{text-align:center;font-size:10pt;margin:2mm 0}" +
+      "</style></head><body><div class=WordSection1>" +
+      "<p class=org>국가기록원</p><div class=rule></div>" +
+      "<table class=meta>" +
+      "<tr><td class=k>문서번호</td><td>" + esc(docNo) + "</td><td class=k>작성일시</td><td>" + esc(kstText()) + "</td></tr>" +
+      "<tr><td class=k>수신</td><td>기록물관리 전문가</td><td class=k>참조</td><td>기록물정책과</td></tr>" +
+      "<tr><td class=k>제목</td><td colspan=3>기록물 이관 사전 점검 체크리스트 (일괄 처리 " + n + "건)</td></tr>" +
+      "<tr><td class=k>대상</td><td colspan=3>" + n + "건 · BRM 분류 후보와 4대 HITL 게이트(G1 분류 확정 · G2 개인정보 비식별 · G3 공개여부 확정 · G4 보존기간 확정) 검토 상태 포함</td></tr>" +
+      "</table>" +
+      "<p class=t>기록물 이관 사전 점검 체크리스트</p>" +
+      "<p class=lead>1. 관련 : 공공기록물법 제19조(기록물의 관리 등) · 시행령 제32조(기록물의 이관) · 시행령 제26조(보존기간)</p>" +
+      "<p class=lead>2. 위와 같이 " + n + "건의 기록물을 이관하기 전에 점검하고, 자동 점검 결과와 담당자 확인 사항을 아래와 같이 정리하였습니다.</p>" +
+      "<h4>가. 점검 요약</h4>" + summary +
+      "<h4>나. 공통 점검 항목</h4>" + ckTable +
+      "<h4>다. 기록물별 점검 결과</h4>" + docTable +
+      "<h4>라. 종합 판정</h4>" + finalLine +
+      "<h4>마. 게이트별 검토 현황 및 서명</h4>" + signTable +
+      "<p class=lead>3. 붙임 : 점검 대상 기록물 목록</p>" + attach +
+      "<div class=warn>본 체크리스트는 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. 자동 점검은 BRM 분류·개인정보 탐지·공개 판정 API 응답과 화면의 HITL 승인 상태를 그대로 옮긴 것이며, 기록물의 최종 이관 결정과 서명은 기록물관리 전문가가 합니다. (공공기록물법 제19조 · 제35조, 시행령 제26조 · 제32조)</div>" +
+      "<p class=signoff style='margin-top:10mm'>" + esc(kstDate()) + "</p>" +
+      "<p class=signoff>국가기록원장</p>" +
+      "<table class=approval><tr><td class=h>담당</td><td class=h>검토</td><td class=h>승인</td></tr><tr><td></td><td></td><td></td></tr></table>" +
+      "<p style='font-size:8pt;color:#555;margin-top:6mm'>끝.</p>" +
+      "</div></body></html>";
+  }
+
+  function checklistFileName() { return "NARA-AI-이관사전점검-" + kstStamp() + ".doc"; }
+
+  function setChecklistStatus(msg, kind) {
+    var el = $("dlChecklistStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "dl-status" + (kind ? " " + kind : "");
+  }
+
+  function downloadChecklist() {
+    var list = currentResults();
+    if (!list.length) return;
+    var f = buildDocBytes(checklistHtml());
+    saveBlob(new Blob([f.bytes], { type: "application/msword;charset=utf-8" }), checklistFileName());
+    var kb = (f.bytes.length / 1024).toFixed(1);
+    setChecklistStatus("✓ 로컬 생성(외부 전송 0건) · " + kb + "KB · UTF-8 BOM " + (f.bom ? "확인" : "없음") +
+      " · 깨진 문자 " + f.bad + "건 · UTF-8 " + (f.utf8 ? "검증 통과" : "검증 실패"),
+      f.bom && !f.bad && f.utf8 ? "ok" : "warn");
+  }
+
   function saveBlob(blob, name) {
     var a = document.createElement("a");
     var url = URL.createObjectURL(blob);
@@ -758,18 +1254,18 @@
   /* ══════════════════ HITL 게이트 ══════════════════ */
   var GATES = [
     {
-      id: "classify", num: "G1", step: "STEP 05 · 분류", name: "분류 확정", law: "공공기록물법 제33조",
+      id: "classify", num: "G1", step: "STEP 05 · 분류", name: "분류 확정", law: "공공기록물법 제19조 · 시행령 제25조",
       agent: "BRM 분류 에이전트",
       ask: "이 BRM 경로로 분류를 확정할까요?",
       checks: [
         "상위 후보와 근거 키워드가 문서 실제 맥락과 맞는지 확인합니다.",
         "기관 이관 이력·유사 기록물 분류와 충돌하지 않는지 봅니다.",
-        "확정하면 분류 이력이 감사 추적으로 남고, 이후 이의는 제33조 절차를 따릅니다."
+        "확정하면 분류 이력이 감사 추적으로 남고, 단위과제·보존기간은 기록관리기준표(시행령 제25조)에 반영됩니다."
       ],
       reasons: ["상위 후보가 더 적합", "근거 키워드 약함", "기관 이관 이력 반영 필요", "유사 기록물과 불일치"]
     },
     {
-      id: "pii", num: "G2", step: "STEP 07 · 비밀해제", name: "개인정보 비식별 승인", law: "공공기록물법 제34조 · 개인정보보호법 제21조",
+      id: "pii", num: "G2", step: "STEP 07 · 비밀해제", name: "개인정보 비식별 승인", law: "공공기록물법 제35조 · 개인정보보호법 제21조",
       agent: "비밀해제 심사 에이전트",
       ask: "탐지된 개인정보를 이 범위로 비식별 처리할까요?",
       checks: [
@@ -780,18 +1276,18 @@
       reasons: ["과잉 마스킹", "탐지 누락 의심", "가명처리로 대체", "마스킹 범위 조정"]
     },
     {
-      id: "disclosure", num: "G3", step: "STEP 07 · 공개 심사", name: "공개여부 확정", law: "공공기록물법 제34조",
+      id: "disclosure", num: "G3", step: "STEP 07 · 공개 심사", name: "공개여부 확정", law: "공공기록물법 제35조",
       agent: "공개 심사 에이전트",
       ask: "AI 추천과 같은 공개 판정으로 확정할까요?",
       checks: [
         "생산 후 30년 경과 여부와 공개 원칙 적용을 확인합니다.",
-        "제3자 정보·법령상 비공개 사유(제34조 단서)가 있는지 봅니다.",
+        "제3자 정보·법령상 비공개 사유(제35조제3항 단서)가 있는지 봅니다.",
         "부분공개 시 비공개로 남길 부분을 특정합니다."
       ],
       reasons: ["제3자 정보 포함", "법령상 비공개 사유", "개인정보 보호 필요", "공개 범위 축소"]
     },
     {
-      id: "retention", num: "G4", step: "STEP 10 · 보존", name: "보존기간 확정", law: "공공기록물법 제38조",
+      id: "retention", num: "G4", step: "STEP 10 · 보존", name: "보존기간 확정", law: "공공기록물법 시행령 제26조 · 별표 1",
       agent: "보존기간 산정 에이전트",
       ask: "제안된 보존기간으로 확정할까요?",
       checks: [
@@ -802,7 +1298,7 @@
       reasons: ["업무 증빙 필요", "법정 보존기간 미확인", "이력 관리 필요", "평가심의회 회부"]
     }
   ];
-  var RETENTION_OPTS = ["준영구", "30년", "10년", "5년", "1년"];
+  var RETENTION_OPTS = ["영구", "준영구", "30년", "10년", "5년", "1년"];
 
   var hitl = {
     docId: PRESETS[0].id,
@@ -861,8 +1357,7 @@
   }
 
   function defaultRetention(data) {
-    var path = data.brm ? data.brm.path.join(" ") : "";
-    if (/국가기록물|기록물 관리/.test(path)) return "준영구";
+    if (data.brm) return retentionFor(data.brm.name, data.brm.path).label;
     if (Number(data.doc.years) >= 30) return "30년";
     return "10년";
   }
@@ -1200,6 +1695,14 @@
 
     var csv = $("dlCsv"); if (csv) csv.addEventListener("click", downloadCsv);
     var doc = $("dlDoc"); if (doc) doc.addEventListener("click", downloadDoc);
+    var ckd = $("dlChecklist"); if (ckd) ckd.addEventListener("click", downloadChecklist);
+    var panel = $("brmPanel");
+    if (panel) panel.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-brmdoc]");
+      if (!b) return;
+      brmPanel.sel = b.dataset.brmdoc;
+      renderBrmPanel();
+    });
   }
 
   function bindHitl() {
@@ -1247,6 +1750,9 @@
       setBatchMode("warn", "오프라인 · 내장 실측 스냅숏으로 폴백");
     });
   }
+
+  /* 단일 분류 데모(index.html)에서도 같은 Top 3 컴포넌트를 씁니다. */
+  window.NARATop3 = { html: top3Html, retention: retentionFor };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

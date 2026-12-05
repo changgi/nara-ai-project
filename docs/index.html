@@ -626,7 +626,7 @@
           <p class="sec-num">03 / BATCH PIPELINE</p>
           <h2 id="batchTitle">📋 다건 공문서 일괄 파이프라인 체험</h2>
           <p>공공기관 실무 문서 5건을 한 번에 넣으면 BRM 대›중›소기능 분류, 개인정보 탐지·마스킹, 공개 판정 초안을 문서별로 만들어 표에 정리합니다. 라이브 API에 병렬로 요청하고, 연결이 막히면 내장 실측 스냅숏으로 폴백합니다.</p>
-          <p>판정 결과는 표와 CSV 외에 <b>📄 공문서 보고서(.doc)</b>로 바로 내려받을 수 있습니다 — 문서번호 · 작성일시(KST) · 판정 요약 · 항목별 상세표 · HITL 검토 서명란을 갖춘 A4 서식이며, 브라우저 안에서만 생성되어 외부로 전송되지 않습니다.</p>
+          <p>판정 결과는 표와 CSV 외에 <b>📄 공문서 보고서(.doc)</b>와 <b>📋 기록물 이관 사전 점검 체크리스트(.doc)</b>로 바로 내려받을 수 있습니다 — 문서번호 · 작성일시(KST) · 판정 요약 · 항목별 상세표 · HITL 검토 서명란에, 체크리스트는 4대 게이트·개인정보 비식별 검증 통과 여부와 이관 판정을 더한 A4 서식이며, 브라우저 안에서만 생성되어 외부로 전송되지 않습니다.</p>
         </div>
       </div>
 
@@ -679,11 +679,15 @@
           <div class="batch-summary" id="batchSummary" aria-live="polite"></div>
           <div id="batchResults" aria-live="polite"></div>
 
+          <div class="t3-panel" id="brmPanel" hidden aria-live="polite"></div>
+
           <div class="batch-dl">
             <button class="btn btn-ghost btn-sm" type="button" id="dlCsv" disabled>⤓ CSV 내려받기 (UTF-8 BOM)</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlDoc" disabled>📄 공문서 보고서(.doc) 내보내기</button>
-            <span class="note">.doc은 Word 호환 HTML(A4 · UTF-8 BOM)에 문서번호·작성일시(KST)·판정 요약·항목별 상세표·HITL 검토 서명란을 담아 브라우저 안에서만 생성합니다(외부 전송 0건).</span>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlChecklist" disabled>📋 이관 사전 점검 체크리스트(.doc)</button>
+            <span class="note">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)·판정 요약·항목별 상세표·HITL 검토 서명란을 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다.</span>
             <span class="dl-status" id="dlDocStatus" aria-live="polite"></span>
+            <span class="dl-status" id="dlChecklistStatus" aria-live="polite"></span>
           </div>
 
           <p class="demo-note">
@@ -737,7 +741,7 @@
 
       <p class="demo-note">
         승인·보완 요청은 브라우저 안에서만 시뮬레이션되며 서버에 저장되지 않습니다. 실제 운영에서는 HITL 결정이 감사 추적과 함께 남고,
-        분류 이의(제33조) · 비밀해제(제34조) · 보존기간 변경(제38조) 절차로 이어집니다.
+        단위과제·보존기간은 기록관리기준표(시행령 제25조)에 반영되고, 공개 여부 재분류(법 제35조)로 이어집니다.
       </p>
     </div>
   </section>
@@ -1209,23 +1213,24 @@ python run.py --test</pre>
               return (i ? '<span class="sep">›</span>' : "") + (last ? "<b>" + esc(p) + "</b>" : esc(p));
             }).join("") + '</div>';
           }
-          html += '<div class="result" style="grid-template-columns:1fr"><div><h4>' + esc(top.brm_name || "분류 결과 없음") +
-            ' <span class="tag mint">' + esc(top.brm_level || "") + '</span>' +
-            ' <span class="conf">신뢰도 ' + (top.confidence != null ? Number(top.confidence).toFixed(2) : "—") + '</span></h4>';
-          if (top.matched_keywords && top.matched_keywords.length) {
-            html += '<div class="meta-line"><span>근거 키워드</span>' +
-              top.matched_keywords.slice(0, 8).map(function (k) { return '<span class="tag">' + esc(k) + '</span>'; }).join("") + '</div>';
-          }
-          html += '</div></div>';
-
-          var results = d.results || [];
-          if (results.length > 1) {
-            html += '<p class="demo-note" style="margin:16px 0 8px">상위 후보</p>';
-            html += results.slice(1, 5).map(function (x) {
-              return '<div class="result" style="grid-template-columns:auto 1fr;padding:10px 14px"><div class="rank">' +
-                String(x.rank || "").padStart(2, "0") + '</div><div><h4 style="font-size:13.5px">' + esc(x.name) +
-                ' <span class="tag">' + esc(x.level || "") + '</span></h4><p style="font-size:12px">' + esc(x.path || "") + '</p></div></div>';
-            }).join("");
+          if (window.NARATop3) {
+            html += window.NARATop3.html({
+              title: title,
+              content: content,
+              total: d.total,
+              source: "LIVE API · " + r.ms + "ms",
+              results: (d.results || []).map(function (x) {
+                return {
+                  rank: x.rank, name: x.name, level: x.level, path: x.path,
+                  confidence: x.confidence, score: x.score, keywords: x.matched_keywords
+                };
+              }),
+              top: top
+            });
+          } else {
+            html += '<div class="result" style="grid-template-columns:1fr"><div><h4>' + esc(top.brm_name || "분류 결과 없음") +
+              ' <span class="tag mint">' + esc(top.brm_level || "") + '</span>' +
+              ' <span class="conf">신뢰도 ' + (top.confidence != null ? Number(top.confidence).toFixed(2) : "—") + '</span></h4></div></div>';
           }
           if (d.reasoning) {
             html += '<div class="reason">' + esc(d.reasoning) + '</div>';
@@ -1349,10 +1354,10 @@ python run.py --test</pre>
     { id: 11, name: "보안 (Security)", desc: "4중 보안 스캐닝 (ISMS-P)" }
   ];
   var FALLBACK_GATES = [
-    { action: "비밀해제 심사", law: "공공기록물법 제34조" },
-    { action: "보존기간 변경", law: "공공기록물법 제38조" },
-    { action: "분류 이의 처리", law: "공공기록물법 제33조" },
-    { action: "폐기 승인", law: "공공기록물법 제26조" }
+    { action: "공개 여부 재분류", law: "공공기록물법 제35조" },
+    { action: "보존기간 확정", law: "시행령 제26조" },
+    { action: "분류·기록관리기준표 반영", law: "시행령 제25조" },
+    { action: "폐기 심사·심의", law: "공공기록물법 제27조" }
   ];
   var FALLBACK_COMP = [
     { name: "AI 기본법", date: "2026.1", items: ["HITL 4개", "감사추적", "설명가능성", "편향방지"] },
