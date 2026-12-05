@@ -172,7 +172,7 @@ section.block{scroll-margin-top:78px}
 .sw.r5{background:linear-gradient(180deg,#ffd49b,#f0a95d)}
 .sw.r6{background:linear-gradient(180deg,#d8d3e8,#b3abc8)}
 .leg-btn b{font-weight:700;color:#fff}
-.leg-btn em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--dim)}
+.leg-btn em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:#9fb4d2}
 .leg-btn.on em{color:#cfe0ff}
 .dist-foot{
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;padding-top:9px;
