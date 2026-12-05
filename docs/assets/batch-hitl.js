@@ -1127,7 +1127,7 @@
         lines.push("DTEND;VALUE=DATE:" + icsDate(icsNextDay(o.date)));
         lines.push("SUMMARY:" + icsEsc((st.k === "past" ? "[기한 경과] " : "") + "[" + tag + "] " + s.doc.title));
         lines.push("DESCRIPTION:" + icsEsc(desc));
-        lines.push("CATEGORIES:" + icsEsc("기록물일정," + tag));
+        lines.push("CATEGORIES:" + icsEsc("기록물일정") + "," + icsEsc(tag));
         lines.push("LOCATION:" + icsEsc(s.doc.agency || "NARA-AI"));
         lines.push("TRANSP:TRANSPARENT");
         lines.push("STATUS:CONFIRMED");
