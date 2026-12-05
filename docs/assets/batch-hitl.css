@@ -350,6 +350,92 @@ section.block{scroll-margin-top:78px}
 .sched-foot li::before{content:"·";position:absolute;left:0;color:#5b9bff}
 .sched-foot b{color:#cfe0ff;font-weight:650}
 
+/* ---------- 정보공개법 제9조 제1항 비공개 사유 × 보존기간 교차 요약 ---------- */
+.discm{
+  margin-top:16px;border:1px solid var(--line-strong);border-radius:14px;
+  background:linear-gradient(180deg,rgba(18,26,37,.72),rgba(9,14,21,.62));padding:14px 16px 12px;
+}
+.discm[hidden]{display:none}
+.discm-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.discm-title{
+  margin:0;font-size:13.5px;font-weight:750;letter-spacing:-.01em;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.discm-title .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--dim);font-weight:600}
+.discm-title b{
+  font-family:var(--mono);font-size:11.5px;color:#ffd79a;background:rgba(255,190,92,.1);
+  border:1px solid rgba(255,190,92,.28);border-radius:6px;padding:2px 7px;font-weight:650;
+}
+.discm-note{margin:0;font-size:10.5px;color:var(--dim);line-height:1.6;flex:1 1 320px;min-width:0}
+.discm-note b{color:#bcd0ea;font-weight:650}
+.discm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.d-chip{
+  font-size:10.5px;color:#b7c6dc;background:rgba(148,170,205,.06);border:1px solid var(--line);
+  border-radius:999px;padding:3px 10px;line-height:1.5;font-family:var(--mono);
+}
+.d-chip b{color:#fff;font-weight:700}
+.d-chip.hit{border-color:rgba(255,190,92,.34);background:rgba(255,190,92,.09);color:#ffdcaa}
+.d-chip.none{border-color:rgba(255,122,138,.34);background:rgba(255,122,138,.09);color:#ffc3cb}
+.d-chip.open{border-color:rgba(65,224,180,.3);background:rgba(65,224,180,.08);color:#a9f0da}
+.discm-table{
+  display:grid;grid-template-columns:minmax(0,2.2fr) repeat(7,minmax(0,.6fr)) minmax(0,.56fr);
+  gap:5px;border:1px solid var(--line);border-radius:12px;padding:9px;background:rgba(10,15,23,.4);
+}
+.dch{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;color:#9fb2c9;text-transform:uppercase;
+  text-align:center;padding:3px 2px;line-height:1.4;
+}
+.dch.first{text-align:left}
+.dcl{
+  text-align:left;color:inherit;font:inherit;cursor:pointer;border:1px solid transparent;border-radius:8px;
+  background:rgba(148,170,205,.05);padding:6px 9px;display:flex;flex-direction:column;gap:2px;min-width:0;
+}
+.dcl:hover{border-color:var(--line-strong);background:rgba(148,170,205,.09)}
+.dcl b{font-size:11.5px;line-height:1.4;letter-spacing:-.01em;overflow-wrap:anywhere;display:flex;gap:5px;align-items:baseline}
+.dcl b i{font-style:normal;font-family:var(--mono);font-size:9.5px;color:#ffd79a;flex:0 0 auto}
+.dcl small{font-size:9.5px;color:#93a6bd;font-family:var(--mono);line-height:1.45;overflow-wrap:anywhere}
+.dcc{
+  color:inherit;font:inherit;cursor:pointer;border:1px solid transparent;border-radius:8px;
+  min-height:38px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:-.02em;
+}
+.dcc.n0{background:rgba(148,170,205,.04);color:#7f92ab;font-weight:500}
+.dcc.n1{background:rgba(91,155,255,.16);color:#dbe8ff}
+.dcc.n2{background:rgba(255,190,92,.2);color:#ffe6c2}
+.dcc.n3{background:rgba(255,122,138,.22);color:#ffd6dc}
+.dcc:hover{border-color:rgba(255,255,255,.42)}
+.dcc[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #fff}
+.dcc[disabled]{cursor:default}
+.dsum{
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11.5px;
+  font-weight:700;color:#cfe0ff;background:rgba(91,155,255,.08);border-radius:8px;min-height:38px;
+}
+.discm-cards{display:none}
+.discm-detail{margin-top:10px}
+.discm-detail:empty{display:none}
+.dd-box{border:1px solid var(--line-strong);border-radius:11px;background:rgba(7,11,18,.5);padding:11px 13px}
+.dd-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.dd-head b{font-size:12px;letter-spacing:-.01em}
+.dd-head .dd-n{font-family:var(--mono);font-size:10.5px;color:#ffd79a}
+.dd-head .dd-x{
+  margin-left:auto;border:1px solid var(--line);background:rgba(148,170,205,.07);color:#c7d5e8;
+  border-radius:999px;padding:3px 11px;font-size:11px;cursor:pointer;font-family:var(--mono);
+}
+.dd-head .dd-x:hover{border-color:var(--line-strong);color:#fff}
+.dd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.dd-list li{border-left:2px solid rgba(255,190,92,.5);padding-left:10px;font-size:11.5px;color:#c3d1e6;line-height:1.6;overflow-wrap:anywhere}
+.dd-list li b{color:#eef4ff;font-weight:650}
+.dd-list li em{font-style:normal;font-family:var(--mono);font-size:10px;color:#9fb2c9;margin-left:6px}
+.dd-list li p{margin:2px 0 0;font-size:10.5px;color:#a5b8cf;line-height:1.6}
+.dd-none{font-size:11.5px;color:#b7c6dc;line-height:1.65}
+.discm-foot{
+  list-style:none;margin:10px 0 0;padding:9px 11px;border-left:2px solid rgba(255,190,92,.45);
+  background:rgba(255,190,92,.05);border-radius:0 8px 8px 0;display:flex;flex-direction:column;gap:3px;
+}
+.discm-foot li{position:relative;padding-left:9px;font-size:10px;line-height:1.6;color:#aebfd4;overflow-wrap:anywhere}
+.discm-foot li::before{content:"·";position:absolute;left:0;color:#ffbe5c}
+.discm-foot b{color:#ffe0b0;font-weight:650}
+
 /* ---------- HITL ---------- */
 .hitl-target{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);font-family:var(--mono)}
 .hitl-target select{
@@ -539,6 +625,26 @@ section.block{scroll-margin-top:78px}
   .sched-note{flex-basis:100%}
   .s-chip{font-size:10px}
   .srow{padding:12px 12px}
+  .discm{padding:12px 12px 10px}
+  .discm-note{flex-basis:100%}
+  .d-chip{font-size:10px}
+  /* 교차표 → 사유별 카드형 (가로 스크롤 없이 390px에 맞춤) */
+  .discm-table{display:none}
+  .discm-cards{display:flex;flex-direction:column;gap:7px}
+  .dcard{border:1px solid var(--line);border-radius:10px;background:rgba(10,15,23,.45);padding:9px 11px;display:flex;flex-direction:column;gap:6px}
+  .dcard.hit{border-color:rgba(255,190,92,.32);background:rgba(255,190,92,.05)}
+  .dcard-head{display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap}
+  .dcard-head b{font-size:12px;line-height:1.45;letter-spacing:-.01em;overflow-wrap:anywhere;display:flex;gap:5px;align-items:baseline;flex:1 1 180px;min-width:0}
+  .dcard-head b i{font-style:normal;font-family:var(--mono);font-size:9.5px;color:#ffd79a;flex:0 0 auto}
+  .dcard-head .dc-tot{font-family:var(--mono);font-size:10.5px;color:#cfe0ff;border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+  .dcard-chips{display:flex;flex-wrap:wrap;gap:5px}
+  .dc-chip{font-family:var(--mono);font-size:10.5px;border-radius:6px;padding:3px 7px;line-height:1.5;color:#dbe8ff;background:rgba(91,155,255,.14)}
+  .dc-chip.zero{background:rgba(148,170,205,.05);color:#8ea1b8}
+  .dcard-btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:9px;background:rgba(148,170,205,.07);color:#c7d5e8;font:inherit;font-size:12px;cursor:pointer}
+  .dcard-btn:hover{border-color:var(--line-strong);color:#fff}
+  .dcard-btn[aria-pressed="true"]{border-color:rgba(255,190,92,.55);color:#ffe0b0;background:rgba(255,190,92,.1)}
+  .dcard-none{margin:0;font-size:10.5px;color:#8ea1b8;line-height:1.55}
+  .dd-head .dd-x{min-height:44px;padding:8px 14px;font-size:12px}
   .gd-head .gd-law{margin-left:0}
 
   /* 44px 터치 타겟 (BeUI · Mobbin) */

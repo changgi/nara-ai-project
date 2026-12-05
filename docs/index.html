@@ -493,7 +493,7 @@
     .reveal{opacity:1 !important;transform:none !important}
   }
 </style>
-<link rel="stylesheet" href="assets/batch-hitl.css?v=20261205b">
+<link rel="stylesheet" href="assets/batch-hitl.css?v=20261206a">
 </head>
 <body>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -720,6 +720,7 @@
           <p>공공기관 실무 문서 5건을 한 번에 넣으면 BRM 대›중›소기능 분류, 개인정보 탐지·마스킹, 공개 판정 초안을 문서별로 만들어 표에 정리합니다. 라이브 API에 병렬로 요청하고, 연결이 막히면 내장 실측 스냅숏으로 폴백합니다.</p>
           <p>결과 표 위의 <b>📊 판정 분포 요약 바</b>는 공개·부분공개·비공개와 보존기간(영구~3년) 분포를 100% 누적 막대와 건수·비율로 한눈에 보여 주며, 막대 조각이나 범례를 누르면 그 조건의 기록물만 표에 남습니다. 판정 결과는 표와 CSV 외에 <b>📑 종합 검토 보고서(.doc)</b> · <b>📄 공문서 보고서(.doc)</b> · <b>📋 기록물 이관 사전 점검 체크리스트(.doc)</b>로 바로 내려받을 수 있습니다 — 종합 검토 보고서는 BRM Top 3 분류 결과·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태를 분포 요약과 함께 한 문서에 모은 A4 서식이고, 체크리스트는 4대 게이트·개인정보 비식별 검증 통과 여부와 이관 판정을 더합니다. 세 문서 모두 브라우저 안에서만 생성되어 외부로 전송되지 않습니다.</p>
           <p>결과 표 아래의 <b>📅 보존기간·이관 예정 일정표</b>는 생산연도와 보존기간(영구·준영구·30년·10년·5년·3년·1년)으로 <b>기록관 이관 · 영구기록물관리기관 이관 · 평가·폐기</b> 도래일을 계산해 건별로 보여 주고, 같은 일정을 <b>📅 일정 캘린더(.ics)</b>로 내려받아 Outlook · Google · Apple 캘린더에 그대로 넣을 수 있습니다 — RFC 5545 표준 UTF-8 파일을 브라우저 안에서 만들며 외부 전송은 0건입니다.</p>
+          <p>그 위의 <b>🔐 비공개 사유 × 보존기간 교차 요약</b>은 정보공개법 제9조 제1항의 8개 비공개 사유와 보존기간을 교차해, 어느 사유로 몇 건이 몇 년 보존되는지를 한 표로 보여 줍니다. 사유를 확인하지 못한 비공개 건은 따로 모아 G3 재검토 대상으로 표시합니다. 이 공개 판정·교차표·처분 일정·HITL 상태를 한 문서에 모은 <b>📊 공개·이관 통합 브리핑(.doc)</b>은 기록관장·기관 보고용 A4 서식으로 바로 내려받을 수 있습니다.</p>
         </div>
       </div>
 
@@ -795,6 +796,23 @@
 
           <div class="t3-panel" id="brmPanel" hidden aria-live="polite"></div>
 
+          <div class="discm" id="discMatrix" aria-live="polite" hidden>
+            <div class="discm-head">
+              <p class="discm-title"><span class="k">DISCLOSURE × RETENTION</span>🔐 비공개 사유 × 보존기간 교차 요약<b id="discmTotal">0건</b></p>
+              <p class="discm-note">정보공개법 제9조 제1항의 <b>8개 비공개 사유</b>와 보존기간을 교차한 표입니다. 사유나 칸을 누르면 해당 기록물과 근거가 아래에 펼쳐집니다. 사유 후보는 AI 초안이며, 최종 특정은 G3 공개 심사에서 사람이 확정합니다.</p>
+            </div>
+            <div class="discm-chips" id="discmChips"></div>
+            <div class="discm-table" id="discmGrid" role="table" aria-label="정보공개법 제9조 제1항 비공개 사유별·보존기간별 기록물 수"></div>
+            <div class="discm-cards" id="discmCards"></div>
+            <div class="discm-detail" id="discmDetail" aria-live="polite"></div>
+            <ul class="discm-foot">
+              <li><b>제9조 제1항 8개 사유</b> — ① 법령상 비밀·비공개 ② 국가안전보장·국방·통일·외교 ③ 국민 생명·신체·재산 보호 ④ 재판·수사·형 집행 ⑤ 감사·규제·입찰계약·의사결정 ⑥ 개인에 관한 사항 ⑦ 경영·영업상 비밀 ⑧ 부동산 투기·매점매석</li>
+              <li>비공개·부분공개로 판정된 기록물만 집계합니다. <b>제6호</b>는 개인정보 탐지 결과로, 나머지 사유는 제목·본문·판정 근거의 근거 어휘로 후보를 표시하며, 한 기록물이 여러 사유에 해당하면 중복으로 셉니다.</li>
+              <li>G3에서 <b>공개</b>로 확정한 기록물은 사유 집계에서 빠지고, 비공개인데 사유를 확인하지 못한 건은 <b>사유 미확인</b>으로 따로 모아 G3 재검토 대상으로 표시합니다 — 30년 공개 원칙(공공기록물법 제35조) 미도달만으로 비공개인 경우와 구분합니다.</li>
+              <li>보존기간은 G4 확정값이 있으면 확정값, 없으면 AI 제안값으로 교차합니다. 분포 요약에서 필터를 걸면 이 표와 통합 브리핑도 지금 보이는 기록물만 담습니다.</li>
+            </ul>
+          </div>
+
           <div class="sched" id="retSchedule" aria-live="polite" hidden>
             <div class="sched-head">
               <p class="sched-title"><span class="k">DISPOSITION SCHEDULE</span>📅 보존기간·이관 예정 일정표<b id="schedTotal">0건</b></p>
@@ -817,13 +835,15 @@
             <button class="btn btn-ghost btn-sm" type="button" id="dlDoc" disabled>📄 공문서 보고서(.doc) 내보내기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlChecklist" disabled>📋 이관 사전 점검 체크리스트(.doc)</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlIcs" disabled>📅 일정 캘린더 (.ics) 내려받기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlBrief" disabled>📊 공개·이관 통합 브리핑(.doc) 내보내기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlAuditCsv" disabled>🧾 HITL 감사로그(.csv)</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlAuditJson" disabled>🧾 HITL 감사로그(.json)</button>
-            <span class="note">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)를 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 📑 종합 검토 보고서는 문서별 BRM Top 3 후보·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태와 공개여부·보존기간 분포를 한 문서에 모은 A4 보고서이고, 공문서 보고서는 판정 요약·항목별 상세표·HITL 검토 서명란을 훑습니다. 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. 분포 요약에서 필터를 걸면 세 문서와 CSV 모두 지금 보이는 기록물만 담습니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며(게이트에서 첫 결정을 기록하면 활성화), CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다. 📅 일정 캘린더(.ics)는 RFC 5545 표준 형식(UTF-8·CRLF, 일정별 종일 VEVENT와 30일 전 알림)으로 같은 브라우저 안에서 생성하며, 분포 요약에서 필터를 걸면 지금 보이는 기록물의 일정만 담깁니다.</span>
+            <span class="note">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)를 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 📑 종합 검토 보고서는 문서별 BRM Top 3 후보·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태와 공개여부·보존기간 분포를 한 문서에 모은 A4 보고서이고, 공문서 보고서는 판정 요약·항목별 상세표·HITL 검토 서명란을 훑습니다. 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. 분포 요약에서 필터를 걸면 세 문서와 CSV 모두 지금 보이는 기록물만 담습니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며(게이트에서 첫 결정을 기록하면 활성화), CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다. 📅 일정 캘린더(.ics)는 RFC 5545 표준 형식(UTF-8·CRLF, 일정별 종일 VEVENT와 30일 전 알림)으로 같은 브라우저 안에서 생성하며, 분포 요약에서 필터를 걸면 지금 보이는 기록물의 일정만 담깁니다. 📊 공개·이관 통합 브리핑은 기록관장·기관 보고용 A4 한 건으로, 공개여부ㆍ제9조 제1항 비공개 사유×보존기간 교차표ㆍ사유별 근거ㆍ이관·평가 일정ㆍ4대 HITL 게이트 상태와 조치 요청을 한 번에 모아 문서번호와 결재란을 달아 생성합니다.</span>
             <span class="dl-status" id="dlSummaryStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlDocStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlChecklistStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlIcsStatus" aria-live="polite"></span>
+            <span class="dl-status" id="dlBriefStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlAuditStatus" aria-live="polite"></span>
           </div>
 
@@ -1695,6 +1715,6 @@ python run.py --test</pre>
   if (searchForm) { runSearch(); }
 })();
 </script>
-<script src="assets/batch-hitl.js?v=20261205b" defer></script>
+<script src="assets/batch-hitl.js?v=20261206a" defer></script>
 </body>
 </html>
