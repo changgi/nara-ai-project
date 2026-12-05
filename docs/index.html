@@ -687,7 +687,7 @@
             <button class="btn btn-ghost btn-sm" type="button" id="dlChecklist" disabled>📋 이관 사전 점검 체크리스트(.doc)</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlAuditCsv" disabled>🧾 HITL 감사로그(.csv)</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlAuditJson" disabled>🧾 HITL 감사로그(.json)</button>
-            <span class="note">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)·판정 요약·항목별 상세표·HITL 검토 서명란을 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며, CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다.</span>
+            <span class="note">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)·판정 요약·항목별 상세표·HITL 검토 서명란을 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며(게이트에서 첫 결정을 기록하면 활성화), CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다.</span>
             <span class="dl-status" id="dlDocStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlChecklistStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlAuditStatus" aria-live="polite"></span>
