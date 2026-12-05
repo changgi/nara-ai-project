@@ -626,6 +626,7 @@
           <p class="sec-num">03 / BATCH PIPELINE</p>
           <h2 id="batchTitle">📋 다건 공문서 일괄 파이프라인 체험</h2>
           <p>공공기관 실무 문서 5건을 한 번에 넣으면 BRM 대›중›소기능 분류, 개인정보 탐지·마스킹, 공개 판정 초안을 문서별로 만들어 표에 정리합니다. 라이브 API에 병렬로 요청하고, 연결이 막히면 내장 실측 스냅숏으로 폴백합니다.</p>
+          <p>판정 결과는 표와 CSV 외에 <b>📄 공문서 보고서(.doc)</b>로 바로 내려받을 수 있습니다 — 문서번호 · 작성일시(KST) · 판정 요약 · 항목별 상세표 · HITL 검토 서명란을 갖춘 A4 서식이며, 브라우저 안에서만 생성되어 외부로 전송되지 않습니다.</p>
         </div>
       </div>
 
@@ -680,8 +681,9 @@
 
           <div class="batch-dl">
             <button class="btn btn-ghost btn-sm" type="button" id="dlCsv" disabled>⤓ CSV 내려받기 (UTF-8 BOM)</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlDoc" disabled>⤓ 공문서(.doc) 내려받기</button>
-            <span class="note">CSV는 엑셀 한글 깨짐 방지용 BOM 포함 · .doc은 결재란·붙임을 갖춘 공문서 서식입니다.</span>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlDoc" disabled>📄 공문서 보고서(.doc) 내보내기</button>
+            <span class="note">.doc은 Word 호환 HTML(A4 · UTF-8 BOM)에 문서번호·작성일시(KST)·판정 요약·항목별 상세표·HITL 검토 서명란을 담아 브라우저 안에서만 생성합니다(외부 전송 0건).</span>
+            <span class="dl-status" id="dlDocStatus" aria-live="polite"></span>
           </div>
 
           <p class="demo-note">

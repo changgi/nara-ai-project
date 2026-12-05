@@ -536,69 +536,213 @@
     saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "nara-ai-batch-" + stamp() + ".csv");
   }
 
-  /* ---------- 공문서(.doc) ---------- */
+  /* ---------- 공문서 보고서(.doc) ---------- */
+  /* 작성일시·문서번호는 기기 시간대와 무관하게 KST로 고정합니다. */
+  function kstNow() {
+    var p = {};
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    if (p.hour === "24") p.hour = "00";
+    return p;
+  }
+  function kstStamp() {
+    var p = kstNow();
+    return p.year + p.month + p.day + "-" + p.hour + p.minute;
+  }
+  function kstText() {
+    var p = kstNow();
+    return p.year + "-" + p.month + "-" + p.day + " " + p.hour + ":" + p.minute + " (KST)";
+  }
+  function kstDate() {
+    var p = kstNow();
+    return p.year + "년 " + Number(p.month) + "월 " + Number(p.day) + "일";
+  }
+  function confPct(v) { return v == null ? "—" : (Number(v) * 100).toFixed(1) + "%"; }
+  function howLabel(r) {
+    if (r.live) return "LIVE API";
+    if (r.src && (r.src.brm === "snap" || r.src.pii === "snap" || r.src.red === "snap")) return "스냅숏 (" + SNAP_AT + ")";
+    return "휴리스틱";
+  }
+
+  function reportStats(list) {
+    var s = { n: list.length, open: 0, partial: 0, closed: 0, pii: 0, lowConf: 0, confSum: 0, confN: 0, live: 0, snap: 0, heur: 0, ga: 0, gr: 0, gp: 0 };
+    list.forEach(function (r) {
+      if (r.red && r.red.verdict) s[r.red.verdict.key]++;
+      if (r.pii) s.pii += r.pii.count;
+      if (r.brm && r.brm.confidence != null) {
+        s.confSum += Number(r.brm.confidence); s.confN++;
+        if (Number(r.brm.confidence) < 0.85) s.lowConf++;
+      }
+      if (r.live) s.live++;
+      else if (r.src && (r.src.brm === "snap" || r.src.pii === "snap" || r.src.red === "snap")) s.snap++;
+      else s.heur++;
+      var st = hitl.byDoc[r.doc.id];
+      GATES.forEach(function (g) {
+        var gs = st && st.gates[g.id] ? st.gates[g.id].status : "pending";
+        if (gs === "approved") s.ga++;
+        else if (gs === "revise") s.gr++;
+        else s.gp++;
+      });
+    });
+    s.confAvg = s.confN ? s.confSum / s.confN : null;
+    s.gates = s.n * 4;
+    return s;
+  }
+
+  /* 문서별 4대 HITL 게이트의 현재 검토 상태 */
+  function gateRow(docId, g) {
+    var st = hitl.byDoc[docId];
+    var s = st && st.gates[g.id] ? st.gates[g.id] : null;
+    var data = gateData(docId);
+    var ai = gateSummary(g, data);
+    if (!s || s.status === "pending") return { label: "미검토", key: "pending", ai: ai, note: "" };
+    if (s.status === "approved") return { label: "승인", key: "approved", ai: ai, note: decisionDetail(g.id, s, data) + (s.reason ? " · " + s.reason : "") };
+    return { label: "보완 요청" + (s.reviseCount ? " (" + s.reviseCount + "회차)" : ""), key: "revise", ai: ai, note: s.reason || "" };
+  }
+
+  function detailTable(r, i) {
+    var p = r.brm ? r.brm.path : [];
+    var pii = r.pii || { count: 0, types: [] };
+    var red = r.red;
+    var gates = GATES.map(function (g) { return g.num + " " + gateRow(r.doc.id, g).label; }).join(" · ");
+    return "<table class=detail>" +
+      "<tr class=dh><td colspan=2>[" + (i + 1) + "] " + esc(r.doc.title) + "</td></tr>" +
+      "<tr><td class=k>생산기관 · 생산연도</td><td>" + esc(r.doc.agency || "—") + " · " + esc(r.doc.year) + "년 생산 (경과 " + esc(r.doc.years) + "년)</td></tr>" +
+      "<tr><td class=k>BRM 분류</td><td>" + (p.length ? esc(p.join(" › ")) + ' <span class=s>(' + esc(r.brm.level || "—") + " · 신뢰도 " + confPct(r.brm.confidence) + ")</span>" : "분류 없음") + "</td></tr>" +
+      "<tr><td class=k>개인정보 탐지</td><td>" + (pii.count ? pii.count + "건 · " + esc(pii.types.map(function (x) { return x.name + "(" + x.severity + ")"; }).join(", ")) : "0건") + "</td></tr>" +
+      "<tr><td class=k>공개 판정</td><td><b>" + esc(red ? red.verdict.label : "—") + "</b>" + (red && red.confidence != null ? ' <span class=s>신뢰도 ' + confPct(red.confidence) + "</span>" : "") +
+        "<br>" + esc((red && red.reasoning) || "—") + (red && red.legal ? '<br><span class=s>' + esc(red.legal) + "</span>" : "") + "</td></tr>" +
+      "<tr><td class=k>HITL 검토</td><td>" + esc(gates) + "</td></tr>" +
+      "<tr><td class=k>처리 방식</td><td>" + esc(howLabel(r)) + "</td></tr>" +
+      "</table>";
+  }
+
+  function signatureTable(r, i) {
+    var rows = GATES.map(function (g) {
+      var gr = gateRow(r.doc.id, g);
+      return "<tr><td class=c><b>" + g.num + "</b><br>" + esc(g.name) + "</td>" +
+        "<td>" + esc(g.law) + "</td>" +
+        "<td>" + esc(gr.ai) + "</td>" +
+        '<td class="c st-' + gr.key + '"><b>' + esc(gr.label) + "</b>" + (gr.note ? '<br><span class=s>' + esc(gr.note) + "</span>" : "") + "</td>" +
+        "<td></td><td></td></tr>";
+    }).join("");
+    return "<table class=sign>" +
+      "<tr class=cap><td colspan=6>[" + (i + 1) + "] " + esc(r.doc.title) + " — HITL 게이트 4단계</td></tr>" +
+      "<tr><th>게이트</th><th>법적 근거</th><th>AI 제안</th><th>검토 결과</th><th>의견</th><th>서명</th></tr>" +
+      rows + "</table>";
+  }
+
   function docHtml() {
     var list = currentResults();
-    var now = new Date();
-    var docNo = "NARA-AI-일괄-" + now.getFullYear() + "-" + pad2(now.getMonth() + 1) + pad2(now.getDate()) + "-001";
-    var rows = list.map(function (r, i) {
-      var p = r.brm ? r.brm.path : [];
-      return "<tr>" +
-        "<td class=c>" + (i + 1) + "</td>" +
-        "<td>" + esc(r.doc.title) + "<br><span class=s>" + esc(r.doc.agency || "") + " · " + esc(r.doc.year) + "년</span></td>" +
-        "<td>" + esc(p.slice(0, 2).join(" › ") || "—") + "<br><span class=s>" + esc(p[p.length - 1] || "") + " (" + esc(r.brm ? r.brm.level : "") + ")</span></td>" +
-        "<td class=c>" + (r.pii ? r.pii.count : 0) + "건<br><span class=s>" + esc(r.pii ? r.pii.types.map(function (x) { return x.name; }).join("·") : "—") + "</span></td>" +
-        "<td class=c><b>" + esc(r.red ? r.red.verdict.label : "—") + "</b></td>" +
-        "<td>" + esc((r.red ? r.red.reasoning : "") || "—") + "</td>" +
-        "</tr>";
-    }).join("");
+    var docNo = "NARA-AI-일괄-" + kstStamp().replace("-", "").slice(0, 8) + "-001";
+    var st = reportStats(list);
+    var summary =
+      "<table class=sumt>" +
+      "<tr><td class=k>처리 문서</td><td class=c><b>" + st.n + "건</b></td><td class=k>공개</td><td class=c><b>" + st.open + "건</b></td><td class=k>부분공개</td><td class=c><b>" + st.partial + "건</b></td><td class=k>비공개</td><td class=c><b>" + st.closed + "건</b></td></tr>" +
+      "<tr><td class=k>개인정보 탐지</td><td class=c><b>" + st.pii + "건</b></td><td class=k>분류 신뢰도 평균</td><td class=c><b>" + confPct(st.confAvg) + "</b></td><td class=k>신뢰도 0.85 미만</td><td class=c><b>" + st.lowConf + "건</b></td><td class=k>HITL 승인</td><td class=c><b>" + st.ga + " / " + st.gates + " 게이트</b></td></tr>" +
+      "<tr><td class=k>처리 방식</td><td colspan=7>LIVE API " + st.live + "건 · 스냅숏 " + st.snap + "건 · 휴리스틱 " + st.heur + "건" +
+        (st.gr ? " · 보완 요청 " + st.gr + "건" : "") + (st.gp ? " · 미검토 " + st.gp + "건" : "") + "</td></tr>" +
+      "</table>";
+    var details = list.map(function (r, i) { return detailTable(r, i); }).join("");
+    var signs = list.map(function (r, i) { return signatureTable(r, i); }).join("");
     var attach = list.map(function (r, i) {
       return "<p class=at><b>[" + (i + 1) + "] " + esc(r.doc.title) + "</b><br>" +
         "<span class=s>비식별 본문 ·</span> " + esc(r.pii ? r.pii.masked : r.doc.content) + "</p>";
     }).join("");
 
     return "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
-      "<head><meta charset='utf-8'><title>공문서 일괄 처리 결과 보고</title>" +
+      "<head><meta http-equiv='Content-Type' content='text/html; charset=utf-8'>" +
+      "<meta name=ProgId content=Word.Document><meta name=Generator content='NARA-AI Prototype'>" +
+      "<title>공문서 일괄 판정 결과 보고서</title>" +
+      "<!--[if gte mso 9]><xml><o:DocumentProperties><o:Title>공문서 일괄 판정 결과 보고서</o:Title><o:Author>국가기록원 NARA-AI</o:Author></o:DocumentProperties></xml><![endif]-->" +
       "<style>" +
       "@page{size:A4;margin:20mm 18mm 18mm 20mm}" +
-      "body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10.5pt;line-height:1.7;color:#111}" +
+      "@page WordSection1{size:210.0mm 297.0mm;margin:20.0mm 18.0mm 18.0mm 20.0mm;mso-page-orientation:portrait}" +
+      "div.WordSection1{page:WordSection1}" +
+      "body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10.5pt;line-height:1.65;color:#111;margin:0}" +
+      "table{border-collapse:collapse}" +
       ".org{text-align:center;font-size:17pt;font-weight:700;letter-spacing:6pt;margin:0 0 2mm}" +
       ".rule{border-top:2.5pt solid #1f3864;border-bottom:.6pt solid #1f3864;height:2.5mm;margin-bottom:6mm}" +
       "table.meta{width:100%;border-collapse:collapse;margin-bottom:6mm}" +
       "table.meta td{border:.6pt solid #777;padding:2mm 3mm;font-size:9.5pt;vertical-align:top}" +
-      "table.meta td.k{background:#eef2f8;width:22%;font-weight:700}" +
+      "table.meta td.k{background:#eef2f8;width:20%;font-weight:700}" +
       ".t{text-align:center;font-size:15pt;font-weight:700;margin:4mm 0 5mm}" +
-      "table.res{width:100%;border-collapse:collapse;font-size:8.6pt}" +
-      "table.res th{border:.6pt solid #555;background:#eef2f8;padding:2mm 1.6mm;font-weight:700;white-space:nowrap}" +
-      "table.res td{border:.6pt solid #999;padding:1.8mm 1.6mm;vertical-align:top}" +
-      "td.c{text-align:center}" +
-      ".s{font-size:8pt;color:#555}" +
-      ".at{font-size:8.8pt;margin:0 0 3mm}" +
+      ".lead{font-size:9.5pt;margin:0 0 1.5mm}" +
       "h4{font-size:10.5pt;margin:6mm 0 2mm}" +
-      "table.approval{width:52mm;border-collapse:collapse;margin-left:auto;margin-top:8mm;font-size:8.5pt}" +
+      "table.sumt{width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:2mm}" +
+      "table.sumt td{border:.6pt solid #999;padding:1.7mm 2mm;vertical-align:middle}" +
+      "table.sumt td.k{background:#eef2f8;font-weight:700;white-space:nowrap}" +
+      "table.detail{width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:3.5mm;page-break-inside:avoid}" +
+      "table.detail td{border:.6pt solid #999;padding:1.6mm 2mm;vertical-align:top}" +
+      "table.detail td.k{background:#f3f6fb;width:25%;font-weight:700;white-space:nowrap}" +
+      "table.detail tr.dh td{background:#1f3864;color:#fff;font-weight:700;font-size:9.5pt}" +
+      "table.sign{width:100%;border-collapse:collapse;font-size:8pt;margin-bottom:4mm;page-break-inside:avoid}" +
+      "table.sign th{border:.6pt solid #555;background:#eef2f8;padding:1.6mm 1.4mm;font-weight:700}" +
+      "table.sign td{border:.6pt solid #999;padding:1.6mm 1.4mm;vertical-align:top;height:11mm}" +
+      "table.sign tr.cap td{background:#f3f6fb;font-weight:700;font-size:9pt;height:auto}" +
+      "td.c{text-align:center}" +
+      ".s{font-size:7.6pt;color:#555}" +
+      ".st-approved b{color:#0b6b4f}" +
+      ".st-revise b{color:#a3273a}" +
+      ".st-pending b{color:#6b7280}" +
+      ".at{font-size:8.8pt;margin:0 0 3mm}" +
+      ".warn{font-size:8pt;color:#7a4b00;border:.6pt solid #c39a4a;background:#fdf6e8;padding:2.5mm;margin-top:6mm}" +
+      "table.approval{width:60mm;border-collapse:collapse;margin-left:auto;margin-top:6mm;font-size:8.5pt}" +
       "table.approval td{border:.6pt solid #555;padding:2mm;text-align:center;height:14mm;vertical-align:middle}" +
       "table.approval td.h{height:6mm;background:#eef2f8;font-weight:700}" +
-      ".warn{font-size:8pt;color:#7a4b00;border:.6pt solid #c39a4a;background:#fdf6e8;padding:2.5mm;margin-top:6mm}" +
-      "</style></head><body>" +
+      ".signoff{text-align:center;font-size:10pt;margin:2mm 0}" +
+      "</style></head><body><div class=WordSection1>" +
       "<p class=org>국가기록원</p><div class=rule></div>" +
       "<table class=meta>" +
-      "<tr><td class=k>문서번호</td><td>" + esc(docNo) + "</td><td class=k>시행일자</td><td>" + now.getFullYear() + "년 " + (now.getMonth() + 1) + "월 " + now.getDate() + "일</td></tr>" +
+      "<tr><td class=k>문서번호</td><td>" + esc(docNo) + "</td><td class=k>작성일시</td><td>" + esc(kstText()) + "</td></tr>" +
       "<tr><td class=k>수신</td><td>기록물관리 전문가</td><td class=k>참조</td><td>기록물정책과</td></tr>" +
-      "<tr><td class=k>제목</td><td colspan=3>공문서 일괄 처리 결과 보고 (BRM 분류 · 개인정보 비식별 · 공개 판정 초안)</td></tr>" +
+      "<tr><td class=k>제목</td><td colspan=3>공문서 일괄 판정 결과 보고서 (BRM 분류 · 개인정보 비식별 · 공개여부 판정 · HITL 검토)</td></tr>" +
       "</table>" +
-      "<p class=t>공문서 일괄 처리 결과</p>" +
-      "<p style='font-size:9.5pt'>1. 관련 : NARA-AI 기록관리 지능화 파이프라인 운영 지침<br>" +
-      "2. 위와 같이 " + list.length + "건의 공문서를 일괄 처리하고 그 결과를 아래와 같이 보고합니다.</p>" +
-      "<table class=res><thead><tr><th>연번</th><th>문서</th><th>BRM 분류</th><th>개인정보</th><th>공개 판정</th><th>판정 근거</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+      "<p class=t>공문서 일괄 판정 결과</p>" +
+      "<p class=lead>1. 관련 : NARA-AI 기록관리 지능화 파이프라인 운영 지침</p>" +
+      "<p class=lead>2. 위와 같이 " + st.n + "건의 공문서를 일괄 판정하고, 판정 요약과 항목별 상세, HITL 검토 현황을 아래와 같이 보고합니다.</p>" +
+      "<h4>가. 판정 요약</h4>" + summary +
+      "<h4>나. 항목별 상세</h4>" + details +
+      "<h4>다. HITL 검토 서명란</h4>" +
+      "<p class=lead>4대 HITL 게이트(G1 분류 확정 · G2 개인정보 비식별 · G3 공개여부 확정 · G4 보존기간 확정)의 AI 제안과 검토 결과입니다. 미검토 항목은 서명 전에 검토해 주세요.</p>" + signs +
+      "<p class=lead>3. 붙임 : 문서별 비식별 본문</p>" +
       "<h4>붙임 · 문서별 비식별 본문</h4>" + attach +
       "<div class=warn>본 문서는 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. BRM 분류·개인정보 탐지·공개 판정은 AI의 초안이며, 최종 결정은 기록물관리 전문가의 HITL 승인을 거쳐야 합니다. (공공기록물법 제34조)</div>" +
+      "<p class=signoff style='margin-top:10mm'>" + esc(kstDate()) + "</p>" +
+      "<p class=signoff>국가기록원장</p>" +
       "<table class=approval><tr><td class=h>담당</td><td class=h>검토</td><td class=h>승인</td></tr><tr><td></td><td></td><td></td></tr></table>" +
-      "</body></html>";
+      "<p style='font-size:8pt;color:#555;margin-top:6mm'>끝.</p>" +
+      "</div></body></html>";
+  }
+
+  /* 파일은 문자열 조립만으로 만들고, 바이트 단위로 BOM·UTF-8·깨진 문자를 확인합니다. */
+  function buildDocFile() {
+    var text = "\uFEFF" + docHtml();
+    var bytes = new TextEncoder().encode(text);
+    var bom = bytes.length > 2 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF;
+    var bad = (text.match(/\uFFFD/g) || []).length;
+    var rt = null;
+    try { rt = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(3)); } catch (e) { rt = null; }
+    return { text: text, bytes: bytes, bom: bom, bad: bad, utf8: rt === text.slice(1) };
+  }
+  function docFileName() { return "NARA-AI-공문서보고서-" + kstStamp() + ".doc"; }
+  function setDocStatus(msg, kind) {
+    var el = $("dlDocStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "dl-status" + (kind ? " " + kind : "");
   }
   function downloadDoc() {
     var list = currentResults();
     if (!list.length) return;
-    saveBlob(new Blob(["\uFEFF" + docHtml()], { type: "application/msword;charset=utf-8" }), "nara-ai-batch-" + stamp() + ".doc");
+    var f = buildDocFile();
+    saveBlob(new Blob([f.bytes], { type: "application/msword;charset=utf-8" }), docFileName());
+    var kb = (f.bytes.length / 1024).toFixed(1);
+    setDocStatus("✓ 로컬 생성(외부 전송 0건) · " + kb + "KB · UTF-8 BOM " + (f.bom ? "확인" : "없음") +
+      " · 깨진 문자 " + f.bad + "건 · UTF-8 " + (f.utf8 ? "검증 통과" : "검증 실패"),
+      f.bom && !f.bad && f.utf8 ? "ok" : "warn");
   }
 
   function saveBlob(blob, name) {

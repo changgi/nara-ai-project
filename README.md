@@ -14,6 +14,7 @@
 | **데모 앱 (Vercel)** | https://nara-ai-project.vercel.app | 웹 UI (검색 / PII / OCR 교정) · API 문서 `/docs` |
 
 쇼케이스의 체험판은 실제 Vercel 인스턴스 API를 호출합니다 (CPU 모드 · 샘플 기록 25건).
+일괄 판정 결과는 브라우저 안에서 CSV(UTF-8 BOM)와 **공문서 보고서(.doc)** 로 내려받을 수 있습니다 — Word 호환 HTML(A4)에 문서번호 · 작성일시(KST) · 판정 요약 · 항목별 상세표 · HITL 검토 서명란을 담고, 생성 중 외부 전송은 0건입니다.
 
 ## 빠른 시작 (Quick Start)
 
