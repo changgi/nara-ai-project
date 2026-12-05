@@ -79,7 +79,7 @@ section.block{scroll-margin-top:78px}
 .progress{margin-top:14px;display:none}
 .progress.on{display:block}
 .progress .ptrack{height:5px;border-radius:3px;background:rgba(148,170,205,.14);overflow:hidden}
-.progress .ptrack i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f6fe4,#41e0b4);transition:width .35s ease}
+.progress .ptrack i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2f6fe4,#41e0b4);transform:scaleX(var(--p,0));transform-origin:left center;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .progress .ptext{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:6px}
 
 /* ---------- 직접 입력 ---------- */
@@ -258,7 +258,7 @@ section.block{scroll-margin-top:78px}
 .bdetail .alts li{font-size:11px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
 .bdetail .alts li b{color:#c9d8ef;font-weight:650}
 .bdetail .kw{display:inline-block;font-family:var(--mono);font-size:10px;color:#9fb4d2;background:rgba(148,170,205,.08);border-radius:4px;padding:1px 5px;margin:2px 3px 0 0}
-.batch-empty{padding:26px 10px;text-align:center;color:var(--dim);font-size:13px}
+.batch-empty{padding:26px 10px;text-align:center;color:var(--dim);font-size:14.5px;line-height:1.7}
 .bfilter{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;padding:9px 15px;
   border-bottom:1px solid var(--line);background:rgba(91,155,255,.07);
@@ -396,10 +396,10 @@ section.block{scroll-margin-top:78px}
 .gd-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
 .gd-box{border:1px solid var(--line);border-radius:11px;padding:13px 14px;background:rgba(7,11,18,.5);min-width:0}
 .gd-box h4{margin:0 0 8px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-family:var(--mono);font-weight:650}
-.gd-box p{font-size:12.5px;color:#c3d1e6;line-height:1.75;overflow-wrap:anywhere}
-.gd-box .ask{font-size:13px;color:#e8eef9;font-weight:650;line-height:1.6;margin-bottom:8px}
+.gd-box p{font-size:14px;color:#c3d1e6;line-height:1.75;overflow-wrap:anywhere}
+.gd-box .ask{font-size:15px;color:#e8eef9;font-weight:650;line-height:1.6;margin-bottom:8px}
 .gd-box ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.gd-box li{font-size:11.5px;color:var(--muted);line-height:1.6;display:grid;grid-template-columns:auto 1fr;gap:8px}
+.gd-box li{font-size:14.5px;color:var(--muted);line-height:1.65;display:grid;grid-template-columns:auto 1fr;gap:8px}
 .gd-box li::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--blue);margin-top:8px}
 .gd-path{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
 .gd-path span{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:#c1d0e6;background:rgba(148,170,205,.05);overflow-wrap:anywhere}
@@ -408,11 +408,17 @@ section.block{scroll-margin-top:78px}
 .gd-meta .tag{text-transform:none}
 .alt-pick{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .alt-pick label{
-  display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;font-size:11.5px;color:#b9c8de;
-  border:1px solid var(--line);border-radius:8px;padding:7px 9px;cursor:pointer;line-height:1.55;overflow-wrap:anywhere;
+  position:relative;display:block;font-size:13.5px;color:#c3d1e6;
+  border:1px solid var(--line);border-radius:8px;padding:9px 11px 9px 36px;cursor:pointer;line-height:1.6;overflow-wrap:anywhere;
 }
+.alt-pick label::before{
+  content:"";position:absolute;left:12px;top:11px;width:16px;height:16px;border-radius:50%;
+  border:1.5px solid var(--line-strong);background:rgba(7,11,18,.6);transition:border-color .16s,background .16s;
+}
+.alt-pick label.sel::before{border-color:#7db1ff;background:radial-gradient(circle at 50% 50%,#7db1ff 0 4.5px,rgba(7,11,18,.85) 5px)}
 .alt-pick label:hover{border-color:var(--line-strong)}
-.alt-pick input{margin-top:3px;accent-color:#5b9bff}
+.alt-pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.alt-pick label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
 .alt-pick label.sel{border-color:rgba(91,155,255,.45);background:rgba(91,155,255,.07)}
 .pii-checks{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .pii-checks label{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:11.5px;color:#c3d1e6;border:1px solid var(--line);border-radius:8px;padding:6px 9px;cursor:pointer;overflow-wrap:anywhere}
@@ -445,7 +451,7 @@ section.block{scroll-margin-top:78px}
 .audit h3{font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .audit h3 small{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.08em;font-weight:500}
 .audit ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;max-height:230px;overflow:auto}
-.audit .log-empty{font-size:11.5px;color:var(--dim);padding:4px 0}
+.audit .log-empty{font-size:14px;color:var(--dim);padding:4px 0;line-height:1.7}
 .audit li{
   display:grid;grid-template-columns:auto auto auto 1fr;gap:8px;align-items:baseline;font-size:11.5px;color:var(--muted);
   border-left:2px solid var(--line);padding-left:10px;line-height:1.6;
@@ -515,7 +521,7 @@ section.block{scroll-margin-top:78px}
   .gate-card .gc-ai{margin-top:5px}
   .doc-item{padding:10px 12px}
   .doc-item .preview{-webkit-line-clamp:1;display:-webkit-box}
-  .doc-item .dt{font-size:13px}
+  .doc-item .dt{font-size:14.5px}
   .gate-detail{margin:12px 15px 0;padding:15px}
   .audit{margin:14px 15px 16px}
   .hitl-banner{margin:0 15px}
@@ -534,6 +540,16 @@ section.block{scroll-margin-top:78px}
   .s-chip{font-size:10px}
   .srow{padding:12px 12px}
   .gd-head .gd-law{margin-left:0}
+
+  /* 44px 터치 타겟 (BeUI · Mobbin) */
+  .doc-item{min-height:48px}
+  .gd-decide .chip-r{min-height:44px;display:inline-flex;align-items:center;padding:10px 13px;font-size:13px}
+  .code-head .copy{min-width:48px;min-height:44px;font-size:12.5px}
+  .alt-pick label,.pii-checks label,.opt-row label{min-height:48px}
+  .gate-card{min-height:44px}
+  .t3-chip{min-height:44px;display:inline-flex;align-items:center;padding:10px 13px;font-size:13px}
+  .batch-dl .btn,.batch-dl a.btn{min-height:44px}
+  select{min-height:44px}
 }
 
 /* ───────────── 분류 근거 · 신뢰도 상세 분석 + BRM 단위과제 Top 3 ───────────── */

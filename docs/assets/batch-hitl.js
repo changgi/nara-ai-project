@@ -282,7 +282,7 @@
     if (!p) return;
     p.className = "progress" + (on ? " on" : "");
     var bar = p.querySelector("i");
-    if (bar) bar.style.width = total ? Math.round((done / total) * 100) + "%" : "0%";
+    if (bar) bar.style.setProperty("--p", total ? (done / total) : 0);
     var t = $("batchProgressText");
     if (t) t.textContent = label || (done + " / " + total + "건 완료");
   }
