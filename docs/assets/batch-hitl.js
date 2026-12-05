@@ -389,10 +389,19 @@
       out.innerHTML = '<div class="btable"><p class="batch-empty">문서 5건을 선택하고 <b>일괄 실행</b>을 누르면, 문서별 BRM 분류 · 개인정보 탐지 · 공개 판정 초안이 이 표에 정리됩니다.</p></div>';
       updateSummary([]);
       setDownloads(false);
+      renderDist();
       return;
     }
-    var rows = ids.map(function (id) {
-      var r = batch.results[id];
+    var visible = visibleResults();
+    if (!visible.length) {
+      out.innerHTML = '<div class="btable"><p class="batch-empty">「' + esc(distLabel(dist.dim, dist.key)) + '」 조건에 해당하는 기록물이 지금은 없습니다. <b>분포 요약의 선택을 해제</b>하거나 다시 실행하면 전체 결과를 볼 수 있습니다.</p></div>';
+      updateSummary([]);
+      setDownloads(false);
+      renderDist();
+      return;
+    }
+    var rows = visible.map(function (r) {
+      var id = r.doc.id;
       var d = r.doc;
       var brm = r.brm;
       var chips = "";
@@ -415,8 +424,9 @@
           (r.pii.count ? esc(r.pii.types.map(function (x) { return x.name; }).join(" · ")) : "") +
           "<small>" + (r.pii.count ? "비식별 처리 · 원문 " + esc(r.pii.length || d.content.length) + "자" : "탐지된 개인정보 없음") + "</small>";
       } else { piiCell = '<span class="brm-meta">—</span>'; }
-      var vd = r.red ? r.red.verdict : null;
-      var vCell = vd ? '<span class="verdict ' + vd.key + '">' + vd.label + '</span><small>' + esc((r.red.reasoning || "").slice(0, 70)) + ((r.red.reasoning || "").length > 70 ? "…" : "") + "</small>" : '<span class="brm-meta">—</span>';
+      var vs = verdictState(r);
+      var vd = vs.v;
+      var vCell = vd ? '<span class="verdict ' + vd.key + '">' + esc(vd.label) + (vs.confirmed ? ' <i class="vx">확정</i>' : '') + '</span><small>' + esc((r.red && r.red.reasoning || "").slice(0, 70)) + ((r.red && r.red.reasoning || "").length > 70 ? "…" : "") + "</small>" : '<span class="brm-meta">—</span>';
 
       return '<div class="brow" role="row" data-row="' + esc(id) + '">' +
         '<span class="b-doc" role="cell" data-label="문서"><b>' + esc(d.title) + '</b><small>' + esc(d.agency || "—") + " · " + esc(d.year || "—") + "년 · " + esc(d.years) + "년 경과</small></span>" +
@@ -430,13 +440,15 @@
     }).join("");
 
     out.innerHTML = '<div class="btable" role="table" aria-label="다건 일괄 처리 결과">' +
+      (dist.dim ? '<p class="bfilter">필터 <b>' + esc(distLabel(dist.dim, dist.key)) + '</b> · ' + visible.length + ' / ' + ids.length + '건 표시 <button type="button" data-clrfilter="1">해제 ×</button></p>' : "") +
       '<div class="brow bhead" role="row"><span role="columnheader">문서</span><span role="columnheader">BRM 대 › 중 › 소기능</span>' +
       '<span role="columnheader">개인정보</span><span role="columnheader">공개 판정</span><span role="columnheader">처리</span></div>' +
       rows + "</div>";
-    updateSummary(ids.map(function (id) { return batch.results[id]; }));
+    updateSummary(visible);
     setDownloads(true);
     bindRowToggles();
     renderBrmPanel();
+    renderDist();
   }
 
   function detailHtml(r) {
@@ -672,10 +684,11 @@
     var n = list.length;
     var open = 0, partial = 0, closed = 0, pii = 0, lowConf = 0;
     list.forEach(function (r) {
-      if (r.red && r.red.verdict) {
-        if (r.red.verdict.key === "open") open++;
-        else if (r.red.verdict.key === "partial") partial++;
-        else closed++;
+      var vs = verdictState(r);
+      if (vs.v) {
+        if (vs.v.key === "open") open++;
+        else if (vs.v.key === "partial") partial++;
+        else if (vs.v.key === "closed") closed++;
       }
       if (r.pii) pii += r.pii.count;
       if (r.brm && r.brm.confidence != null && r.brm.confidence < 0.85) lowConf++;
@@ -690,7 +703,7 @@
   }
 
   function setDownloads(on) {
-    ["dlCsv", "dlDoc", "dlChecklist"].forEach(function (id) {
+    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist"].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = !on;
     });
@@ -701,13 +714,176 @@
     return batch.order.filter(function (id) { return batch.results[id]; }).map(function (id) { return batch.results[id]; });
   }
 
+  /* ══════════════════ 판정 분포 요약 바 ══════════════════
+     공개 여부(G3)와 보존기간(G4)을 100% 누적 막대로 보여 줍니다.
+     HITL에서 G3·G4를 승인하면 그 확정값을, 아직이면 AI 제안값을 씁니다.
+     막대 조각·범례를 누르면 그 조건의 기록물만 표·내보내기에 남습니다. */
+  var RET_ORDER = ["영구", "준영구", "30년", "10년", "5년", "3년", "1년"];
+  var RET_CLS = { "영구": "r0", "준영구": "r1", "30년": "r2", "10년": "r3", "5년": "r4", "3년": "r5", "1년": "r6" };
+  var DIST_VERDICTS = [
+    { key: "open", label: "공개" },
+    { key: "partial", label: "부분공개" },
+    { key: "closed", label: "비공개" }
+  ];
+  var dist = { dim: null, key: null };
+
+  function verdictState(r) {
+    var st = hitl.byDoc[r.doc.id];
+    var s = st && st.gates.disclosure;
+    if (s && s.status === "approved" && VERDICT[s.choice]) return { v: VERDICT[s.choice], confirmed: true };
+    return { v: r.red ? r.red.verdict : null, confirmed: false };
+  }
+  function retentionState(r) {
+    var st = hitl.byDoc[r.doc.id];
+    var s = st && st.gates.retention;
+    if (s && s.status === "approved" && s.choice) return { label: s.choice, confirmed: true };
+    return { label: defaultRetention(r), confirmed: false };
+  }
+  function distCounts(list) {
+    var v = { open: 0, partial: 0, closed: 0, none: 0 };
+    var ret = {};
+    RET_ORDER.forEach(function (k) { ret[k] = 0; });
+    var g3 = 0, g4 = 0;
+    list.forEach(function (r) {
+      var vs = verdictState(r);
+      if (vs.v && v[vs.v.key] != null) v[vs.v.key]++; else v.none++;
+      if (vs.confirmed) g3++;
+      var rs = retentionState(r);
+      if (ret[rs.label] == null) ret[rs.label] = 0;
+      ret[rs.label]++;
+      if (rs.confirmed) g4++;
+    });
+    return { v: v, ret: ret, g3: g3, g4: g4, n: list.length };
+  }
+
+  /* 지금 표에 보이는 기록물 — 필터가 걸리면 내보내기도 같은 범위를 따릅니다. */
+  function visibleResults() {
+    var list = currentResults();
+    if (!dist.dim) return list;
+    return list.filter(function (r) {
+      if (dist.dim === "verdict") {
+        var s = verdictState(r);
+        return !!(s.v && s.v.key === dist.key);
+      }
+      return retentionState(r).label === dist.key;
+    });
+  }
+  function distLabel(dim, key) {
+    if (dim === "verdict") {
+      var d = DIST_VERDICTS.filter(function (x) { return x.key === key; })[0];
+      return d ? d.label : (key === "none" ? "미판정" : key);
+    }
+    return key;
+  }
+  function filterLine() {
+    if (!dist.dim) return "";
+    return distLabel(dist.dim, dist.key) + " (" + visibleResults().length + " / " + currentResults().length + "건)";
+  }
+
+  function distSegHtml(dim, key, label, n, total, cls) {
+    var pct = total ? (n / total) * 100 : 0;
+    var on = dist.dim === dim && dist.key === key;
+    var mini = pct < 14, micro = pct < 5;
+    var pctTxt = pct >= 10 ? Math.round(pct) + "%" : "";
+    var aria = label + " " + n + "건 · " + pct.toFixed(1) + "%" + (on ? " · 선택됨" : " · 눌러서 이 조건만 보기");
+    return '<button type="button" class="dist-seg ' + cls + (on ? " on" : "") + (mini ? " mini" : "") + (micro ? " micro" : "") + '"' +
+      ' data-dim="' + dim + '" data-key="' + esc(key) + '" aria-pressed="' + (on ? "true" : "false") + '"' +
+      ' style="width:' + pct.toFixed(3) + '%" title="' + esc(aria) + '" aria-label="' + esc(aria) + '">' +
+      '<span class="seg-l">' + esc(label) + '</span><span class="seg-p">' + pctTxt + '</span></button>';
+  }
+  function distLegHtml(dim, key, label, n, total, cls) {
+    var pct = total ? (n / total) * 100 : 0;
+    var on = dist.dim === dim && dist.key === key;
+    var zero = n === 0;
+    return '<li><button type="button" class="leg-btn' + (on ? " on" : "") + '" data-dim="' + dim + '" data-key="' + esc(key) + '"' +
+      (zero ? ' disabled="disabled" aria-disabled="true"' : ' aria-pressed="' + (on ? "true" : "false") + '"') +
+      ' title="' + esc(label + " " + n + "건 · " + pct.toFixed(1) + "%") + '" aria-label="' + esc(label + " " + n + "건 · " + pct.toFixed(1) + "%") + '">' +
+      '<i class="sw ' + cls + '" aria-hidden="true"></i><span>' + esc(label) + '</span><b>' + n + '건</b><em>' + pct.toFixed(1) + '%</em></button></li>';
+  }
+
+  function renderDist() {
+    var host = $("batchDist");
+    if (!host) return;
+    var all = currentResults();
+    if (!all.length) { host.hidden = true; return; }
+    host.hidden = false;
+    var list = visibleResults();
+    var total = list.length;
+    var c = distCounts(list);
+
+    var tot = $("distTotal");
+    if (tot) tot.textContent = total + "건" + (dist.dim ? " / 전체 " + all.length + "건" : "");
+
+    var vbox = $("distVerdict");
+    if (vbox) {
+      vbox.innerHTML = ((total ? DIST_VERDICTS : []).map(function (d) {
+        return distSegHtml("verdict", d.key, d.label, c.v[d.key], total, d.key);
+      }).join("") + (c.v.none ? distSegHtml("verdict", "none", "미판정", c.v.none, total, "none") : "")) ||
+        '<span class="dist-none">판정 결과 없음</span>';
+    }
+    var vleg = $("distVerdictLegend");
+    if (vleg) {
+      vleg.innerHTML = DIST_VERDICTS.map(function (d) {
+        return distLegHtml("verdict", d.key, d.label, c.v[d.key], total, d.key);
+      }).join("") + (c.v.none ? distLegHtml("verdict", "none", "미판정", c.v.none, total, "none") : "");
+    }
+
+    var rbox = $("distRet");
+    if (rbox) {
+      var keys = RET_ORDER.filter(function (k) { return c.ret[k] > 0; });
+      Object.keys(c.ret).forEach(function (k) { if (RET_ORDER.indexOf(k) === -1 && c.ret[k] > 0) keys.push(k); });
+      rbox.innerHTML = (total ? keys.map(function (k) {
+        return distSegHtml("ret", k, k, c.ret[k], total, RET_CLS[k] || "none");
+      }).join("") : "") || '<span class="dist-none">보존기간 제안 없음</span>';
+    }
+    var rleg = $("distRetLegend");
+    if (rleg) {
+      var allKeys = RET_ORDER.slice();
+      Object.keys(c.ret).forEach(function (k) { if (allKeys.indexOf(k) === -1) allKeys.push(k); });
+      rleg.innerHTML = allKeys.map(function (k) {
+        return distLegHtml("ret", k, k, c.ret[k], total, RET_CLS[k] || "none");
+      }).join("");
+    }
+
+    var vn = $("distVerdictNote");
+    if (vn) vn.textContent = "AI 판정 초안" + (c.g3 ? " · G3 확정 " + c.g3 + "건 반영" : "");
+    var rn = $("distRetNote");
+    if (rn) rn.textContent = "G4 제안값" + (c.g4 ? " · G4 확정 " + c.g4 + "건 반영" : "");
+
+    var info = $("distInfo");
+    if (info) {
+      info.innerHTML = dist.dim
+        ? '필터 <b>' + esc(distLabel(dist.dim, dist.key)) + '</b> · ' + total + " / " + all.length + "건 표시 · 막대 다시 누르면 해제"
+        : "필터 없음 · 전체 " + all.length + "건 · 100% 누적 막대";
+    }
+    var clr = $("distClear");
+    if (clr) clr.hidden = !dist.dim;
+  }
+
+  function setDist(dim, key) {
+    if (dist.dim === dim && dist.key === key) { dist.dim = null; dist.key = null; }
+    else { dist.dim = dim; dist.key = key; }
+    renderResults();
+  }
+
+  function bindDist() {
+    var host = $("batchDist");
+    if (!host) return;
+    host.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-dim]");
+      if (btn && btn.dataset.dim) { setDist(btn.dataset.dim, btn.dataset.key); return; }
+      var clr = e.target.closest("#distClear");
+      if (clr) { dist.dim = null; dist.key = null; renderResults(); }
+    });
+  }
+
   /* ---------- CSV ---------- */
   function csvCell(v) {
     var s = v == null ? "" : String(v);
     return '"' + s.replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
   }
   function downloadCsv() {
-    var list = currentResults();
+    var list = visibleResults();
     if (!list.length) return;
     var head = ["문서ID", "제목", "생산기관", "생산연도", "경과연수", "BRM대분류", "BRM중분류", "BRM소기능", "BRM노드수준", "BRM경로", "분류신뢰도",
       "개인정보탐지", "개인정보유형", "마스킹본문", "공개판정", "판정근거", "법적근거", "처리방식", "응답ms"];
@@ -827,7 +1003,7 @@
   }
 
   function docHtml() {
-    var list = currentResults();
+    var list = visibleResults();
     var docNo = "NARA-AI-일괄-" + kstStamp().replace("-", "").slice(0, 8) + "-001";
     var st = reportStats(list);
     var summary =
@@ -891,6 +1067,7 @@
       "<tr><td class=k>문서번호</td><td>" + esc(docNo) + "</td><td class=k>작성일시</td><td>" + esc(kstText()) + "</td></tr>" +
       "<tr><td class=k>수신</td><td>기록물관리 전문가</td><td class=k>참조</td><td>기록물정책과</td></tr>" +
       "<tr><td class=k>제목</td><td colspan=3>공문서 일괄 판정 결과 보고서 (BRM 분류 · 개인정보 비식별 · 공개여부 판정 · HITL 검토)</td></tr>" +
+      (filterLine() ? "<tr><td class=k>필터</td><td colspan=3>" + esc(filterLine()) + " — 분포 요약에서 고른 조건의 기록물만 담았습니다.</td></tr>" : "") +
       "</table>" +
       "<p class=t>공문서 일괄 판정 결과</p>" +
       "<p class=lead>1. 관련 : NARA-AI 기록관리 지능화 파이프라인 운영 지침</p>" +
@@ -928,12 +1105,321 @@
     el.className = "dl-status" + (kind ? " " + kind : "");
   }
   function downloadDoc() {
-    var list = currentResults();
+    var list = visibleResults();
     if (!list.length) return;
     var f = buildDocFile();
     saveBlob(new Blob([f.bytes], { type: "application/msword;charset=utf-8" }), docFileName());
     var kb = (f.bytes.length / 1024).toFixed(1);
     setDocStatus("✓ 로컬 생성(외부 전송 0건) · " + kb + "KB · UTF-8 BOM " + (f.bom ? "확인" : "없음") +
+      " · 깨진 문자 " + f.bad + "건 · UTF-8 " + (f.utf8 ? "검증 통과" : "검증 실패"),
+      f.bom && !f.bad && f.utf8 ? "ok" : "warn");
+  }
+
+  /* ══════════════════ 다건 일괄 판정 종합 검토 보고서(.doc) ══════════════════
+     BRM Top 3 분류 결과 · 개인정보 탐지 현황 · 공개여부 판정 · HITL 4게이트 검토 상태를
+     공개여부·보존기간 분포와 함께 한 문서에 모은 A4 공문서형 보고서입니다.
+     문자열을 조립해 Blob으로만 만들고 외부로 보내지 않습니다. */
+
+  function piiTypeText(pii) {
+    if (!pii || !pii.count) return "0건";
+    var by = {}, order = [];
+    pii.types.forEach(function (t) {
+      var k = t.name + "(" + (t.severity || "-") + ")";
+      if (!by[k]) { by[k] = 0; order.push(k); }
+      by[k]++;
+    });
+    return pii.count + "건 — " + order.map(function (k) { return k + " " + by[k]; }).join(", ");
+  }
+
+  function brmTop3Table(list) {
+    var head = "<table class=dt><thead><tr><th style='width:6%'>순위</th><th style='width:37%'>BRM 단위과제 (분류 경로)</th>" +
+      "<th style='width:8%'>수준</th><th style='width:9%'>신뢰도</th><th style='width:27%'>근거 키워드</th><th style='width:13%'>보존기간(G4 제안)</th></tr></thead><tbody>";
+    var body = list.map(function (r, i) {
+      var m = top3Model({ title: r.doc.title, content: r.doc.content, results: r.brm ? r.brm.alts : [], total: r.brm ? r.brm.total : null });
+      var hdr = "<tr class=dh><td colspan=6>[" + (i + 1) + "] " + esc(r.doc.title) +
+        " <span class=sht>" + esc(r.doc.agency || "—") + " · " + esc(r.doc.year) + "년 생산 · " +
+        (r.brm ? "분류 신뢰도 " + confPct(r.brm.confidence) + " · 후보 " + (r.brm.total != null ? Number(r.brm.total).toLocaleString("en-US") + "건 중 " : "") + "상위 " + m.cands.length + "개" : "분류 결과 없음") +
+        "</span></td></tr>";
+      var rows = m.cands.length ? m.cands.map(function (c, j) {
+        return "<tr><td class=c>" + (j + 1) + "</td>" +
+          "<td><b>" + esc(c.name) + "</b><br><span class=s>" + esc(c.path.join(" › ") || "—") + "</span></td>" +
+          "<td class=c>" + esc(c.level || "—") + "</td>" +
+          "<td class=c>" + (c.confidence == null ? "—" : c.confidence.toFixed(3)) + "</td>" +
+          "<td>" + esc(c.kws.map(function (x) { return x.k; }).join(", ") || "—") + "</td>" +
+          "<td class=c>" + esc(c.ret.label) + "</td></tr>";
+      }).join("") : "<tr><td class=c>—</td><td colspan=5><span class=s>이 기록물은 BRM 분류 결과가 없습니다 — API 연결 후 다시 실행해 주세요.</span></td></tr>";
+      return hdr + rows;
+    }).join("");
+    return head + body + "</tbody></table>";
+  }
+
+  function piiTable(list) {
+    var head = "<table class=dt><thead><tr><th style='width:5%'>연번</th><th style='width:19%'>기록물</th>" +
+      "<th style='width:16%'>탐지 결과</th><th style='width:30%'>비식별 본문 (마스킹)</th><th style='width:10%'>잔여 형식</th><th style='width:10%'>처리 방식</th><th style='width:10%'>G2 검토</th></tr></thead><tbody>";
+    var body = list.map(function (r, i) {
+      var pii = r.pii || { count: 0, types: [], masked: "" };
+      var res = residualPii(pii.masked);
+      var g2 = gateRow(r.doc.id, GATES[1]);
+      return "<tr><td class=c>" + (i + 1) + "</td>" +
+        "<td><b>" + esc(r.doc.title) + "</b></td>" +
+        "<td>" + esc(piiTypeText(pii)) + "<br><span class=s>원문 " + esc(pii.length || r.doc.content.length) + "자 → 비식별 " + esc((pii.masked || "").length) + "자</span></td>" +
+        "<td><span class=mk>" + esc(pii.masked || r.doc.content || "—") + "</span></td>" +
+        '<td class="c vt-' + (res.length ? "warn" : "ok") + '">' + (res.length ? "<b>" + esc(res.join(" · ")) + " " + res.length + "건</b>" : "0건") + "</td>" +
+        "<td class=c>" + esc(howLabel(r)) + "</td>" +
+        '<td class="c st-' + g2.key + '"><b>' + esc(g2.label) + "</b></td></tr>";
+    }).join("");
+    return head + body + "</tbody></table>";
+  }
+
+  function verdictTable(list) {
+    var head = "<table class=dt><thead><tr><th style='width:5%'>연번</th><th style='width:20%'>기록물</th>" +
+      "<th style='width:9%'>AI 판정</th><th style='width:8%'>신뢰도</th><th style='width:11%'>G3 검토</th><th style='width:27%'>판정 근거</th><th style='width:20%'>법적 근거</th></tr></thead><tbody>";
+    var body = list.map(function (r, i) {
+      var vs = verdictState(r);
+      var g3 = gateRow(r.doc.id, GATES[2]);
+      var v = vs.v;
+      return "<tr><td class=c>" + (i + 1) + "</td>" +
+        "<td><b>" + esc(r.doc.title) + "</b><br><span class=s>" + esc(r.doc.years) + "년 경과</span></td>" +
+        '<td class="c vd-' + (v ? v.key : "none") + '"><b>' + esc(v ? v.label : "—") + "</b>" + (vs.confirmed ? '<br><span class=s>확정</span>' : "") + "</td>" +
+        "<td class=c>" + (r.red && r.red.confidence != null ? confPct(r.red.confidence) : "—") + "</td>" +
+        '<td class="c st-' + g3.key + '"><b>' + esc(g3.label) + "</b></td>" +
+        "<td>" + esc((r.red && r.red.reasoning) || "—") + "</td>" +
+        "<td><span class=s>" + esc((r.red && r.red.legal) || "—") + "</span></td></tr>";
+    }).join("");
+    return head + body + "</tbody></table>";
+  }
+
+  function gateMatrixTable(list) {
+    var head = "<table class=dt><thead><tr><th style='width:5%'>연번</th><th style='width:31%'>기록물</th>" +
+      "<th style='width:11%'>G1 분류</th><th style='width:11%'>G2 비식별</th><th style='width:11%'>G3 공개</th><th style='width:11%'>G4 보존</th><th style='width:20%'>이관 판정</th></tr></thead><tbody>";
+    var body = list.map(function (r, i) {
+      var cells = GATES.map(function (g) {
+        var gr = gateRow(r.doc.id, g);
+        return '<td class="c st-' + gr.key + '"><b>' + esc(gr.label) + "</b></td>";
+      }).join("");
+      var tv = transferVerdict(r);
+      return "<tr><td class=c>" + (i + 1) + "</td><td><b>" + esc(r.doc.title) + "</b></td>" + cells +
+        '<td class="c vt-' + tv.key + '"><b>' + esc(tv.label) + "</b></td></tr>";
+    }).join("");
+    var tot = GATES.map(function (g) {
+      var c = gateCount(list, g.id);
+      return "<td class=c>승인 " + c.approved + " · 보완 " + c.revise + " · 미검토 " + c.pending + "</td>";
+    }).join("");
+    return head + body + "<tr class=tot><td class=c colspan=2>게이트별 집계</td>" + tot + "<td></td></tr></tbody></table>";
+  }
+
+  function gateDetailTable(r, i) {
+    var rows = GATES.map(function (g) {
+      var gr = gateRow(r.doc.id, g);
+      return "<tr><td class=c><b>" + g.num + "</b></td>" +
+        "<td><b>" + esc(g.name) + "</b><br><span class=s>" + esc(g.law) + "</span></td>" +
+        "<td>" + esc(gr.ai) + "</td>" +
+        '<td class="c st-' + gr.key + '"><b>' + esc(gr.label) + "</b></td>" +
+        "<td>" + esc(gr.note || "—") + "</td><td></td></tr>";
+    }).join("");
+    return "<table class=gd>" +
+      "<tr class=dh><td colspan=6>[" + (i + 1) + "] " + esc(r.doc.title) + " <span class=sht>" + esc(r.doc.agency || "—") + " · " + esc(r.doc.year) + "년 생산</span></td></tr>" +
+      "<tr><th style='width:7%'>게이트</th><th style='width:27%'>명칭 · 법적 근거</th><th style='width:26%'>AI 제안</th><th style='width:11%'>검토 결과</th><th style='width:21%'>결정 내용 · 사유</th><th style='width:8%'>서명</th></tr>" +
+      rows + "</table>";
+  }
+
+  function bandRow(cats, total, colors) {
+    var cells = cats.filter(function (c) { return c.n > 0 && total > 0; }).map(function (c) {
+      var pct = (c.n / total) * 100;
+      var bg = colors[c.key] || "#e5e7eb";
+      var txt = pct >= 9 ? esc(c.label) + " " + c.n + "건 · " + pct.toFixed(1) + "%" : (pct >= 4 ? Math.round(pct) + "%" : "");
+      return '<td width="' + pct.toFixed(2) + '%" bgcolor="' + bg + '" style="background:' + bg + '">' + txt + "</td>";
+    }).join("");
+    if (!cells) return "<p class=s>분포를 그릴 기록물이 없습니다.</p>";
+    return "<table class=band><tr>" + cells + "</tr></table>";
+  }
+
+  function distTable(c) {
+    function rows(cats, counts, total) {
+      return cats.map(function (x) {
+        var n = counts[x.key] || 0;
+        return "<tr><td>" + esc(x.label) + "</td><td class=c>" + n + "</td><td class=c>" + (total ? ((n / total) * 100).toFixed(1) : "0.0") + "%</td></tr>";
+      });
+    }
+    var v = rows(DIST_VERDICTS, c.v, c.n);
+    var r = rows(RET_ORDER.map(function (k) { return { key: k, label: k }; }), c.ret, c.n);
+    v[0] = v[0].replace("<tr>", "<tr class=grp><td rowspan=" + v.length + "><b>공개여부</b><br><span class=s>G3 확정 " + c.g3 + "건 반영 · 미판정 " + c.v.none + "건</span></td>");
+    r[0] = r[0].replace("<tr>", "<tr class=grp><td rowspan=" + r.length + "><b>보존기간</b><br><span class=s>G4 확정 " + c.g4 + "건 반영</span></td>");
+    return "<table class=distt><thead><tr><th style='width:24%'>구분</th><th style='width:42%'>항목</th><th style='width:17%'>건수</th><th style='width:17%'>비율</th></tr></thead><tbody>" +
+      v.join("") + r.join("") + "</tbody></table>";
+  }
+
+  var ORDINALS = ["가", "나", "다", "라", "마", "바", "사", "아", "자", "차"];
+
+  function findings(list) {
+    var out = [];
+    var n = list.length;
+    var c = distCounts(list);
+    var st = reportStats(list);
+    var full = list.filter(function (r) {
+      return GATES.every(function (g) { return hitlStatusOf(r.doc.id, g.id) === "approved"; });
+    });
+    var revise = [];
+    list.forEach(function (r) {
+      var stt0 = hitl.byDoc[r.doc.id];
+      GATES.forEach(function (g) {
+        var s = hitlStatusOf(r.doc.id, g.id);
+        if (s === "revise") {
+          var stt = stt0 && stt0.gates[g.id];
+          revise.push(r.doc.title + " " + g.num + (stt && stt.reason ? "(" + stt.reason + ")" : ""));
+        }
+      });
+    });
+    out.push("대상 " + n + "건 중 G1~G4 게이트를 모두 승인한 기록물은 " + full.length + "건, 이관 가능 판정은 " + list.map(transferVerdict).filter(function (v) { return v.key === "ok"; }).length + "건입니다.");
+    out.push(revise.length ? "보완 요청이 남은 게이트 " + revise.length + "개 — " + revise.slice(0, 4).join(", ") + (revise.length > 4 ? " 외" : "") + ". 보완 후 재검토가 필요합니다." : "보완 요청된 게이트는 없습니다.");
+    out.push("미검토 게이트 " + st.gp + "개 (G1 " + gateCount(list, "classify").pending + " · G2 " + gateCount(list, "pii").pending + " · G3 " + gateCount(list, "disclosure").pending + " · G4 " + gateCount(list, "retention").pending + ") — 서명 전에 검토해야 합니다.");
+    var resid = list.filter(function (r) { return residualPii(r.pii && r.pii.masked).length; });
+    out.push("개인정보 탐지 " + st.pii + "건 · 비식별 후 잔여 정형 형식 " + resid.length + "건" + (resid.length ? " (" + resid.map(function (r) { return r.doc.title; }).slice(0, 3).join(", ") + ")" : "") + "입니다.");
+    var low = list.filter(function (r) { return r.brm && r.brm.confidence != null && Number(r.brm.confidence) < 0.85; });
+    out.push("BRM 분류 신뢰도 평균 " + confPct(st.confAvg) + " · 0.85 미만 " + low.length + "건" + (low.length ? " (" + low.map(function (r) { return r.doc.title; }).slice(0, 3).join(", ") + ") — G1에서 경로와 2·3순위를 함께 확인하십시오" : "") + ".");
+    var vTxt = DIST_VERDICTS.map(function (d) { return d.label + " " + c.v[d.key]; }).join(" · ");
+    var rTxt = RET_ORDER.filter(function (k) { return c.ret[k] > 0; }).map(function (k) { return k + " " + c.ret[k]; }).join(" · ") || "제안 없음";
+    out.push("분포 — 공개여부: " + vTxt + (c.v.none ? " · 미판정 " + c.v.none : "") + " / 보존기간: " + rTxt + "입니다.");
+    if (st.snap || st.heur) out.push("처리 — LIVE API " + st.live + "건 · 스냅숏 " + st.snap + "건 · 휴리스틱 " + st.heur + "건입니다. 스냅숏·휴리스틱 결과는 시연용 폴백이므로, 운영 판단 전에 API 연결 후 재실행해 주십시오.");
+    else out.push("처리 — " + st.live + "건 모두 LIVE API 응답으로 산출되었습니다.");
+    return out;
+  }
+
+  function summaryDocHtml() {
+    var list = visibleResults();
+    var n = list.length;
+    var docNo = "NARA-AI-종합-" + kstStamp().replace("-", "").slice(0, 8) + "-001";
+    var st = reportStats(list);
+    var c = distCounts(list);
+    var VBG = { open: "#b7efdd", partial: "#ffe4b5", closed: "#ffcfd5", none: "#e5e7eb" };
+    var RBG = { "영구": "#c9d6ee", "준영구": "#d7e4f5", "30년": "#e2eef8", "10년": "#e8f4e3", "5년": "#f2f4d9", "3년": "#fde7cd", "1년": "#ece9f2" };
+    var vCat = DIST_VERDICTS.map(function (d) { return { key: d.key, label: d.label, n: c.v[d.key] }; });
+    if (c.v.none) vCat.push({ key: "none", label: "미판정", n: c.v.none });
+    var rCat = RET_ORDER.map(function (k) { return { key: k, label: k, n: c.ret[k] || 0 }; });
+
+    var summary = "<table class=sumt>" +
+      "<tr><td class=k>처리 문서</td><td class=c><b>" + n + "건</b></td><td class=k>공개</td><td class=c><b>" + c.v.open + "건</b></td><td class=k>부분공개</td><td class=c><b>" + c.v.partial + "건</b></td><td class=k>비공개</td><td class=c><b>" + c.v.closed + "건</b></td></tr>" +
+      "<tr><td class=k>개인정보 탐지</td><td class=c><b>" + st.pii + "건</b></td><td class=k>분류 신뢰도 평균</td><td class=c><b>" + confPct(st.confAvg) + "</b></td><td class=k>신뢰도 0.85 미만</td><td class=c><b>" + st.lowConf + "건</b></td><td class=k>HITL 승인</td><td class=c><b>" + st.ga + " / " + st.gates + "</b></td></tr>" +
+      "<tr><td class=k>HITL 보완 · 미검토</td><td class=c><b>" + st.gr + " · " + st.gp + "</b></td><td class=k>처리 방식</td><td colspan=5>LIVE " + st.live + "건 · 스냅숏 " + st.snap + "건 · 휴리스틱 " + st.heur + "건</td></tr>" +
+      (filterLine() ? "<tr><td class=k>필터</td><td colspan=7>" + esc(filterLine()) + " — 분포 요약에서 고른 조건의 기록물만 담았습니다.</td></tr>" : "") +
+      "</table>";
+
+    var bandV = bandRow(vCat, n, VBG);
+    var bandR = bandRow(rCat, n, RBG);
+
+    var details = list.map(function (r, i) { return gateDetailTable(r, i); }).join("");
+    var attach = list.map(function (r, i) {
+      var vs = verdictState(r), rs = retentionState(r);
+      return "<p class=at><b>[" + (i + 1) + "] " + esc(r.doc.title) + "</b> · " + esc(r.doc.agency || "—") + " · " + esc(r.doc.year) + "년 생산 · " +
+        "BRM " + esc(r.brm ? r.brm.path.join(" › ") : "미분류") + " · 공개여부 " + esc(vs.v ? vs.v.label : "—") + " · 보존기간 " + esc(rs.label) + " · " + esc(gateMarks(r)) + "</p>";
+    }).join("");
+    var find = findings(list).map(function (t, i) { return "<p class=lead>" + (ORDINALS[i] || (i + 1) + ".") + ". " + esc(t) + "</p>"; }).join("");
+
+    return "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
+      "<head><meta http-equiv='Content-Type' content='text/html; charset=utf-8'>" +
+      "<meta name=ProgId content=Word.Document><meta name=Generator content='NARA-AI Prototype'>" +
+      "<title>다건 일괄 판정 종합 검토 보고서</title>" +
+      "<!--[if gte mso 9]><xml><o:DocumentProperties><o:Title>다건 일괄 판정 종합 검토 보고서</o:Title><o:Author>국가기록원 NARA-AI</o:Author></o:DocumentProperties></xml><![endif]-->" +
+      "<style>" +
+      "@page{size:A4;margin:20mm 18mm 18mm 20mm}" +
+      "@page WordSection1{size:210.0mm 297.0mm;margin:20.0mm 18.0mm 18.0mm 20.0mm;mso-page-orientation:portrait}" +
+      "div.WordSection1{page:WordSection1}" +
+      "body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10.5pt;line-height:1.65;color:#111;margin:0}" +
+      "table{border-collapse:collapse}" +
+      ".org{text-align:center;font-size:17pt;font-weight:700;letter-spacing:6pt;margin:0 0 2mm}" +
+      ".rule{border-top:2.5pt solid #1f3864;border-bottom:.6pt solid #1f3864;height:2.5mm;margin-bottom:6mm}" +
+      "table.meta{width:100%;border-collapse:collapse;margin-bottom:6mm}" +
+      "table.meta td{border:.6pt solid #777;padding:2mm 3mm;font-size:9.5pt;vertical-align:top}" +
+      "table.meta td.k{background:#eef2f8;width:16%;font-weight:700}" +
+      ".t{text-align:center;font-size:15pt;font-weight:700;margin:4mm 0 5mm}" +
+      ".lead{font-size:9.5pt;margin:0 0 1.4mm;line-height:1.6}" +
+      "h4{font-size:10.5pt;margin:6mm 0 2mm}" +
+      ".cap{font-size:8pt;color:#555;margin:0 0 1.2mm;font-family:'맑은 고딕',sans-serif}" +
+      "table.sumt{width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:2mm}" +
+      "table.sumt td{border:.6pt solid #999;padding:1.7mm 2mm;vertical-align:middle}" +
+      "table.sumt td.k{background:#eef2f8;font-weight:700;white-space:nowrap}" +
+      "table.band{width:100%;border-collapse:collapse;margin:0 0 2mm;table-layout:fixed}" +
+      "table.band td{height:6.5mm;font-size:7.4pt;padding:.9mm;vertical-align:middle;text-align:center;border:.4pt solid #fff;overflow:hidden}" +
+      "table.distt{width:100%;border-collapse:collapse;font-size:8pt;margin:0 0 3mm;table-layout:fixed}" +
+      "table.distt th{border:.6pt solid #555;background:#eef2f8;padding:1.4mm;font-weight:700}" +
+      "table.distt td{border:.6pt solid #999;padding:1.2mm 1.8mm;vertical-align:middle}" +
+      "table.distt tr.grp td{background:#f7f9fc}" +
+      "table.dt{width:100%;border-collapse:collapse;font-size:8pt;margin:0 0 3mm;table-layout:fixed;page-break-inside:auto}" +
+      "table.dt th{border:.6pt solid #555;background:#eef2f8;padding:1.4mm 1.2mm;font-weight:700;font-size:7.8pt;text-align:center}" +
+      "table.dt td{border:.6pt solid #999;padding:1.3mm 1.4mm;vertical-align:top;word-break:break-all}" +
+      "table.dt tr{page-break-inside:avoid}" +
+      "table.dt tr.dh td{background:#1f3864;color:#fff;font-weight:700;font-size:8.6pt}" +
+      "table.dt tr.dh td .sht{color:#d7e2f3;font-weight:400;font-size:7.4pt}" +
+      "table.dt tr.tot td{background:#f1f4f9;font-size:7.4pt}" +
+      "table.gd{width:100%;border-collapse:collapse;font-size:8pt;margin:0 0 3mm;table-layout:fixed;page-break-inside:avoid}" +
+      "table.gd th{border:.6pt solid #555;background:#eef2f8;padding:1.4mm 1.2mm;font-weight:700;font-size:7.8pt}" +
+      "table.gd td{border:.6pt solid #999;padding:1.3mm 1.4mm;vertical-align:top;height:8mm;word-break:break-all}" +
+      "table.gd tr.dh td{background:#1f3864;color:#fff;font-weight:700;font-size:8.6pt;height:auto}" +
+      "table.gd tr.dh td .sht{color:#d7e2f3;font-weight:400;font-size:7.4pt}" +
+      "td.c{text-align:center}" +
+      ".s{font-size:7.4pt;color:#555}" +
+      ".mk{font-family:'D2Coding','Consolas',monospace;font-size:7pt;color:#333}" +
+      ".st-approved b{color:#0b6b4f}" +
+      ".st-revise b{color:#a3273a}" +
+      ".st-pending b{color:#6b7280}" +
+      ".vt-ok b{color:#0b6b4f}" +
+      ".vt-warn b{color:#a3273a}" +
+      ".vt-hold b{color:#6b7280}" +
+      ".vd-open b{color:#0b6b4f}" +
+      ".vd-partial b{color:#8a5a00}" +
+      ".vd-closed b{color:#a3273a}" +
+      ".at{font-size:8.4pt;margin:0 0 1.6mm}" +
+      ".warn{font-size:8pt;color:#7a4b00;border:.6pt solid #c39a4a;background:#fdf6e8;padding:2.5mm;margin-top:6mm}" +
+      "table.approval{width:60mm;border-collapse:collapse;margin-left:auto;margin-top:6mm;font-size:8.5pt}" +
+      "table.approval td{border:.6pt solid #555;padding:2mm;text-align:center;height:14mm;vertical-align:middle}" +
+      "table.approval td.h{height:6mm;background:#eef2f8;font-weight:700}" +
+      ".signoff{text-align:center;font-size:10pt;margin:2mm 0}" +
+      "</style></head><body><div class=WordSection1>" +
+      "<p class=org>국가기록원</p><div class=rule></div>" +
+      "<table class=meta>" +
+      "<tr><td class=k>문서번호</td><td>" + esc(docNo) + "</td><td class=k>작성일시</td><td>" + esc(kstText()) + "</td></tr>" +
+      "<tr><td class=k>수신</td><td>기록물관리 전문가</td><td class=k>참조</td><td>기록물정책과</td></tr>" +
+      "<tr><td class=k>제목</td><td colspan=3>다건 일괄 판정 종합 검토 보고서 (BRM Top 3 분류 · 개인정보 탐지 · 공개여부 판정 · HITL 4게이트)</td></tr>" +
+      "<tr><td class=k>대상</td><td colspan=3>" + n + "건 · 판정 분포(공개여부·보존기간)와 4대 HITL 게이트 검토 상태를 함께 정리</td></tr>" +
+      "</table>" +
+      "<p class=t>다건 일괄 판정 종합 검토 보고서</p>" +
+      "<p class=lead>1. 관련 : 공공기록물법 제19조(기록물의 관리 등) · 제35조(공개) · 시행령 제25조(기록관리기준표) · 제26조(보존기간)</p>" +
+      "<p class=lead>2. 위와 같이 " + n + "건의 공문서를 일괄 판정한 결과를 BRM 분류 후보·개인정보 탐지·공개여부 판정·HITL 게이트 순으로 종합 보고합니다." + (filterLine() ? " (분포 필터 적용: " + esc(filterLine()) + ")" : "") + "</p>" +
+      "<h4>가. 종합 요약</h4>" + summary +
+      "<h4>나. 판정 분포</h4>" +
+      "<p class=cap>표 1. 공개여부 100% 누적 막대 (" + n + "건 기준)</p>" + bandV +
+      "<p class=cap>표 2. 보존기간 100% 누적 막대 (" + n + "건 기준 · G4 제안값, 확정 시 확정값)</p>" + bandR +
+      "<p class=cap>표 3. 항목별 건수·비율</p>" + distTable(c) +
+      "<h4>다. 문서별 BRM Top 3 분류 결과</h4>" + brmTop3Table(list) +
+      "<h4>라. 개인정보 탐지·비식별 현황</h4>" + piiTable(list) +
+      "<h4>마. 공개여부 판정</h4>" + verdictTable(list) +
+      "<h4>바. HITL 4대 게이트 검토 상태</h4>" +
+      "<p class=cap>표 4. 게이트별 검토 현황 (○ 승인 · △ 보완 요청 · － 미검토)</p>" + gateMatrixTable(list) +
+      "<p class=cap>표 5. 문서별 게이트 검토 기록</p>" + details +
+      "<h4>사. 종합 검토 의견</h4>" + find +
+      "<p class=lead>3. 붙임 : 문서별 판정 요약</p>" + attach +
+      "<div class=warn>본 보고서는 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. BRM 분류·개인정보 탐지·공개 판정은 AI의 초안이며, 최종 결정은 기록물관리 전문가의 HITL 승인을 거쳐야 합니다. 스냅숏·휴리스틱으로 표시된 항목은 API 연결 전 실측 스냅숏 또는 로컬 규칙으로 산출한 값입니다. (공공기록물법 제19조 · 제35조)</div>" +
+      "<p class=signoff style='margin-top:10mm'>" + esc(kstDate()) + "</p>" +
+      "<p class=signoff>국가기록원장</p>" +
+      "<table class=approval><tr><td class=h>담당</td><td class=h>검토</td><td class=h>승인</td></tr><tr><td></td><td></td><td></td></tr></table>" +
+      "<p style='font-size:8pt;color:#555;margin-top:6mm'>끝.</p>" +
+      "</div></body></html>";
+  }
+
+  function summaryDocFileName() { return "NARA-AI-종합검토보고서-" + kstStamp() + ".doc"; }
+  function setSummaryStatus(msg, kind) {
+    var el = $("dlSummaryStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "dl-status" + (kind ? " " + kind : "");
+  }
+  function downloadSummary() {
+    var list = visibleResults();
+    if (!list.length) return;
+    var f = buildDocBytes(summaryDocHtml());
+    saveBlob(new Blob([f.bytes], { type: "application/msword;charset=utf-8" }), summaryDocFileName());
+    var kb = (f.bytes.length / 1024).toFixed(1);
+    setSummaryStatus("✓ 로컬 생성(외부 전송 0건) · " + kb + "KB · UTF-8 BOM " + (f.bom ? "확인" : "없음") +
       " · 깨진 문자 " + f.bad + "건 · UTF-8 " + (f.utf8 ? "검증 통과" : "검증 실패"),
       f.bom && !f.bad && f.utf8 ? "ok" : "warn");
   }
@@ -1077,7 +1563,7 @@
   }
 
   function checklistHtml() {
-    var list = currentResults();
+    var list = visibleResults();
     var n = list.length;
     var docNo = "NARA-AI-점검-" + kstStamp().replace("-", "").slice(0, 8) + "-001";
     var ck = checklistRows(list);
@@ -1203,6 +1689,7 @@
       "<tr><td class=k>수신</td><td>기록물관리 전문가</td><td class=k>참조</td><td>기록물정책과</td></tr>" +
       "<tr><td class=k>제목</td><td colspan=3>기록물 이관 사전 점검 체크리스트 (일괄 처리 " + n + "건)</td></tr>" +
       "<tr><td class=k>대상</td><td colspan=3>" + n + "건 · BRM 분류 후보와 4대 HITL 게이트(G1 분류 확정 · G2 개인정보 비식별 · G3 공개여부 확정 · G4 보존기간 확정) 검토 상태 포함</td></tr>" +
+      (filterLine() ? "<tr><td class=k>필터</td><td colspan=3>" + esc(filterLine()) + " — 분포 요약에서 고른 조건의 기록물만 담았습니다.</td></tr>" : "") +
       "</table>" +
       "<p class=t>기록물 이관 사전 점검 체크리스트</p>" +
       "<p class=lead>1. 관련 : 공공기록물법 제19조(기록물의 관리 등) · 시행령 제32조(기록물의 이관) · 시행령 제26조(보존기간)</p>" +
@@ -1231,7 +1718,7 @@
   }
 
   function downloadChecklist() {
-    var list = currentResults();
+    var list = visibleResults();
     if (!list.length) return;
     var f = buildDocBytes(checklistHtml());
     saveBlob(new Blob([f.bytes], { type: "application/msword;charset=utf-8" }), checklistFileName());
@@ -1766,6 +2253,7 @@
     renderGateDetail();
     renderAudit();
     syncAuditButtons();
+    renderDist();
   }
 
   function renderAudit() {
@@ -1848,6 +2336,7 @@
     });
 
     var csv = $("dlCsv"); if (csv) csv.addEventListener("click", downloadCsv);
+    var smy = $("dlSummary"); if (smy) smy.addEventListener("click", downloadSummary);
     var doc = $("dlDoc"); if (doc) doc.addEventListener("click", downloadDoc);
     var ckd = $("dlChecklist"); if (ckd) ckd.addEventListener("click", downloadChecklist);
     var audCsv = $("dlAuditCsv"); if (audCsv) audCsv.addEventListener("click", downloadAuditCsv);
@@ -1859,6 +2348,13 @@
       brmPanel.sel = b.dataset.brmdoc;
       renderBrmPanel();
     });
+    var res = $("batchResults");
+    if (res) res.addEventListener("click", function (e) {
+      if (!e.target.closest("[data-clrfilter]")) return;
+      dist.dim = null; dist.key = null;
+      renderResults();
+    });
+    bindDist();
   }
 
   function bindHitl() {
@@ -1880,12 +2376,12 @@
     if (reset) reset.addEventListener("click", function () {
       hitl.byDoc[hitl.docId] = newDocState();
       hitl.gateId = "classify";
-      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons();
+      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons(); renderDist();
     });
     var resetAll = $("hitlResetAll");
     if (resetAll) resetAll.addEventListener("click", function () {
       hitl.byDoc = {}; hitl.gateId = "classify";
-      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons();
+      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons(); renderDist();
     });
   }
 
@@ -1893,6 +2389,7 @@
     if (!$("batchDocs")) return;
     renderDocs();
     renderResults();
+    renderDist();
     syncHitlDocs();
     renderGateCards();
     renderGateDetail();
