@@ -390,6 +390,7 @@
       updateSummary([]);
       setDownloads(false);
       renderDist();
+      renderSchedule();
       return;
     }
     var visible = visibleResults();
@@ -398,6 +399,7 @@
       updateSummary([]);
       setDownloads(false);
       renderDist();
+      renderSchedule();
       return;
     }
     var rows = visible.map(function (r) {
@@ -460,6 +462,7 @@
     bindRowToggles();
     renderBrmPanel();
     renderDist();
+    renderSchedule();
   }
 
   function detailHtml(r) {
@@ -714,7 +717,7 @@
   }
 
   function setDownloads(on) {
-    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist"].forEach(function (id) {
+    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist", "dlIcs"].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = !on;
     });
@@ -913,6 +916,245 @@
     });
     var csv = "\uFEFF" + lines.join("\r\n") + "\r\n";
     saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "nara-ai-batch-" + stamp() + ".csv");
+  }
+
+  /* ══════════════════ 보존기간 · 이관 · 평가 일정표 ══════════════════
+     기산일 = 단위과제 기록물의 처리가 완결된 날이 속하는 다음 연도의 1월 1일(시행령 제26조③).
+     ① 기록관 이관(제32조①): 기산일부터 2년 범위 내 → 이관 기한 = (생산연도+2)년 12월 31일
+        (업무관리시스템으로 생산·접수된 전자기록물은 매 1년 단위로 전년도 기록물을 이관)
+     ② 영구기록물관리기관 이관(제30조②·⑦): 보존기간 30년 이상(영구·준영구 포함)은
+        기산일부터 10년이 경과한 다음 연도 중 이관
+     ③ 보존가치 평가·폐기(제53조①②): 보존기간 만료 시(30년 이하) 평가 후 재책정·보류·폐기,
+        준영구는 기산일부터 70년(동종·대량 50년) 경과 후 평가 */
+  var RET_SPAN = { "영구": Infinity, "준영구": 70, "30년": 30, "10년": 10, "5년": 5, "3년": 3, "1년": 1 };
+  var RET_BADGE = { "영구": "r0", "준영구": "r1", "30년": "r2", "10년": "r3", "5년": "r4", "3년": "r5", "1년": "r6" };
+
+  function ymdNum(o) { return o.y * 10000 + o.m * 100 + o.d; }
+  function ymdText(o) { return o.y + "-" + pad2(o.m) + "-" + pad2(o.d); }
+  function todayKstNum() {
+    var p = kstNow();
+    return parseInt(p.year, 10) * 10000 + parseInt(p.month, 10) * 100 + parseInt(p.day, 10);
+  }
+  function daysTo(o, today) {
+    return Math.round((Date.UTC(o.y, o.m - 1, o.d) - Date.UTC(Math.floor(today / 10000), Math.floor(today / 100) % 100 - 1, today % 100)) / 86400000);
+  }
+
+  /* 문서 1건의 처분 일정 3단계(기록관 이관 · 영구기록물관리기관 이관 · 평가·폐기) */
+  function scheduleOf(r) {
+    var d = r.doc;
+    var y = parseInt(d.year, 10);
+    var unknown = isNaN(y);
+    var yr = unknown ? parseInt(kstNow().year, 10) : y;
+    var rs = retentionState(r);
+    var label = rs.label;
+    var span = RET_SPAN[label] == null ? 10 : RET_SPAN[label];
+    var items = [];
+
+    items.push({
+      kind: "intake", name: "기록관 이관", date: { y: yr + 2, m: 12, d: 31 }, law: "시행령 제32조①",
+      why: "처리과 → 관할 기록관 · 기산일부터 2년 범위 내"
+    });
+    if (span >= 30) {
+      items.push({
+        kind: "archive", name: "영구기록물관리기관 이관", date: { y: yr + 12, m: 12, d: 31 }, law: "시행령 제30조②·⑦",
+        why: "보존기간 30년 이상 · 기산일부터 10년 경과 후 다음 연도 중"
+      });
+    }
+    if (isFinite(span)) {
+      items.push({
+        kind: "appraise", name: span === 70 ? "보존가치 평가(준영구)" : "보존기간 만료 · 평가",
+        date: { y: yr + span, m: 12, d: 31 }, law: span === 70 ? "시행령 제53조②" : "시행령 제53조①",
+        why: span === 70 ? "기산일부터 70년 경과 후 영구 재책정·보류·폐기 구분" : "보존기간 만료 시 보존가치 평가 → 재책정·보류·폐기"
+      });
+    } else {
+      items.push({
+        kind: "appraise", name: "평가·폐기 없음", date: null, law: "시행령 제53조②",
+        why: "영구 보존 기록물 — 폐기 대상 아님"
+      });
+    }
+    return {
+      doc: d, retention: label, confirmed: rs.confirmed, span: span, unknownYear: unknown,
+      base: { y: yr + 1, m: 1, d: 1 }, items: items
+    };
+  }
+
+  function milestoneState(o, today) {
+    if (!o.date) return { k: "none", label: "—", days: null };
+    var days = daysTo(o.date, today);
+    if (days < 0) return { k: "past", label: "지남", days: days };
+    if (days <= 90) return { k: "soon", label: "D-" + days, days: days };
+    if (days <= 365) return { k: "year", label: "D-" + days, days: days };
+    var yrs = Math.round(days / 365.25);
+    return { k: "later", label: yrs + "년 후", days: days };
+  }
+
+  function schedCell(o, today) {
+    if (!o) return '<span class="s-none">해당 없음</span>';
+    if (!o.date) return '<span class="s-none">—</span><small class="s-st st-none">' + esc(o.why) + '</small>';
+    var st = milestoneState(o, today);
+    return '<b class="s-date">' + ymdText(o.date) + '</b>' +
+      '<small class="s-st st-' + st.k + '">' + esc(st.label) + ' · ' + esc(o.law) + '</small>';
+  }
+
+  function renderSchedule() {
+    var host = $("retSchedule");
+    if (!host) return;
+    var list = visibleResults();
+    var all = currentResults();
+    if (!list.length) { host.hidden = true; return; }
+    host.hidden = false;
+
+    var today = todayKstNum();
+    var rows = list.map(function (r) { return scheduleOf(r); });
+    var past = 0, soon = 0, year = 0, events = 0, next = null;
+    rows.forEach(function (s) {
+      s.items.forEach(function (o) {
+        if (!o.date) return;
+        events++;
+        var st = milestoneState(o, today);
+        if (st.k === "past") past++;
+        else if (st.k === "soon") soon++;
+        else if (st.k === "year") year++;
+        if (st.days >= 0 && (!next || st.days < next.days)) next = { s: s, o: o, days: st.days };
+      });
+    });
+
+    var chips = $("schedChips");
+    if (chips) {
+      chips.innerHTML =
+        '<span class="s-chip">처분 일정 <b>' + events + '건</b> · 기록물 ' + rows.length + '건</span>' +
+        '<span class="s-chip past">기한 지남 <b>' + past + '건</b></span>' +
+        '<span class="s-chip soon">90일 내 <b>' + soon + '건</b></span>' +
+        '<span class="s-chip year">1년 내 <b>' + year + '건</b></span>' +
+        (next ? '<span class="s-chip next">다음 일정 <b>' + ymdText(next.o.date) + '</b> · ' + esc(next.s.doc.id) + ' ' + esc(next.o.name) + ' (D-' + next.days + ')</span>' : '<span class="s-chip next">앞으로 남은 일정 없음</span>') +
+        (dist.dim ? '<span class="s-chip filt">필터 <b>' + esc(distLabel(dist.dim, dist.key)) + '</b> · ' + rows.length + ' / ' + all.length + '건</span>' : '');
+    }
+
+    var body = $("schedBody");
+    if (body) {
+      body.innerHTML =
+        '<div class="srow shead" role="row">' +
+        '<span role="columnheader">문서</span><span role="columnheader">보존기간</span><span role="columnheader">기산일</span>' +
+        '<span role="columnheader">기록관 이관</span><span role="columnheader">영구기록물관리기관</span><span role="columnheader">평가 · 폐기</span></div>' +
+        rows.map(function (s) {
+          var d = s.doc;
+          var byKind = {};
+          s.items.forEach(function (o) { byKind[o.kind] = o; });
+          return '<div class="srow" role="row" data-sdoc="' + esc(d.id) + '">' +
+            '<span class="s-doc" role="cell" data-label="문서"><b>' + esc(d.title) + '</b><small>' + esc(d.agency || "—") + ' · ' +
+            (s.unknownYear ? '생산연도 미입력(올해 기준)' : esc(d.year) + '년 생산') + '</small></span>' +
+            '<span class="s-ret" role="cell" data-label="보존기간"><b class="s-retb ' + esc(RET_BADGE[s.retention] || "r3") + '">' + esc(s.retention) + '</b>' +
+            '<small class="s-st ' + (s.confirmed ? 'st-ok' : 'st-none') + '">' + (s.confirmed ? 'G4 확정' : 'G4 제안값') + '</small></span>' +
+            '<span class="s-base" role="cell" data-label="기산일"><b class="s-date">' + ymdText(s.base) + '</b><small class="s-st st-none">제26조③</small></span>' +
+            '<span role="cell" data-label="기록관 이관">' + schedCell(byKind.intake, today) + '</span>' +
+            '<span role="cell" data-label="영구기록물관리기관">' + (byKind.archive ? schedCell(byKind.archive, today) : '<span class="s-none">대상 아님</span><small class="s-st st-none">보존기간 30년 미만</small>') + '</span>' +
+            '<span role="cell" data-label="평가 · 폐기">' + schedCell(byKind.appraise, today) + '</span>' +
+            '</div>';
+        }).join("");
+    }
+    var tot = $("schedTotal");
+    if (tot) tot.textContent = rows.length + "건" + (dist.dim ? " / 전체 " + all.length + "건" : "");
+  }
+
+  /* ── 캘린더(.ics, RFC 5545) — 모든 날짜는 종일 일정(VALUE=DATE) ── */
+  function icsEsc(s) {
+    return String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  }
+  /* 한 줄 75옥텟 제한(RFC 5545 §3.1) — UTF-8 문자를 자르지 않고 접습니다. */
+  function icsFold(line) {
+    var out = [], cur = "", bytes = 0;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i), code = line.charCodeAt(i);
+      var b;
+      if (code < 0x80) b = 1;
+      else if (code < 0x800) b = 2;
+      else if (code >= 0xd800 && code <= 0xdbff) { b = 4; ch = ch + line.charAt(i + 1); i++; }
+      else b = 3;
+      if (bytes + b > 73) { out.push(cur); cur = " "; bytes = 1; }
+      cur += ch; bytes += b;
+    }
+    out.push(cur);
+    return out.join("\r\n");
+  }
+  function icsDate(o) { return o.y + pad2(o.m) + pad2(o.d); }
+  function icsNextDay(o) {
+    var t = new Date(Date.UTC(o.y, o.m - 1, o.d + 1));
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+  }
+  function icsUtcStamp() {
+    var d = new Date();
+    return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + "T" +
+      pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + "Z";
+  }
+  function icsUid(id, kind) {
+    return "nara-ai-" + String(id).replace(/[^0-9A-Za-z_-]/g, "-") + "-" + kind + "@changgi.github.io";
+  }
+  function icsBuild(list) {
+    var today = todayKstNum();
+    var dtstamp = icsUtcStamp();
+    var rows = list.map(function (r) { return scheduleOf(r); });
+    var lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//NARA-AI//기록물 처분 일정표//KO",
+      "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      "X-WR-CALNAME:" + icsEsc("NARA-AI 기록물 처분 일정"),
+      "X-WR-TIMEZONE:Asia/Seoul",
+      "X-WR-CALDESC:" + icsEsc("공공기록물법 시행령 제26조③·제30조·제32조·제53조에 따라 계산한 기록관 이관·영구기록물관리기관 이관·보존가치 평가 일정 (NARA-AI 체험판 · 브라우저 안에서 생성)"),
+      "BEGIN:VTIMEZONE", "TZID:Asia/Seoul", "BEGIN:STANDARD",
+      "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST",
+      "END:STANDARD", "END:VTIMEZONE"
+    ];
+    var count = 0;
+    rows.forEach(function (s) {
+      s.items.forEach(function (o) {
+        if (!o.date) return;
+        count++;
+        var st = milestoneState(o, today);
+        var tag = o.kind === "intake" ? "이관" : (o.kind === "archive" ? "영구이관" : "평가");
+        var desc = [
+          "문서: " + s.doc.id + " " + s.doc.title,
+          "생산기관: " + (s.doc.agency || "—") + " · 생산연도: " + (s.unknownYear ? "미입력" : s.doc.year + "년"),
+          "보존기간: " + s.retention + (s.confirmed ? " (G4 확정)" : " (G4 제안값)"),
+          "기산일: " + ymdText(s.base) + " (시행령 제26조③ 생산연도 다음 해 1월 1일)",
+          "일정: " + o.name + " — " + o.why,
+          "근거: 공공기록물법 " + o.law,
+          st.k === "past" ? "※ 기한이 이미 지난 일정입니다. 이관·평가 이행 여부를 확인하세요." : "※ 예정 일정입니다. 지자체·기관 사정에 따라 G4 확정값으로 조정됩니다.",
+          "생성: NARA-AI 체험판 · 브라우저 안에서 생성 · 외부 전송 0건"
+        ].join("\n");
+        lines.push("BEGIN:VEVENT");
+        lines.push("UID:" + icsUid(s.doc.id, o.kind));
+        lines.push("DTSTAMP:" + dtstamp);
+        lines.push("DTSTART;VALUE=DATE:" + icsDate(o.date));
+        lines.push("DTEND;VALUE=DATE:" + icsDate(icsNextDay(o.date)));
+        lines.push("SUMMARY:" + icsEsc((st.k === "past" ? "[기한 경과] " : "") + "[" + tag + "] " + s.doc.title));
+        lines.push("DESCRIPTION:" + icsEsc(desc));
+        lines.push("CATEGORIES:" + icsEsc("기록물일정," + tag));
+        lines.push("LOCATION:" + icsEsc(s.doc.agency || "NARA-AI"));
+        lines.push("TRANSP:TRANSPARENT");
+        lines.push("STATUS:CONFIRMED");
+        lines.push("BEGIN:VALARM");
+        lines.push("TRIGGER:-P30D");
+        lines.push("ACTION:DISPLAY");
+        lines.push("DESCRIPTION:" + icsEsc(o.name + " 30일 전 알림 · " + s.doc.title));
+        lines.push("END:VALARM");
+        lines.push("END:VEVENT");
+      });
+    });
+    lines.push("END:VCALENDAR");
+    return { text: lines.map(icsFold).join("\r\n") + "\r\n", events: count, docs: rows.length };
+  }
+  function setIcsStatus(msg, kind) {
+    var el = $("dlIcsStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "dl-status" + (kind ? " " + kind : "");
+  }
+  function downloadIcs() {
+    var list = visibleResults();
+    if (!list.length) return;
+    var f = icsBuild(list);
+    saveBlob(new Blob([f.text], { type: "text/calendar;charset=utf-8" }), "NARA-AI-기록물일정-" + kstStamp() + ".ics");
+    var kb = (new Blob([f.text]).size / 1024).toFixed(1);
+    setIcsStatus("✓ .ics 생성 · 일정 " + f.events + "건 / 기록물 " + f.docs + "건 · " + kb + "KB · UTF-8(CRLF) · RFC 5545 · 외부 전송 0건", "ok");
   }
 
   /* ---------- 공문서 보고서(.doc) ---------- */
@@ -2350,6 +2592,7 @@
     var smy = $("dlSummary"); if (smy) smy.addEventListener("click", downloadSummary);
     var doc = $("dlDoc"); if (doc) doc.addEventListener("click", downloadDoc);
     var ckd = $("dlChecklist"); if (ckd) ckd.addEventListener("click", downloadChecklist);
+    var ics = $("dlIcs"); if (ics) ics.addEventListener("click", downloadIcs);
     var audCsv = $("dlAuditCsv"); if (audCsv) audCsv.addEventListener("click", downloadAuditCsv);
     var audJson = $("dlAuditJson"); if (audJson) audJson.addEventListener("click", downloadAuditJson);
     var panel = $("brmPanel");
@@ -2401,6 +2644,7 @@
     renderDocs();
     renderResults();
     renderDist();
+    renderSchedule();
     syncHitlDocs();
     renderGateCards();
     renderGateDetail();
