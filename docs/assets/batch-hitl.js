@@ -426,7 +426,18 @@
       } else { piiCell = '<span class="brm-meta">—</span>'; }
       var vs = verdictState(r);
       var vd = vs.v;
-      var vCell = vd ? '<span class="verdict ' + vd.key + '">' + esc(vd.label) + (vs.confirmed ? ' <i class="vx">확정</i>' : '') + '</span><small>' + esc((r.red && r.red.reasoning || "").slice(0, 70)) + ((r.red && r.red.reasoning || "").length > 70 ? "…" : "") + "</small>" : '<span class="brm-meta">—</span>';
+      var vSub = "";
+      if (vd) {
+        if (vs.confirmed) {
+          var g3s = hitl.byDoc[r.doc.id] && hitl.byDoc[r.doc.id].gates.disclosure;
+          vSub = "G3 확정" + (r.red && r.red.verdict && r.red.verdict.key !== vd.key ? " · AI 초안 " + r.red.verdict.label : "") +
+            (g3s && g3s.reason ? " · " + g3s.reason : "");
+        } else {
+          vSub = (r.red && r.red.reasoning || "");
+        }
+      }
+      var vCell = vd ? '<span class="verdict ' + vd.key + '">' + esc(vd.label) + (vs.confirmed ? ' <i class="vx">확정</i>' : '') + '</span><small>' +
+        esc(vSub.slice(0, 80)) + (vSub.length > 80 ? "…" : "") + "</small>" : '<span class="brm-meta">—</span>';
 
       return '<div class="brow" role="row" data-row="' + esc(id) + '">' +
         '<span class="b-doc" role="cell" data-label="문서"><b>' + esc(d.title) + '</b><small>' + esc(d.agency || "—") + " · " + esc(d.year || "—") + "년 · " + esc(d.years) + "년 경과</small></span>" +
@@ -2253,7 +2264,7 @@
     renderGateDetail();
     renderAudit();
     syncAuditButtons();
-    renderDist();
+    renderResults();
   }
 
   function renderAudit() {
@@ -2376,12 +2387,12 @@
     if (reset) reset.addEventListener("click", function () {
       hitl.byDoc[hitl.docId] = newDocState();
       hitl.gateId = "classify";
-      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons(); renderDist();
+      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons(); renderResults();
     });
     var resetAll = $("hitlResetAll");
     if (resetAll) resetAll.addEventListener("click", function () {
       hitl.byDoc = {}; hitl.gateId = "classify";
-      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons(); renderDist();
+      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons(); renderResults();
     });
   }
 
