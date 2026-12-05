@@ -1,7 +1,7 @@
 """
 비밀해제 심사 에이전트
 
-공공기록물법 제34조에 따라 비공개 기록물의 공개 전환 여부를 심사 지원한다.
+공공기록물법 제35조에 따라 비공개 기록물의 공개 전환 여부를 심사 지원한다.
 PII(개인식별정보) 탐지, 보안 등급 검토, 공개 적합성 평가를 수행한다.
 
 중요: 이 에이전트의 결과는 AI 추천이며, 최종 결정은 반드시 인간이 수행한다. (HITL 필수)
@@ -186,7 +186,7 @@ class RedactionAgent:
                 reasoning=f"AI 심사 실패: {str(e)}. 수동 심사 필요.",
                 pii_detections=pii_detections,
                 security_concerns=["AI 심사 불가"],
-                legal_basis="공공기록물법 제34조",
+                legal_basis="공공기록물법 제35조",
                 hitl_pending=True,
                 masked_content=masked_content,
             )
@@ -247,7 +247,7 @@ class RedactionAgent:
                 reasoning=data.get("reasoning", ""),
                 pii_detections=pii_detections,
                 security_concerns=data.get("security_concerns", []),
-                legal_basis=data.get("legal_basis", "공공기록물법 제34조"),
+                legal_basis=data.get("legal_basis", "공공기록물법 제35조"),
                 hitl_pending=True,  # 비밀해제는 항상 HITL 필수
                 masked_content=masked_content,
             )
@@ -258,7 +258,7 @@ class RedactionAgent:
                 reasoning=f"응답 파싱 오류: {str(e)}",
                 pii_detections=pii_detections,
                 security_concerns=["파싱 실패"],
-                legal_basis="공공기록물법 제34조",
+                legal_basis="공공기록물법 제35조",
                 hitl_pending=True,
                 masked_content=masked_content,
             )

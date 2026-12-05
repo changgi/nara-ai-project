@@ -685,9 +685,12 @@
             <button class="btn btn-ghost btn-sm" type="button" id="dlCsv" disabled>⤓ CSV 내려받기 (UTF-8 BOM)</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlDoc" disabled>📄 공문서 보고서(.doc) 내보내기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlChecklist" disabled>📋 이관 사전 점검 체크리스트(.doc)</button>
-            <span class="note">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)·판정 요약·항목별 상세표·HITL 검토 서명란을 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다.</span>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlAuditCsv" disabled>🧾 HITL 감사로그(.csv)</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlAuditJson" disabled>🧾 HITL 감사로그(.json)</button>
+            <span class="note">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)·판정 요약·항목별 상세표·HITL 검토 서명란을 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며, CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다.</span>
             <span class="dl-status" id="dlDocStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlChecklistStatus" aria-live="polite"></span>
+            <span class="dl-status" id="dlAuditStatus" aria-live="polite"></span>
           </div>
 
           <p class="demo-note">
@@ -742,6 +745,7 @@
       <p class="demo-note">
         승인·보완 요청은 브라우저 안에서만 시뮬레이션되며 서버에 저장되지 않습니다. 실제 운영에서는 HITL 결정이 감사 추적과 함께 남고,
         단위과제·보존기간은 기록관리기준표(시행령 제25조)에 반영되고, 공개 여부 재분류(법 제35조)로 이어집니다.
+        여기서 기록한 결정은 문서별로 쌓여 <b>03 섹션의 🧾 HITL 감사로그(.csv / .json)</b>로 내려받을 수 있습니다 — 결정 시각(KST·ISO 8601)·게이트·관련 법령·사유·재작업 회차까지 담습니다.
       </p>
     </div>
   </section>

@@ -128,13 +128,13 @@ class HITLGate:
     """HITL(Human-in-the-Loop) 게이트
 
     공공기록물법 및 AI 기본법에 따라 다음 결정에는 인간 개입이 필수:
-    - 비밀해제 심사 (제34조)
+    - 비밀해제 심사 (제35조)
     - 보존기간 변경 (제38조)
     - 분류 이의 (제33조)
     """
 
     REQUIRED_ACTIONS = {
-        "redaction_decision": "비밀해제 여부 결정 (공공기록물법 제34조)",
+        "redaction_decision": "비밀해제 여부 결정 (공공기록물법 제35조)",
         "retention_override": "보존기간 변경 (공공기록물법 제38조)",
         "classification_dispute": "분류 이의 처리 (공공기록물법 제33조)",
         "disposal_approval": "기록물 폐기 승인 (2인 이상, 제38조)",

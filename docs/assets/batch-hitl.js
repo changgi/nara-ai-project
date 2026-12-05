@@ -49,7 +49,7 @@
   ];
 
   /* ══════════════════ 내장 실측 스냅숏 (위 API로 직접 측정) ══════════════════ */
-  var SNAP = {"D-01":{"classify":{"top":{"brm_name":"대통령국무총리지시사항관리","brm_level":"소기능","brm_path":"일반공공행정 >> 국정운영 >> 국정통할보좌 >> 국정관리지원 >> 대통령국무총리지시사항관리","confidence":0.99,"matched_keywords":["대통령","지시사항","사항"]},"total":1963,"results":[{"rank":1,"name":"대통령국무총리지시사항관리","level":"소기능","path":"일반공공행정 >> 국정운영 >> 국정통할보좌 >> 국정관리지원 >> 대통령국무총리지시사항관리","confidence":0.99},{"rank":2,"name":"대통령기록관리 제도기획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리 제도기획","confidence":0.944},{"rank":3,"name":"대통령기록관리시스템 운영","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리시스템 운영","confidence":0.944},{"rank":4,"name":"대통령기록물 서비스 제공","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록물 서비스 제공","confidence":0.944}]},"pii":{"count":0,"detections":[],"masked_content":"국무회의 안건과 대통령 지시사항, 부처 협의 내용을 담은 회의록 철. 후속 조치 이행 상황을 함께 기록하였다.","original_length":61},"redaction":{"recommendation":"공개","confidence":0.85,"reasoning":"생산 후 38년 경과 → 30년 원칙적 공개 대상","legal_basis":"공공기록물법 제34조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-02":{"classify":{"top":{"brm_name":"국가기록물","brm_level":"대기능","brm_path":"일반공공행정 >> 일반행정 >> 국가기록물","confidence":0.99,"matched_keywords":["국가기록","국가","기록","기록물"]},"total":2902,"results":[{"rank":1,"name":"국가기록물","level":"대기능","path":"일반공공행정 >> 일반행정 >> 국가기록물","confidence":0.99},{"rank":2,"name":"기록물 정보화 계획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 기록물 활용 >> 기록물 정보화 계획","confidence":0.93},{"rank":3,"name":"대통령기록관리 제도기획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리 제도기획","confidence":0.79},{"rank":4,"name":"대통령기록관리시스템 운영","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리시스템 운영","confidence":0.79}]},"pii":{"count":0,"detections":[],"masked_content":"국가기록원은 일제강점기 토지대장 30만 건을 디지털화하였다. 토지조사 사업 관련 토지대장과 지적 원도를 스캔하고 OCR로 텍스트를 추출하였다.","original_length":79},"redaction":{"recommendation":"공개","confidence":0.85,"reasoning":"생산 후 108년 경과 → 30년 원칙적 공개 대상","legal_basis":"공공기록물법 제34조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-03":{"classify":{"top":{"brm_name":"참전유공자 지원","brm_level":"소기능","brm_path":"사회복지 >> 보훈 >> 제대군인 >> 제대군인교류협력 >> 참전유공자 지원","confidence":0.99,"matched_keywords":["참전유공","참전유공자","유공자","참전","유공"]},"total":1807,"results":[{"rank":1,"name":"참전유공자 지원","level":"소기능","path":"사회복지 >> 보훈 >> 제대군인 >> 제대군인교류협력 >> 참전유공자 지원","confidence":0.99},{"rank":2,"name":"국가유공자 등 안장지원","level":"소기능","path":"사회복지 >> 보훈 >> 지방보훈행정 >> 유공자 등록 및 보상지원 >> 국가유공자 등 안장지원","confidence":0.99},{"rank":3,"name":"국가유공자 등의 요양,양로,양육 지원 시책","level":"소기능","path":"사회복지 >> 보훈 >> 보훈복지 >> 보훈복지사업 >> 국가유공자 등의 요양,양로,양육 지원 시책","confidence":0.99},{"rank":4,"name":"국가유공자 복지시설의 관리.운영","level":"소기능","path":"사회복지 >> 보훈 >> 보훈복지 >> 보훈복지사업 >> 국가유공자 복지시설의 관리.운영","confidence":0.99}]},"pii":{"count":4,"detections":[{"type":"resident_id","name":"주민등록번호","severity":"critical","masked":"55************"},{"type":"phone","name":"전화번호","severity":"high","masked":"01***********"},{"type":"account","name":"계좌번호","severity":"high","masked":"01***********"},{"type":"account","name":"계좌번호","severity":"high","masked":"35***********"}],"masked_content":"참전유공자 수당 지급 대장. 신청인 박정수(01***********, 주민등록번호 55************)에게 계좌번호 35***********로 수당 32만 원을 지급하였다. 1995년 4월 지급분.","original_length":114},"redaction":{"recommendation":"부분공개","confidence":0.85,"reasoning":"생산 후 31년 경과 → 30년 원칙적 공개 대상. PII 4건 탐지 → 가명처리 후 부분공개","legal_basis":"공공기록물법 제34조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-04":{"classify":{"top":{"brm_name":"개인정보 유출 대응","brm_level":"소기능","brm_path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 유출 대응","confidence":0.99,"matched_keywords":["개인정보","인정","유출","대응"]},"total":3540,"results":[{"rank":1,"name":"개인정보 유출 대응","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 유출 대응","confidence":0.99},{"rank":2,"name":"개인정보 침해 대응","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 침해 대응","confidence":0.99},{"rank":3,"name":"주민등록번호변경제도 운영","level":"소기능","path":"일반공공행정 >> 지방행정·재정지원 >> 지방행정 >> 주민제도 >> 주민등록번호변경제도 운영","confidence":0.99},{"rank":4,"name":"개인정보보호 기본계획 및 연차보고서에 관한 사항","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 개인정보정책 >> 개인정보보호 기본계획 및 연차보고서에 관한 사항","confidence":0.99}]},"pii":{"count":3,"detections":[{"type":"phone","name":"전화번호","severity":"high","masked":"01***********"},{"type":"email","name":"이메일","severity":"medium","masked":"mi*********************"},{"type":"account","name":"계좌번호","severity":"high","masked":"01***********"}],"masked_content":"2025년 3월 민원포털 개인정보 유출 사고 대응 결과 보고. 유출 의심 계정 1,204건 중 87건에서 주민등록번호와 연락처가 노출되었다. 신고자 김민지(01***********)의 이메일 mi********************* 로 안내문을 발송하였다.","original_length":144},"redaction":{"recommendation":"비공개 유지","confidence":0.6,"reasoning":"PII 3건 탐지","legal_basis":"공공기록물법 제34조","security_concerns":[]}},"D-05":{"classify":{"top":{"brm_name":"재난현장 대응","brm_level":"소기능","brm_path":"공공질서및안전 >> 안전관리 >> 재난상황 >> 중앙119 상황관리 >> 재난현장 대응","confidence":0.99,"matched_keywords":["재난현장","재난","대응","현장"]},"total":10435,"results":[{"rank":1,"name":"재난현장 대응","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 재난상황 >> 중앙119 상황관리 >> 재난현장 대응","confidence":0.99},{"rank":2,"name":"방재기술연구 지원 및 과제 관리","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 재난관리 >> 방재기술연구 지원 및 과제 관리","confidence":0.863},{"rank":3,"name":"방재기술연구 지원 및 과제 관리","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 재난관리 >> 방재기술연구 지원 및 과제 관리","confidence":0.863},{"rank":4,"name":"기후변화 대응 재난관리 종합대책 추진","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 기후변화대응 >> 기후변화 대응 재난관리 종합대책 추진","confidence":0.828}]},"pii":{"count":0,"detections":[],"masked_content":"화재·지진 등 재난 발생 시 현장 대응 절차와 장비 운용 지침. 상황실 보고 체계, 대피 유도 요령, 복구 지원 절차를 단계별로 기술하였다.","original_length":78},"redaction":{"recommendation":"비공개 유지","confidence":0.6,"reasoning":"특별한 공개 제한 사유 없음","legal_basis":"공공기록물법 제34조","security_concerns":[]}}};
+  var SNAP = {"D-01":{"classify":{"top":{"brm_name":"대통령국무총리지시사항관리","brm_level":"소기능","brm_path":"일반공공행정 >> 국정운영 >> 국정통할보좌 >> 국정관리지원 >> 대통령국무총리지시사항관리","confidence":0.99,"matched_keywords":["대통령","지시사항","사항"]},"total":1963,"results":[{"rank":1,"name":"대통령국무총리지시사항관리","level":"소기능","path":"일반공공행정 >> 국정운영 >> 국정통할보좌 >> 국정관리지원 >> 대통령국무총리지시사항관리","confidence":0.99},{"rank":2,"name":"대통령기록관리 제도기획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리 제도기획","confidence":0.944},{"rank":3,"name":"대통령기록관리시스템 운영","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리시스템 운영","confidence":0.944},{"rank":4,"name":"대통령기록물 서비스 제공","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록물 서비스 제공","confidence":0.944}]},"pii":{"count":0,"detections":[],"masked_content":"국무회의 안건과 대통령 지시사항, 부처 협의 내용을 담은 회의록 철. 후속 조치 이행 상황을 함께 기록하였다.","original_length":61},"redaction":{"recommendation":"공개","confidence":0.85,"reasoning":"생산 후 38년 경과 → 30년 원칙적 공개 대상","legal_basis":"공공기록물법 제35조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-02":{"classify":{"top":{"brm_name":"국가기록물","brm_level":"대기능","brm_path":"일반공공행정 >> 일반행정 >> 국가기록물","confidence":0.99,"matched_keywords":["국가기록","국가","기록","기록물"]},"total":2902,"results":[{"rank":1,"name":"국가기록물","level":"대기능","path":"일반공공행정 >> 일반행정 >> 국가기록물","confidence":0.99},{"rank":2,"name":"기록물 정보화 계획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 기록물 활용 >> 기록물 정보화 계획","confidence":0.93},{"rank":3,"name":"대통령기록관리 제도기획","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리 제도기획","confidence":0.79},{"rank":4,"name":"대통령기록관리시스템 운영","level":"소기능","path":"일반공공행정 >> 일반행정 >> 국가기록물 >> 대통령기록관리 >> 대통령기록관리시스템 운영","confidence":0.79}]},"pii":{"count":0,"detections":[],"masked_content":"국가기록원은 일제강점기 토지대장 30만 건을 디지털화하였다. 토지조사 사업 관련 토지대장과 지적 원도를 스캔하고 OCR로 텍스트를 추출하였다.","original_length":79},"redaction":{"recommendation":"공개","confidence":0.85,"reasoning":"생산 후 108년 경과 → 30년 원칙적 공개 대상","legal_basis":"공공기록물법 제35조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-03":{"classify":{"top":{"brm_name":"참전유공자 지원","brm_level":"소기능","brm_path":"사회복지 >> 보훈 >> 제대군인 >> 제대군인교류협력 >> 참전유공자 지원","confidence":0.99,"matched_keywords":["참전유공","참전유공자","유공자","참전","유공"]},"total":1807,"results":[{"rank":1,"name":"참전유공자 지원","level":"소기능","path":"사회복지 >> 보훈 >> 제대군인 >> 제대군인교류협력 >> 참전유공자 지원","confidence":0.99},{"rank":2,"name":"국가유공자 등 안장지원","level":"소기능","path":"사회복지 >> 보훈 >> 지방보훈행정 >> 유공자 등록 및 보상지원 >> 국가유공자 등 안장지원","confidence":0.99},{"rank":3,"name":"국가유공자 등의 요양,양로,양육 지원 시책","level":"소기능","path":"사회복지 >> 보훈 >> 보훈복지 >> 보훈복지사업 >> 국가유공자 등의 요양,양로,양육 지원 시책","confidence":0.99},{"rank":4,"name":"국가유공자 복지시설의 관리.운영","level":"소기능","path":"사회복지 >> 보훈 >> 보훈복지 >> 보훈복지사업 >> 국가유공자 복지시설의 관리.운영","confidence":0.99}]},"pii":{"count":4,"detections":[{"type":"resident_id","name":"주민등록번호","severity":"critical","masked":"55************"},{"type":"phone","name":"전화번호","severity":"high","masked":"01***********"},{"type":"account","name":"계좌번호","severity":"high","masked":"01***********"},{"type":"account","name":"계좌번호","severity":"high","masked":"35***********"}],"masked_content":"참전유공자 수당 지급 대장. 신청인 박정수(01***********, 주민등록번호 55************)에게 계좌번호 35***********로 수당 32만 원을 지급하였다. 1995년 4월 지급분.","original_length":114},"redaction":{"recommendation":"부분공개","confidence":0.85,"reasoning":"생산 후 31년 경과 → 30년 원칙적 공개 대상. PII 4건 탐지 → 가명처리 후 부분공개","legal_basis":"공공기록물법 제35조 (30년 경과 기록물 공개 원칙)","security_concerns":[]}},"D-04":{"classify":{"top":{"brm_name":"개인정보 유출 대응","brm_level":"소기능","brm_path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 유출 대응","confidence":0.99,"matched_keywords":["개인정보","인정","유출","대응"]},"total":3540,"results":[{"rank":1,"name":"개인정보 유출 대응","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 유출 대응","confidence":0.99},{"rank":2,"name":"개인정보 침해 대응","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 조사조정 >> 개인정보 침해 대응","confidence":0.99},{"rank":3,"name":"주민등록번호변경제도 운영","level":"소기능","path":"일반공공행정 >> 지방행정·재정지원 >> 지방행정 >> 주민제도 >> 주민등록번호변경제도 운영","confidence":0.99},{"rank":4,"name":"개인정보보호 기본계획 및 연차보고서에 관한 사항","level":"소기능","path":"일반공공행정 >> 개인정보 >> 개인정보보호 >> 개인정보정책 >> 개인정보보호 기본계획 및 연차보고서에 관한 사항","confidence":0.99}]},"pii":{"count":3,"detections":[{"type":"phone","name":"전화번호","severity":"high","masked":"01***********"},{"type":"email","name":"이메일","severity":"medium","masked":"mi*********************"},{"type":"account","name":"계좌번호","severity":"high","masked":"01***********"}],"masked_content":"2025년 3월 민원포털 개인정보 유출 사고 대응 결과 보고. 유출 의심 계정 1,204건 중 87건에서 주민등록번호와 연락처가 노출되었다. 신고자 김민지(01***********)의 이메일 mi********************* 로 안내문을 발송하였다.","original_length":144},"redaction":{"recommendation":"비공개 유지","confidence":0.6,"reasoning":"PII 3건 탐지","legal_basis":"공공기록물법 제35조","security_concerns":[]}},"D-05":{"classify":{"top":{"brm_name":"재난현장 대응","brm_level":"소기능","brm_path":"공공질서및안전 >> 안전관리 >> 재난상황 >> 중앙119 상황관리 >> 재난현장 대응","confidence":0.99,"matched_keywords":["재난현장","재난","대응","현장"]},"total":10435,"results":[{"rank":1,"name":"재난현장 대응","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 재난상황 >> 중앙119 상황관리 >> 재난현장 대응","confidence":0.99},{"rank":2,"name":"방재기술연구 지원 및 과제 관리","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 재난관리 >> 방재기술연구 지원 및 과제 관리","confidence":0.863},{"rank":3,"name":"방재기술연구 지원 및 과제 관리","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 재난관리 >> 방재기술연구 지원 및 과제 관리","confidence":0.863},{"rank":4,"name":"기후변화 대응 재난관리 종합대책 추진","level":"소기능","path":"공공질서및안전 >> 안전관리 >> 복구지원 >> 기후변화대응 >> 기후변화 대응 재난관리 종합대책 추진","confidence":0.828}]},"pii":{"count":0,"detections":[],"masked_content":"화재·지진 등 재난 발생 시 현장 대응 절차와 장비 운용 지침. 상황실 보고 체계, 대피 유도 요령, 복구 지원 절차를 단계별로 기술하였다.","original_length":78},"redaction":{"recommendation":"비공개 유지","confidence":0.6,"reasoning":"특별한 공개 제한 사유 없음","legal_basis":"공공기록물법 제35조","security_concerns":[]}}};
 
   /* ══════════════════ 정규화 유틸 ══════════════════ */
   var SEV_RANK = { resident_id: 0, passport: 1, driver_license: 2, phone: 3, email: 4, account: 5 };
@@ -202,7 +202,7 @@
     return {
       verdict: VERDICT[v], raw: VERDICT[v].label + (v === "closed" ? " 유지" : ""),
       confidence: null, reasoning: parts.join(". "),
-      legal: open ? "공공기록물법 제34조 (30년 경과 기록물 공개 원칙)" : "공공기록물법 제34조",
+      legal: open ? "공공기록물법 제35조 (30년 경과 기록물 공개 원칙)" : "공공기록물법 제35조",
       concerns: [], heuristic: true
     };
   }
@@ -1241,6 +1241,157 @@
       f.bom && !f.bad && f.utf8 ? "ok" : "warn");
   }
 
+  /* ══════════════════ HITL 감사추적 로그 (.csv / .json) ══════════════════ */
+  /* 04 섹션의 G1~G4 승인·보완 결정을 시각·사유·재작업 회차까지 모아
+     브라우저 안에서만(Blob) CSV·JSON으로 만듭니다. 외부 전송 0건. */
+
+  var AUDIT_SCHEMA = "nara-ai-hitl-audit-log/1.0";
+  var AUDIT_REVIEWER = "기록물관리 전문가(체험)";
+  var AUDIT_KIND = { approved: "승인", revise: "보완 요청" };
+
+  function kstFullOf(d) {
+    var p = {};
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+    }).formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+    if (p.hour === "24") p.hour = "00";
+    return p.year + "-" + p.month + "-" + p.day + " " + p.hour + ":" + p.minute + ":" + p.second;
+  }
+
+  function auditDocs() {
+    var ids = [];
+    batch.order.forEach(function (id) { if (hitl.byDoc[id]) ids.push(id); });
+    Object.keys(hitl.byDoc).forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
+    return ids.map(function (id) { return { id: id, state: hitl.byDoc[id] }; })
+      .filter(function (x) { return x.state && x.state.log && x.state.log.length; });
+  }
+
+  function auditCount() {
+    var n = 0;
+    Object.keys(hitl.byDoc).forEach(function (id) {
+      var st = hitl.byDoc[id];
+      if (st && st.log) n += st.log.length;
+    });
+    return n;
+  }
+
+  function auditEntries() {
+    var out = [];
+    auditDocs().forEach(function (d) {
+      var doc = docOf(d.id) || {};
+      d.state.log.slice().sort(function (a, b) { return a.at - b.at; }).forEach(function (l) {
+        out.push({
+          seq: out.length + 1,
+          docId: l.docId || d.id,
+          docTitle: l.docTitle || doc.title || "",
+          agency: l.docAgency || doc.agency || "",
+          year: l.docYear != null ? l.docYear : (doc.year != null ? doc.year : ""),
+          gate: l.gate.num,
+          gateId: l.gate.id,
+          gateName: l.gate.name,
+          step: l.gate.step,
+          law: l.gate.law,
+          kind: l.kind,
+          decision: AUDIT_KIND[l.kind] || l.kind,
+          round: l.round || 0,
+          reason: l.reason || "",
+          detail: l.detail || "",
+          atKst: kstFullOf(l.at),
+          atIso: l.at.toISOString(),
+          reviewer: AUDIT_REVIEWER
+        });
+      });
+    });
+    return out;
+  }
+
+  function auditCsvText(rows) {
+    var head = ["순번", "문서ID", "문서제목", "생산기관", "생산연도", "게이트", "게이트명", "파이프라인단계", "관련법령",
+      "결정", "재작업회차", "결정사유", "결정내용", "결정시각(KST)", "결정시각(ISO8601)", "검토자"];
+    var lines = [head.map(csvCell).join(",")];
+    rows.forEach(function (r) {
+      lines.push([r.seq, r.docId, r.docTitle, r.agency, r.year, r.gate, r.gateName, r.step, r.law,
+        r.decision, r.round, r.reason, r.detail, r.atKst, r.atIso, r.reviewer].map(csvCell).join(","));
+    });
+    return "\uFEFF" + lines.join("\r\n") + "\r\n";
+  }
+
+  function auditJson(rows) {
+    var docs = [], idx = {}, summary = { documents: 0, decisions: rows.length, approved: 0, revise: 0, gates: {} };
+    rows.forEach(function (r) {
+      var d = idx[r.docId];
+      if (!d) {
+        d = idx[r.docId] = { doc_id: r.docId, title: r.docTitle, agency: r.agency, year: r.year, decisions: 0, gates: {} };
+        docs.push(d);
+      }
+      d.decisions += 1;
+      d.gates[r.gate] = {
+        gate_id: r.gateId, name: r.gateName, step: r.step, law: r.law,
+        decision: r.decision, decision_code: r.kind, round: r.round,
+        reason: r.reason, detail: r.detail, at: r.atIso, at_kst: r.atKst
+      };
+      if (r.kind === "approved") summary.approved++; else summary.revise++;
+      var g = summary.gates[r.gate] = summary.gates[r.gate] || { approved: 0, revise: 0 };
+      if (r.kind === "approved") g.approved++; else g.revise++;
+    });
+    summary.documents = docs.length;
+    return {
+      schema: AUDIT_SCHEMA,
+      kind: "HITL_AUDIT_TRAIL",
+      title: "NARA-AI HITL 감사추적 로그",
+      generated_by: "GitHub Pages 브라우저 체험 · 로컬 Blob 생성 · 외부 전송 0건",
+      exported_at: new Date().toISOString(),
+      exported_at_kst: kstFullOf(new Date()) + " (KST)",
+      encoding: { csv: "UTF-8 with BOM", json: "UTF-8" },
+      legal_note: "HITL 결정은 기록물관리 전문가가 수행하며, 이 로그는 화면 체험 세션의 결정 이력을 담습니다. 실제 운영에서는 승인자 서명·시스템 시각과 함께 감사 저장소에 남습니다.",
+      summary: summary,
+      documents: docs,
+      entries: rows.map(function (r) {
+        return {
+          seq: r.seq, doc_id: r.docId, title: r.docTitle, agency: r.agency, year: r.year,
+          gate: r.gate, gate_id: r.gateId, name: r.gateName, step: r.step, law: r.law,
+          decision: r.decision, decision_code: r.kind, round: r.round,
+          reason: r.reason, detail: r.detail, at: r.atIso, at_kst: r.atKst, reviewer: r.reviewer
+        };
+      })
+    };
+  }
+
+  function syncAuditButtons() {
+    var on = auditCount() > 0;
+    ["dlAuditCsv", "dlAuditJson"].forEach(function (id) {
+      var b = $(id);
+      if (b) b.disabled = !on;
+    });
+  }
+
+  function setAuditStatus(msg, kind) {
+    var el = $("dlAuditStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "dl-status" + (kind ? " " + kind : "");
+  }
+
+  function downloadAuditCsv() {
+    var rows = auditEntries();
+    if (!rows.length) return;
+    var csv = auditCsvText(rows);
+    saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "NARA-AI-HITL감사로그-" + kstStamp() + ".csv");
+    setAuditStatus("✓ CSV 감사로그 " + rows.length + "건 · " + (new Blob([csv]).size / 1024).toFixed(1) + "KB · UTF-8 BOM " +
+      (csv.charAt(0) === "\uFEFF" ? "확인" : "없음") + " · 로컬 생성(외부 전송 0건)", "ok");
+  }
+
+  function downloadAuditJson() {
+    var rows = auditEntries();
+    if (!rows.length) return;
+    var data = auditJson(rows);
+    var json = JSON.stringify(data, null, 2) + "\n";
+    saveBlob(new Blob([json], { type: "application/json;charset=utf-8" }), "NARA-AI-HITL감사로그-" + kstStamp() + ".json");
+    setAuditStatus("✓ JSON 감사로그 " + rows.length + "건 · 문서 " + data.documents.length + " · " +
+      (new Blob([json]).size / 1024).toFixed(1) + "KB · UTF-8 · 로컬 생성(외부 전송 0건)", "ok");
+  }
+
   function saveBlob(blob, name) {
     var a = document.createElement("a");
     var url = URL.createObjectURL(blob);
@@ -1607,11 +1758,14 @@
 
     st.log.unshift({
       at: new Date(), gate: g, kind: kind, reason: reason,
+      round: s.reviseCount || 0,
+      docId: hitl.docId, docTitle: data.doc.title, docAgency: data.doc.agency, docYear: data.doc.year,
       detail: kind === "approved" ? decisionDetail(g.id, s, data) : "재작업 요청"
     });
     renderGateCards();
     renderGateDetail();
     renderAudit();
+    syncAuditButtons();
   }
 
   function renderAudit() {
@@ -1696,6 +1850,8 @@
     var csv = $("dlCsv"); if (csv) csv.addEventListener("click", downloadCsv);
     var doc = $("dlDoc"); if (doc) doc.addEventListener("click", downloadDoc);
     var ckd = $("dlChecklist"); if (ckd) ckd.addEventListener("click", downloadChecklist);
+    var audCsv = $("dlAuditCsv"); if (audCsv) audCsv.addEventListener("click", downloadAuditCsv);
+    var audJson = $("dlAuditJson"); if (audJson) audJson.addEventListener("click", downloadAuditJson);
     var panel = $("brmPanel");
     if (panel) panel.addEventListener("click", function (e) {
       var b = e.target.closest("[data-brmdoc]");
@@ -1724,12 +1880,12 @@
     if (reset) reset.addEventListener("click", function () {
       hitl.byDoc[hitl.docId] = newDocState();
       hitl.gateId = "classify";
-      renderGateCards(); renderGateDetail(); renderAudit();
+      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons();
     });
     var resetAll = $("hitlResetAll");
     if (resetAll) resetAll.addEventListener("click", function () {
       hitl.byDoc = {}; hitl.gateId = "classify";
-      renderGateCards(); renderGateDetail(); renderAudit();
+      renderGateCards(); renderGateDetail(); renderAudit(); syncAuditButtons();
     });
   }
 
@@ -1741,6 +1897,7 @@
     renderGateCards();
     renderGateDetail();
     renderAudit();
+    syncAuditButtons();
     bindBatch();
     bindHitl();
     setBatchMode("warn", "API 연결 확인 중…");

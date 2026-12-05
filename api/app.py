@@ -521,12 +521,12 @@ async def redaction_review(req: RedactionReviewRequest):
     # 공개 적합성 판단
     recommendation = "비공개 유지"
     reasoning_parts = []
-    legal_basis = "공공기록물법 제34조"
+    legal_basis = "공공기록물법 제35조"
 
     if req.years_since_creation >= 30:
         recommendation = "공개"
         reasoning_parts.append(f"생산 후 {req.years_since_creation}년 경과 → 30년 원칙적 공개 대상")
-        legal_basis = "공공기록물법 제34조 (30년 경과 기록물 공개 원칙)"
+        legal_basis = "공공기록물법 제35조 (30년 경과 기록물 공개 원칙)"
 
     if pii_result["pii_count"] > 0:
         if recommendation == "공개":
@@ -773,7 +773,7 @@ async def get_pipeline():
         {"id": 11, "name": "보안 (Security)", "desc": "4중 보안 스캐닝 (ISMS-P)", "icon": "🛡️"},
     ]
     hitl_gates = [
-        {"action": "비밀해제 심사", "law": "공공기록물법 제34조", "desc": "비공개→공개 전환 최종 결정"},
+        {"action": "비밀해제 심사", "law": "공공기록물법 제35조", "desc": "비공개→공개 전환 최종 결정"},
         {"action": "보존기간 변경", "law": "공공기록물법 제38조", "desc": "보존기간 연장/단축 승인"},
         {"action": "분류 이의", "law": "공공기록물법 제33조", "desc": "AI 분류에 대한 이의 처리"},
         {"action": "폐기 승인", "law": "공공기록물법 제26조", "desc": "기록물 폐기 2인 이상 승인"},

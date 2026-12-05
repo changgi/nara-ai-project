@@ -24,8 +24,8 @@ const RECORDS_ACT_ARTICLES: Record<string, string> = {
   "제21조": "기록물 이관 - 처리과에서 기록물관리기관으로 이관",
   "제26조": "기록물의 폐기 - 보존기간 경과 후 폐기 절차",
   "제33조": "비밀기록물의 관리 - 비밀 등급 부여 및 관리",
-  "제34조": "비공개 기록물의 공개 - 30년 경과 시 원칙적 공개",
-  "제35조": "기록물의 열람 - 국민의 기록물 열람권 보장",
+  "제35조": "기록물의 공개 여부 분류 - 비공개 기록물은 생산연도 종료 후 30년이 지나면 원칙적 공개",
+  "제37조": "비공개 기록물의 열람 - 국민의 기록물 열람권 보장",
   "제38조": "보존기간의 책정 - BRM 기반 보존기간 산정 기준",
 };
 
@@ -33,7 +33,7 @@ server.registerTool({
   name: "lookup_article",
   description: "공공기록물법 특정 조항을 조회한다. 조항 번호와 해설을 반환한다.",
   inputSchema: z.object({
-    article: z.string().describe("조항 번호 (예: '제34조')"),
+    article: z.string().describe("조항 번호 (예: '제35조')"),
   }),
   handler: async (args): Promise<MCPToolResult> => {
     const input = args as { article: string };
@@ -82,7 +82,7 @@ server.registerTool({
     const reasons: string[] = [];
 
     if (input.yearsSinceCreation >= 30) {
-      reasons.push("공공기록물법 제34조: 30년 경과 기록물 원칙적 공개");
+      reasons.push("공공기록물법 제35조: 30년 경과 기록물 원칙적 공개");
     }
     if (input.containsPII) {
       eligibility = "부분공개 (PII 마스킹 후)";

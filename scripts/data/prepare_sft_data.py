@@ -157,7 +157,7 @@ def prepare_redaction_data(
                             "confidence": float(record.get("confidence", 0.8)),
                             "reasoning": record.get("reasoning", ""),
                             "security_concerns": record.get("concerns", []),
-                            "legal_basis": record.get("legal_basis", "공공기록물법 제34조"),
+                            "legal_basis": record.get("legal_basis", "공공기록물법 제35조"),
                         }, ensure_ascii=False),
                     }
 

@@ -63,7 +63,7 @@ class TestHITLGate:
         """유효한 액션으로 HITL 게이트를 생성할 수 있어야 한다"""
         gate = HITLGate("redaction_decision")
         assert gate.action == "redaction_decision"
-        assert "제34조" in gate.description
+        assert "제35조" in gate.description
 
     def test_invalid_action(self):
         """유효하지 않은 액션은 ValueError를 발생시켜야 한다"""
