@@ -919,13 +919,14 @@
   }
 
   /* ══════════════════ 보존기간 · 이관 · 평가 일정표 ══════════════════
-     기산일 = 단위과제 기록물의 처리가 완결된 날이 속하는 다음 연도의 1월 1일(시행령 제26조③).
+     기산일 = 단위과제 기록물의 처리가 완결된 날이 속하는 다음 연도의 1월 1일(시행령 제26조⑤).
      ① 기록관 이관(제32조①): 기산일부터 2년 범위 내 → 이관 기한 = (생산연도+2)년 12월 31일
         (업무관리시스템으로 생산·접수된 전자기록물은 매 1년 단위로 전년도 기록물을 이관)
-     ② 영구기록물관리기관 이관(제30조②·⑦): 보존기간 30년 이상(영구·준영구 포함)은
-        기산일부터 10년이 경과한 다음 연도 중 이관
-     ③ 보존가치 평가·폐기(제53조①②): 보존기간 만료 시(30년 이하) 평가 후 재책정·보류·폐기,
-        준영구는 기산일부터 70년(동종·대량 50년) 경과 후 평가 */
+     ② 영구기록물관리기관 이관(제40조① — 2026.8.25 개정으로 10년→5년): 보존기간 30년 이상
+        (영구·준영구 포함)은 기산일부터 5년이 경과한 다음 연도 중 → (생산연도+6)년
+     ③ 보존가치 평가·폐기(제53조①②): 보존기간 30년 이하(1·3·5·10·30년)는 보존기간 만료 시,
+        준영구·영구는 기산일부터 70년(동종·대량 50년) 경과 후 평가 → 영구 재책정·보류·폐기
+     ※ 2027.1.1 시행 개정(제32조)으로 처리과→기록관 이관 기간은 기산일부터 1년으로 단축됩니다. */
   var RET_SPAN = { "영구": Infinity, "준영구": 70, "30년": 30, "10년": 10, "5년": 5, "3년": 3, "1년": 1 };
   var RET_BADGE = { "영구": "r0", "준영구": "r1", "30년": "r2", "10년": "r3", "5년": "r4", "3년": "r5", "1년": "r6" };
 
@@ -951,25 +952,27 @@
     var items = [];
 
     items.push({
-      kind: "intake", name: "기록관 이관", date: { y: yr + 2, m: 12, d: 31 }, law: "시행령 제32조①",
+      kind: "intake", name: "기록관 이관", date: { y: yr + 2, m: 12, d: 31 }, law: "제32조①",
       why: "처리과 → 관할 기록관 · 기산일부터 2년 범위 내"
     });
     if (span >= 30) {
+      /* 2026.8.25 개정 시행 당시 이미 기산일부터 5년이 경과한 기록물은 종전 10년 규정(부칙 제17조) */
+      var legacy = (yr + 6) <= 2026;
       items.push({
-        kind: "archive", name: "영구기록물관리기관 이관", date: { y: yr + 12, m: 12, d: 31 }, law: "시행령 제30조②·⑦",
-        why: "보존기간 30년 이상 · 기산일부터 10년 경과 후 다음 연도 중"
+        kind: "archive", name: "영구기록물관리기관 이관", date: { y: legacy ? yr + 11 : yr + 6, m: 12, d: 31 }, law: "제40조①",
+        why: "보존기간 30년 이상 · " + (legacy ? "기산일부터 10년이 경과한 다음 연도 중(종전 규정 적용)" : "기산일부터 5년이 경과한 다음 연도 중")
       });
     }
-    if (isFinite(span)) {
+    if (span <= 30) {
       items.push({
-        kind: "appraise", name: span === 70 ? "보존가치 평가(준영구)" : "보존기간 만료 · 평가",
-        date: { y: yr + span, m: 12, d: 31 }, law: span === 70 ? "시행령 제53조②" : "시행령 제53조①",
-        why: span === 70 ? "기산일부터 70년 경과 후 영구 재책정·보류·폐기 구분" : "보존기간 만료 시 보존가치 평가 → 재책정·보류·폐기"
+        kind: "appraise", name: "보존기간 만료 · 평가", date: { y: yr + span, m: 12, d: 31 }, law: "제53조①",
+        why: "보존기간 만료 시 보존가치 평가 → 재책정·보류·폐기(보류는 5년마다 재평가)"
       });
     } else {
       items.push({
-        kind: "appraise", name: "평가·폐기 없음", date: null, law: "시행령 제53조②",
-        why: "영구 보존 기록물 — 폐기 대상 아님"
+        kind: "appraise", name: span === 70 ? "보존가치 평가(준영구 70년)" : "보존가치 평가(영구 70년)",
+        date: { y: yr + 70, m: 12, d: 31 }, law: "제53조②",
+        why: "준영구·영구 · 기산일부터 70년(동종·대량 50년) 경과 후 평가 → 영구 재책정·보류·폐기"
       });
     }
     return {
@@ -993,7 +996,7 @@
     if (!o.date) return '<span class="s-none">—</span><small class="s-st st-none">' + esc(o.why) + '</small>';
     var st = milestoneState(o, today);
     return '<b class="s-date">' + ymdText(o.date) + '</b>' +
-      '<small class="s-st st-' + st.k + '">' + esc(st.label) + ' · ' + esc(o.law) + '</small>';
+      '<small class="s-st st-' + st.k + '">' + esc(st.label) + ' · 시행령 ' + esc(o.law) + '</small>';
   }
 
   function renderSchedule() {
@@ -1045,7 +1048,7 @@
             (s.unknownYear ? '생산연도 미입력(올해 기준)' : esc(d.year) + '년 생산') + '</small></span>' +
             '<span class="s-ret" role="cell" data-label="보존기간"><b class="s-retb ' + esc(RET_BADGE[s.retention] || "r3") + '">' + esc(s.retention) + '</b>' +
             '<small class="s-st ' + (s.confirmed ? 'st-ok' : 'st-none') + '">' + (s.confirmed ? 'G4 확정' : 'G4 제안값') + '</small></span>' +
-            '<span class="s-base" role="cell" data-label="기산일"><b class="s-date">' + ymdText(s.base) + '</b><small class="s-st st-none">제26조③</small></span>' +
+            '<span class="s-base" role="cell" data-label="기산일"><b class="s-date">' + ymdText(s.base) + '</b><small class="s-st st-none">제26조⑤</small></span>' +
             '<span role="cell" data-label="기록관 이관">' + schedCell(byKind.intake, today) + '</span>' +
             '<span role="cell" data-label="영구기록물관리기관">' + (byKind.archive ? schedCell(byKind.archive, today) : '<span class="s-none">대상 아님</span><small class="s-st st-none">보존기간 30년 미만</small>') + '</span>' +
             '<span role="cell" data-label="평가 · 폐기">' + schedCell(byKind.appraise, today) + '</span>' +
@@ -1098,7 +1101,7 @@
       "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
       "X-WR-CALNAME:" + icsEsc("NARA-AI 기록물 처분 일정"),
       "X-WR-TIMEZONE:Asia/Seoul",
-      "X-WR-CALDESC:" + icsEsc("공공기록물법 시행령 제26조③·제30조·제32조·제53조에 따라 계산한 기록관 이관·영구기록물관리기관 이관·보존가치 평가 일정 (NARA-AI 체험판 · 브라우저 안에서 생성)"),
+      "X-WR-CALDESC:" + icsEsc("공공기록물법 시행령 제26조⑤·제32조①·제40조①·제53조에 따라 계산한 기록관 이관·영구기록물관리기관 이관·보존가치 평가 일정 (NARA-AI 체험판 · 브라우저 안에서 생성)"),
       "BEGIN:VTIMEZONE", "TZID:Asia/Seoul", "BEGIN:STANDARD",
       "DTSTART:19700101T000000", "TZOFFSETFROM:+0900", "TZOFFSETTO:+0900", "TZNAME:KST",
       "END:STANDARD", "END:VTIMEZONE"
@@ -1114,9 +1117,9 @@
           "문서: " + s.doc.id + " " + s.doc.title,
           "생산기관: " + (s.doc.agency || "—") + " · 생산연도: " + (s.unknownYear ? "미입력" : s.doc.year + "년"),
           "보존기간: " + s.retention + (s.confirmed ? " (G4 확정)" : " (G4 제안값)"),
-          "기산일: " + ymdText(s.base) + " (시행령 제26조③ 생산연도 다음 해 1월 1일)",
+          "기산일: " + ymdText(s.base) + " (시행령 제26조⑤ 생산연도 다음 해 1월 1일)",
           "일정: " + o.name + " — " + o.why,
-          "근거: 공공기록물법 " + o.law,
+          "근거: 공공기록물법 시행령 " + o.law,
           st.k === "past" ? "※ 기한이 이미 지난 일정입니다. 이관·평가 이행 여부를 확인하세요." : "※ 예정 일정입니다. 지자체·기관 사정에 따라 G4 확정값으로 조정됩니다.",
           "생성: NARA-AI 체험판 · 브라우저 안에서 생성 · 외부 전송 0건"
         ].join("\n");
