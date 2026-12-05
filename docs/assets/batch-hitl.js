@@ -1528,7 +1528,7 @@
       "table.meta td.k{background:#eef2f8;width:20%;font-weight:700}" +
       ".t{text-align:center;font-size:15pt;font-weight:700;margin:4mm 0 5mm}" +
       ".lead{font-size:9.5pt;margin:0 0 1.5mm}" +
-      "h4{font-size:10.5pt;margin:6mm 0 2mm}" +
+      "h4{font-size:10.5pt;margin:6mm 0 2mm;page-break-after:avoid}" +
       "table.sumt{width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:2mm}" +
       "table.sumt td{border:.6pt solid #999;padding:1.7mm 2mm;vertical-align:middle}" +
       "table.sumt td.k{background:#eef2f8;font-weight:700;white-space:nowrap}" +
@@ -2276,6 +2276,13 @@
     };
   }
 
+  function gateMarkChars(r) {
+    return GATES.map(function (g) {
+      var st = hitlStatusOf(r.doc.id, g.id);
+      return st === "approved" ? "○" : (st === "revise" ? "△" : "－");
+    }).join(" ");
+  }
+
   function briefingHtml() {
     var list = visibleResults();
     var n = list.length;
@@ -2323,7 +2330,7 @@
     var schedTable = schedHead + schedBody + "</tbody></table>";
 
     var docHead = "<table class=dt><thead><tr><th style='width:5%'>연번</th><th style='width:23%'>기록물</th><th style='width:20%'>BRM 단위과제</th><th style='width:7%'>개인정보</th>" +
-      "<th style='width:8%'>공개 판정</th><th style='width:14%'>제9조 사유</th><th style='width:7%'>보존기간</th><th style='width:9%'>기록관 이관</th><th style='width:7%'>HITL</th></tr></thead><tbody>";
+      "<th style='width:8%'>공개 판정</th><th style='width:14%'>제9조 사유</th><th style='width:8%'>보존기간</th><th style='width:10%'>기록관 이관</th><th style='width:6%'>HITL</th></tr></thead><tbody>";
     var docBody = list.map(function (r, i) {
       var d = discGroundsOf(r);
       var vs = verdictState(r);
@@ -2336,7 +2343,7 @@
         "<td class=c>" + (r.pii ? r.pii.count + "건" : "—") + "</td>" +
         "<td class=c><b>" + esc(vs.v ? vs.v.label : "—") + "</b>" + (vs.confirmed ? '<br><span class=s>G3 확정</span>' : "") + "</td>" +
         "<td class=c>" + esc(groundTxt) + "</td><td class=c>" + esc(rs.label) + "</td>" +
-        "<td class=c>" + (intake && intake.date ? ymdText(intake.date) : "—") + "</td><td class=c>" + esc(gateMarks(r)).replace(/ /g, "<br>") + "</td></tr>";
+        "<td class=c style='white-space:nowrap'>" + (intake && intake.date ? ymdText(intake.date) : "—") + "</td><td class=c>" + esc(gateMarkChars(r)).replace(/ /g, "<br>") + "</td></tr>";
     }).join("");
     var docTable = docHead + docBody + "</tbody></table>";
 
@@ -2404,7 +2411,8 @@
       "<h4>라. 사유 미확인 기록물 (G3 재검토 대상)</h4>" + noneTable +
       "<h4>마. 이관·평가 일정 (도래 임박순)</h4>" +
       "<p class=lead>기산일은 시행령 제26조⑤에 따라 생산연도 다음 해 1월 1일로 잡았습니다. 영구기록물관리기관 이관은 제40조①, 평가·폐기는 제53조①②를 따르며, 보존기간은 G4 확정값이 있으면 확정값입니다.</p>" + schedTable +
-      "<h4>바. 문서별 통합 현황</h4>" + docTable +
+      "<div style='page-break-inside:avoid'><h4>바. 문서별 통합 현황</h4>" +
+      "<p class=lead>HITL 열은 G1 분류 · G2 비식별 · G3 공개 · G4 보존 순서이며, ○ 승인 · △ 보완 요청 · － 미검토입니다.</p>" + docTable + "</div>" +
       "<h4>사. 조치 요청 사항</h4>" + actHtml +
       "<div class=warn>본 브리핑은 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. BRM 분류·개인정보 탐지·공개 판정·사유 후보는 AI의 초안이며, 최종 공개·이관 결정은 기록물관리 전문가의 HITL 승인을 거쳐야 합니다. (공공기록물법 제19조·제35조, 정보공개법 제9조)</div>" +
       "<p class=signoff style='margin-top:10mm'>" + esc(kstDate()) + "</p>" +
