@@ -320,6 +320,73 @@
   table.mcp .tools span{font-family:var(--mono);font-size:10.5px;color:#9fb4d2;background:rgba(148,170,205,.08);border-radius:5px;padding:2px 6px}
   table.mcp .count{font-family:var(--mono);color:var(--mint);font-size:12px;white-space:nowrap}
 
+  /* mcp 설정 복사 · 모바일 카드형 */
+  .mcp-tools-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-14px 0 16px}
+  .mcp-hint{font-size:12.5px;color:var(--dim);line-height:1.65}
+  .mcp-hint b{color:var(--muted);font-family:var(--mono);font-weight:600}
+  .mcp-copyall{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+  .mcp-act{min-height:44px;min-width:44px}
+  .cfg-btns{display:flex;flex-wrap:wrap;gap:6px}
+  .copy-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    min-width:44px;min-height:44px;padding:6px 10px;border-radius:9px;cursor:pointer;
+    font-family:var(--mono);font-size:11.5px;font-weight:650;letter-spacing:.02em;
+    color:#cfe0ff;background-color:rgba(91,155,255,.12);border:1px solid rgba(91,155,255,.32);
+    transition:background-color .15s,border-color .15s,color .15s;
+  }
+  .copy-btn:hover{background-color:rgba(91,155,255,.22);border-color:rgba(91,155,255,.52);color:#eaf2ff}
+  .copy-btn.copied{background-color:rgba(65,224,180,.16);border-color:rgba(65,224,180,.46);color:#b9f4e3}
+  table.mcp{min-width:700px}
+  table.mcp .cfg{white-space:nowrap}
+  table.mcp .cfg .cfg-btns{flex-wrap:nowrap}
+  #mcpTableWrap[hidden],#mcpCards[hidden]{display:none}
+  #mcpCards{display:none}
+  #mcp.cards-mode #mcpTableWrap{display:none}
+  #mcp.cards-mode #mcpCards{display:grid}
+  .mcp-cards{grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:12px}
+  .mcp-card{
+    display:flex;flex-direction:column;gap:11px;min-width:0;
+    border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;
+    background:linear-gradient(180deg,rgba(18,26,37,.92),rgba(10,15,23,.92));
+  }
+  .mcp-card-top{display:flex;align-items:flex-start;gap:9px;min-width:0}
+  .mcp-card-num{
+    flex:none;font-family:var(--mono);font-size:11px;line-height:1.5;color:var(--dim);
+    border:1px solid var(--line-strong);border-radius:6px;padding:2px 6px;
+  }
+  .mcp-card-name{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+  .mcp-card-name b{font-size:15.5px;line-height:1.35;letter-spacing:-.01em;color:#fff;font-weight:750}
+  .mcp-card-name code{font-family:var(--mono);font-size:11.5px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
+  .mcp-card-count{
+    flex:none;margin-left:auto;white-space:nowrap;font-family:var(--mono);font-size:11.5px;
+    color:var(--mint);background-color:rgba(65,224,180,.1);border:1px solid rgba(65,224,180,.34);
+    border-radius:999px;padding:3px 9px;line-height:1.5;
+  }
+  .mcp-card-role{font-size:15px;line-height:1.6;color:var(--muted)}
+  .mcp-card .tools{display:flex;flex-wrap:wrap;gap:5px}
+  .mcp-card .tools span{
+    font-family:var(--mono);font-size:11px;line-height:1.6;color:#9fb4d2;
+    background-color:rgba(148,170,205,.08);border-radius:5px;padding:3px 7px;
+  }
+  .mcp-card .cfg-btns{margin-top:auto;padding-top:3px}
+  .mcp-card .copy-btn{min-width:64px;font-size:12.5px}
+  .mcp-foot{margin-top:16px;font-size:14px;line-height:1.75;color:var(--dim)}
+  .mcp-foot code{font-family:var(--mono);font-size:12.5px;color:#8fb6f0}
+  .mcp-toast{
+    position:fixed;left:50%;bottom:26px;z-index:80;width:max-content;max-width:calc(100vw - 32px);
+    display:flex;align-items:center;gap:9px;padding:12px 18px;border-radius:12px;
+    border:1px solid rgba(65,224,180,.42);background-color:#101a20;
+    color:#e8eef9;font-size:14.5px;font-weight:600;line-height:1.45;
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.9);
+    opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,14px);
+    transition:opacity .16s,transform .16s,visibility .16s;
+  }
+  .mcp-toast i{
+    flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;
+    background-color:rgba(65,224,180,.16);color:#41e0b4;font-style:normal;font-size:11.5px;font-weight:700;
+  }
+  .mcp-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
   /* perf + compliance */
   .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
   .panel-card{border:1px solid var(--line);border-radius:16px;background:rgba(14,20,29,.65);padding:22px}
@@ -407,6 +474,14 @@
     .foot-grid h4{margin-bottom:4px}
     .foot-brand a.brand{display:inline-flex}
     .nav a{min-height:44px;display:flex;align-items:center}
+  }
+  @media (max-width:1080px){
+    .mcp-tools-bar{margin:-6px 0 14px;align-items:stretch}
+    .mcp-hint{font-size:13px}
+    .mcp-copyall{width:100%;justify-content:flex-start}
+    .mcp-copyall .btn{flex:1 1 160px;justify-content:center}
+    .mcp-foot{font-size:13.5px}
+    .mcp-toast{bottom:18px}
   }
   @media print{
     .reveal{opacity:1 !important;transform:none !important}
@@ -894,15 +969,25 @@
           <p>기록관리 에이전트, 지식그래프, 국제 아카이브, 기록물 법령, RAMP 연동. AI가 기록 업무를 호출하는 표준 인터페이스입니다.</p>
         </div>
       </div>
-      <div class="table-wrap reveal">
+      <div class="mcp-tools-bar reveal">
+        <p class="mcp-hint">서버별 <b>.mcp.json</b> 항목이나 CLI 명령을 눌러 그대로 복사하세요.</p>
+        <div class="mcp-copyall">
+          <button class="btn btn-ghost btn-sm mcp-act" type="button" data-mcp="all" data-fmt="json">전체 .mcp.json 복사</button>
+          <button class="btn btn-ghost btn-sm mcp-act" type="button" data-mcp="all" data-fmt="cli">CLI 5줄 복사</button>
+        </div>
+      </div>
+      <div class="table-wrap reveal" id="mcpTableWrap">
         <table class="mcp">
-          <caption class="skip">MCP 서버별 도구 목록</caption>
+          <caption class="skip">MCP 서버별 역할·도구·설정 복사</caption>
+          <colgroup><col style="width:19%"><col style="width:22%"><col><col style="width:56px"><col style="width:116px"></colgroup>
           <thead>
-            <tr><th scope="col">서버</th><th scope="col">역할</th><th scope="col">도구</th><th scope="col">수</th></tr>
+            <tr><th scope="col">서버</th><th scope="col">역할</th><th scope="col">도구</th><th scope="col">수</th><th scope="col">설정</th></tr>
           </thead>
           <tbody id="mcpBody"></tbody>
         </table>
       </div>
+      <div class="mcp-cards" id="mcpCards"></div>
+      <p class="mcp-foot">복사한 항목은 <code>.mcp.json</code>의 <code>mcpServers</code>에 그대로 붙이면 Claude Code·Desktop이 인식합니다. 경로는 저장소 루트 기준이므로 <code>git clone</code>한 폴더에서 <code>npm install</code> 후 실행하세요.</p>
     </div>
   </section>
 
@@ -1015,7 +1100,7 @@ python run.py --test</pre>
       <div class="foot-notice">
         <h4>고지 · 출처</h4>
         <p class="foot-note">데이터 출처: 국가기록원 공공데이터포털의 기능별분류체계(BRM)·기록물 메타데이터, 국무회의 회의록 등 공개 기록물. 샘플 문서는 학습·시연용입니다.</p>
-        <span class="foot-ver"><i aria-hidden="true"></i>v1.0.0 · 최종 갱신 2026-12-05</span>
+        <span class="foot-ver"><i aria-hidden="true"></i>v1.0.1 · 최종 갱신 2026-12-06</span>
       </div>
     </div>
     <div class="foot-bottom">
@@ -1024,6 +1109,8 @@ python run.py --test</pre>
     </div>
   </div>
 </footer>
+
+<div class="mcp-toast" id="mcpToast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 (function () {
@@ -1467,49 +1554,140 @@ python run.py --test</pre>
     }
   }).catch(function () { /* 정적 목록 유지 */ });
 
-  /* ---------- MCP table ---------- */
+  /* ---------- MCP table · cards · 1클릭 복사 ---------- */
   var SERVERS = [
-    { id: "mcp-archive", name: "Archive Agent MCP", role: "기록관리 42개 에이전트 (ARAM-ADK 래핑)", tools: ["classify_record", "appraise_retention", "generate_metadata", "validate_compliance", "check_preservation", "suggest_disposition", "extract_entities", "map_brm_code", "assess_historical_value", "generate_archival_description"] },
-    { id: "mcp-iarna", name: "IARNA Knowledge Graph MCP", role: "RiC-CM 속성 그래프 + 질의 엔진", tools: ["vibe_query", "thesaurus_lookup", "thesaurus_expand", "ontology_map", "graph_neighbors", "graph_path", "record_search", "facility_search", "timeline_query", "explain_query", "vault_stats", "archival_standard"] },
-    { id: "mcp-nara", name: "NARA-CLAW International", role: "NARA·TNA·DPLA 통합 검색 + RG 발굴 + Vision OCR", tools: ["nara_search_catalog", "nara_explore_record_group", "nara_korean_records_scan", "nara_cross_reference_map", "nara_collection_planner", "nara_agency_history", "tna_search", "dpla_search", "vision_ocr_analyze", "vision_classify_document", "excavation_playbook_list", "excavation_strategy"] },
-    { id: "mcp-law", name: "Records Law Advisory", role: "공공기록물법 해석 + 보존기간 산정 + 법적 근거", tools: ["lookup_law_article", "interpret_retention_period", "check_disclosure_criteria", "find_legal_basis", "validate_against_law", "generate_legal_opinion"] },
-    { id: "mcp-ramp", name: "RAMP Platform Integration", role: "기록물통합서비스플랫폼(RAMP) 연동", tools: ["ramp_search_records", "ramp_get_metadata", "ramp_update_classification", "ramp_submit_redaction", "ramp_get_transfer_list", "ramp_check_status", "ramp_export_statistics"] }
+    { id: "mcp-archive", dir: "archive", name: "Archive Agent MCP", role: "기록관리 42개 에이전트 (ARAM-ADK 래핑)", tools: ["classify_record", "appraise_retention", "generate_metadata", "validate_compliance", "check_preservation", "suggest_disposition", "extract_entities", "map_brm_code", "assess_historical_value", "generate_archival_description"] },
+    { id: "mcp-iarna", dir: "iarna", name: "IARNA Knowledge Graph MCP", role: "RiC-CM 속성 그래프 + 질의 엔진", tools: ["vibe_query", "thesaurus_lookup", "thesaurus_expand", "ontology_map", "graph_neighbors", "graph_path", "record_search", "facility_search", "timeline_query", "explain_query", "vault_stats", "archival_standard"] },
+    { id: "mcp-nara", dir: "nara", name: "NARA-CLAW International", role: "NARA·TNA·DPLA 통합 검색 + RG 발굴 + Vision OCR", tools: ["nara_search_catalog", "nara_explore_record_group", "nara_korean_records_scan", "nara_cross_reference_map", "nara_collection_planner", "nara_agency_history", "tna_search", "dpla_search", "vision_ocr_analyze", "vision_classify_document", "excavation_playbook_list", "excavation_strategy"] },
+    { id: "mcp-law", dir: "law", name: "Records Law Advisory", role: "공공기록물법 해석 + 보존기간 산정 + 법적 근거", tools: ["lookup_law_article", "interpret_retention_period", "check_disclosure_criteria", "find_legal_basis", "validate_against_law", "generate_legal_opinion"] },
+    { id: "mcp-ramp", dir: "ramp", name: "RAMP Platform Integration", role: "기록물통합서비스플랫폼(RAMP) 연동", tools: ["ramp_search_records", "ramp_get_metadata", "ramp_update_classification", "ramp_submit_redaction", "ramp_get_transfer_list", "ramp_check_status", "ramp_export_statistics"] }
   ];
+
+  function cliLine(s) {
+    return "claude mcp add " + s.id + " -- npx tsx src/mcp-servers/" + s.dir + "/index.ts";
+  }
+  function jsonEntry(s, pad) {
+    pad = pad || "  ";
+    return pad + '\"' + s.id + '\": {\n' + pad + '  \"command\": \"npx\",\n' + pad +
+      '  \"args\": [\"tsx\", \"src/mcp-servers/' + s.dir + '/index.ts\"]\n' + pad + "}";
+  }
+  function jsonAll() {
+    return "{\n  \"mcpServers\": {\n" + SERVERS.map(function (s) { return jsonEntry(s, "    "); }).join(",\n") + "\n  }\n}";
+  }
+  function toolsHtml(s) {
+    return '<div class="tools">' + s.tools.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
+  }
+  function cfgHtml(s) {
+    return '<div class="cfg-btns">' +
+      '<button class="copy-btn" type="button" data-mcp="' + s.id + '" data-fmt="json" aria-label="' + esc(s.name) + ' .mcp.json 설정 복사">JSON</button>' +
+      '<button class="copy-btn" type="button" data-mcp="' + s.id + '" data-fmt="cli" aria-label="' + esc(s.name) + ' CLI 명령 복사">CLI</button>' +
+      "</div>";
+  }
+
   var body = $("mcpBody");
   if (body) {
     body.innerHTML = SERVERS.map(function (s) {
       return "<tr><td><span class=\"srv\">" + esc(s.name) + "<small>" + esc(s.id) + "</small></span></td>" +
         "<td>" + esc(s.role) + "</td>" +
-        '<td><div class="tools">' + s.tools.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div></td>" +
-        '<td class="count">' + s.tools.length + "</td></tr>";
+        "<td>" + toolsHtml(s) + "</td>" +
+        '<td class="count">' + s.tools.length + "</td>" +
+        '<td class="cfg">' + cfgHtml(s) + "</td></tr>";
+    }).join("");
+  }
+  var cards = $("mcpCards");
+  if (cards) {
+    cards.innerHTML = SERVERS.map(function (s, i) {
+      return '<article class="mcp-card">' +
+        '<div class="mcp-card-top"><span class="mcp-card-num">0' + (i + 1) + "</span>" +
+        '<div class="mcp-card-name"><b>' + esc(s.name) + "</b><code>" + esc(s.id) + "</code></div>" +
+        '<span class="mcp-card-count">도구 ' + s.tools.length + "</span></div>" +
+        '<p class="mcp-card-role">' + esc(s.role) + "</p>" +
+        toolsHtml(s) + cfgHtml(s) +
+        "</article>";
     }).join("");
   }
 
-  /* ---------- copy ---------- */
+  /* 390px 카드형 · 901px 이상 표 — hidden으로 중복 낭독을 막는다 */
+  var mcpSection = $("mcp");
+  var mqCards = window.matchMedia ? window.matchMedia("(max-width:1080px)") : null;
+  function mcpMode() {
+    var on = !!(mqCards && mqCards.matches);
+    if (mcpSection) mcpSection.classList.toggle("cards-mode", on);
+    if ($("mcpTableWrap")) $("mcpTableWrap").hidden = on;
+    if (cards) cards.hidden = !on;
+  }
+  mcpMode();
+  if (mqCards) {
+    if (mqCards.addEventListener) mqCards.addEventListener("change", mcpMode);
+    else if (mqCards.addListener) mqCards.addListener(mcpMode);
+  }
+
+  /* ---------- 복사 완료 토스트 ---------- */
+  function toast(msg) {
+    var t = $("mcpToast");
+    if (!t) return;
+    t.innerHTML = '<i aria-hidden="true">✓</i><span>' + esc(msg) + "</span>";
+    t.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+  function copyText(text, msg, btn) {
+    var done = function () {
+      toast(msg);
+      if (!btn) return;
+      btn.classList.add("copied");
+      btn.textContent = "복사됨";
+      setTimeout(function () {
+        btn.classList.remove("copied");
+        btn.textContent = btn.dataset.fmt === "cli" ? "CLI" : "JSON";
+      }, 1600);
+    };
+    var fallback = function () {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) done(); else toast("복사가 막혔습니다. 길게 눌러 직접 복사해 주세요");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mcp]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var id = btn.dataset.mcp;
+      var fmt = btn.dataset.fmt;
+      var s = null;
+      for (var i = 0; i < SERVERS.length; i++) if (SERVERS[i].id === id) s = SERVERS[i];
+      var text, msg;
+      if (id === "all") {
+        if (fmt === "json") { text = jsonAll(); msg = "5개 서버 .mcp.json 전체를 복사했습니다"; }
+        else { text = SERVERS.map(cliLine).join("\n"); msg = "5개 서버 CLI 명령을 복사했습니다"; }
+      } else if (s) {
+        if (fmt === "json") { text = jsonEntry(s); msg = s.id + " · .mcp.json 항목을 복사했습니다"; }
+        else { text = cliLine(s); msg = s.id + " · CLI 명령을 복사했습니다"; }
+      } else { return; }
+      copyText(text, msg, btn.classList.contains("copy-btn") ? btn : null);
+    });
+  });
+
+  /* ---------- copy (Linux/Windows 명령) ---------- */
   Array.prototype.forEach.call(document.querySelectorAll(".copy"), function (btn) {
     btn.addEventListener("click", function () {
-      var id = btn.dataset.copy === "linux" ? "codeLinux" : "codeWin";
-      var el = $(id);
+      var isLinux = btn.dataset.copy === "linux";
+      var el = $(isLinux ? "codeLinux" : "codeWin");
       if (!el) return;
-      var text = el.innerText;
-      var done = function () {
-        btn.textContent = "복사됨";
-        setTimeout(function () { btn.textContent = "복사"; }, 1600);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { fallback(); });
-      } else { fallback(); }
-      function fallback() {
-        var ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "복사 실패"; }
-        document.body.removeChild(ta);
-      }
+      copyText(el.innerText, (isLinux ? "Linux / macOS" : "Windows") + " 명령을 복사했습니다", null);
+      btn.textContent = "복사됨";
+      setTimeout(function () { btn.textContent = "복사"; }, 1600);
     });
   });
 
