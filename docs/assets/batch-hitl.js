@@ -720,7 +720,7 @@
   }
 
   function setDownloads(on) {
-    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist", "dlIcs", "dlBrief"].forEach(function (id) {
+    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist", "dlIcs", "dlBrief", "dlHandover"].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = !on;
     });
@@ -1368,10 +1368,16 @@
         lines.push("LOCATION:" + icsEsc(s.doc.agency || "NARA-AI"));
         lines.push("TRANSP:TRANSPARENT");
         lines.push("STATUS:CONFIRMED");
+        /* 법정 기한은 7일 전에 착수하고 1일 전에 최종 확인할 수 있도록 두 번 알립니다. */
         lines.push("BEGIN:VALARM");
-        lines.push("TRIGGER:-P30D");
+        lines.push("TRIGGER:-P7D");
         lines.push("ACTION:DISPLAY");
-        lines.push("DESCRIPTION:" + icsEsc(o.name + " 30일 전 알림 · " + s.doc.title));
+        lines.push("DESCRIPTION:" + icsEsc(o.name + " 7일 전 알림 · " + s.doc.title));
+        lines.push("END:VALARM");
+        lines.push("BEGIN:VALARM");
+        lines.push("TRIGGER:-P1D");
+        lines.push("ACTION:DISPLAY");
+        lines.push("DESCRIPTION:" + icsEsc(o.name + " 1일 전 알림 · " + s.doc.title));
         lines.push("END:VALARM");
         lines.push("END:VEVENT");
       });
@@ -1391,7 +1397,7 @@
     var f = icsBuild(list);
     saveBlob(new Blob([f.text], { type: "text/calendar;charset=utf-8" }), "NARA-AI-기록물일정-" + kstStamp() + ".ics");
     var kb = (new Blob([f.text]).size / 1024).toFixed(1);
-    setIcsStatus("✓ .ics 생성 · 일정 " + f.events + "건 / 기록물 " + f.docs + "건 · " + kb + "KB · UTF-8(CRLF) · RFC 5545 · 외부 전송 0건", "ok");
+    setIcsStatus("✓ .ics 생성 · 일정 " + f.events + "건 / 기록물 " + f.docs + "건 · 알림 7일·1일 전 · " + kb + "KB · UTF-8(CRLF) · RFC 5545 · 외부 전송 0건", "ok");
   }
 
   /* ---------- 공문서 보고서(.doc) ---------- */
@@ -2442,6 +2448,274 @@
       f.bom && !f.bad && f.utf8 ? "ok" : "warn");
   }
 
+  /* ══════════════════ 처리과 기록물관리 담당자 인수인계 매뉴얼(.doc) ══════════════════
+     담당자 교체 시 인계자가 넘기고 인수자가 확인해야 할 것을 한 장에 모읍니다.
+       ① 인계 목록 — 문서별 분류·개인정보·공개·보존기간(G4)·이관 판정과 다음 법정 기한
+       ② 미확정 G1~G4 대기 건 — 게이트별 승인·보완·미검토와 인수자 조치
+       ③ 법정 기한 — 기록관 이관·영구기록물관리기관 이관·보존가치 평가 도래일
+       ④ 인계·인수 확인과 결재란
+     기존 .doc 내보내기와 같이 문자열을 조립해 Blob으로만 만들고(UTF-8 BOM), 외부로 보내지 않습니다. */
+
+  var GATE_ACTION = {
+    classify: "BRM 분류 경로 확정 (시행령 제25조)",
+    pii: "비식별 범위 승인 (개인정보보호법 제21조)",
+    disclosure: "공개여부·제9조 사유 확정 (법 제35조)",
+    retention: "보존기간 확정 (시행령 제26조)"
+  };
+
+  function deadlineText(ms) {
+    if (ms.k === "past") return "지남 " + Math.abs(ms.days) + "일";
+    if (ms.days === 0) return "오늘";
+    return "D-" + ms.days;
+  }
+
+  function handoverNextMilestone(r, today) {
+    var s = scheduleOf(r);
+    var next = null;
+    s.items.forEach(function (o) {
+      if (!o.date) return;
+      var ms = milestoneState(o, today);
+      if (ms.days >= 0 && (!next || ms.days < next.ms.days)) next = { o: o, ms: ms };
+    });
+    if (!next) {
+      s.items.forEach(function (o) {
+        if (!o.date) return;
+        var ms = milestoneState(o, today);
+        if (!next || ms.days > next.ms.days) next = { o: o, ms: ms };
+      });
+    }
+    return next;
+  }
+
+  function handoverGateWait(list, gid) {
+    return list.filter(function (r) {
+      var s = hitlStatusOf(r.doc.id, gid);
+      return s === "pending" || s === "revise";
+    }).map(function (r) {
+      var gr = gateRow(r.doc.id, GATES.filter(function (g) { return g.id === gid; })[0]);
+      return { r: r, label: gr.label, key: gr.key, note: gr.note };
+    });
+  }
+
+  function handoverHtml() {
+    var list = visibleResults();
+    var n = list.length;
+    var today = todayKstNum();
+    var st = reportStats(list);
+    var tv = list.map(transferVerdict);
+    var pass = tv.filter(function (x) { return x.key === "ok"; }).length;
+    var fix = tv.filter(function (x) { return x.key === "warn"; }).length;
+    var hold = tv.filter(function (x) { return x.key === "hold"; }).length;
+    var sc = briefingScheduleRows(list, today, 0);
+    var docNo = "NARA-AI-인수인계-" + kstStamp().replace("-", "").slice(0, 8) + "-001";
+
+    var waitAll = [];
+    GATES.forEach(function (g) {
+      var w = handoverGateWait(list, g.id);
+      waitAll.push({ g: g, docs: w });
+    });
+    var waitCount = waitAll.reduce(function (a, x) { return a + x.docs.length; }, 0);
+    var waitDocIds = {};
+    waitAll.forEach(function (x) { x.docs.forEach(function (w) { waitDocIds[w.r.doc.id] = 1; }); });
+    var waitDocCount = Object.keys(waitDocIds).length;
+
+    /* ① 인계 목록 */
+    var listRows = list.map(function (r, i) {
+      var vs = verdictState(r), rs = retentionState(r);
+      var v = transferVerdict(r);
+      var ms = handoverNextMilestone(r, today);
+      var when = ms ? "<b class=nb>" + ymdText(ms.o.date) + "</b><br><span class=s>" + esc(ms.o.name) + " · <span class=nb>" + deadlineText(ms.ms) + "</span></span>" : "<span class=s>일정 없음</span>";
+      return "<tr><td class=c>" + (i + 1) + "</td>" +
+        "<td class=c>" + esc(r.doc.id) + "</td>" +
+        "<td><b>" + esc(r.doc.title) + "</b><br><span class=s>" + esc(r.doc.agency || "—") + " · " + (r.doc.year === "—" ? "생산연도 미입력" : esc(r.doc.year) + "년 생산") + "</span></td>" +
+        "<td class=c><b>" + esc(rs.label) + "</b>" + (rs.confirmed ? "<br><span class=s>G4 확정</span>" : "<br><span class=s>G4 제안값</span>") + "</td>" +
+        "<td class=c>" + esc(vs.v ? vs.v.label : "—") + (vs.confirmed ? "<br><span class=s>G3 확정</span>" : "") + "</td>" +
+        '<td class="c nb">' + esc(gateMarks(r)) + "</td>" +
+        '<td class="c vt-' + v.key + '"><b>' + esc(v.label) + "</b></td>" +
+        "<td class=c>" + when + "</td></tr>";
+    }).join("");
+
+    var listTable = "<table class=hl>" +
+      "<thead><tr><th style='width:5%'>연번</th><th style='width:7%'>문서ID</th><th style='width:23%'>기록물</th>" +
+      "<th style='width:8%'>보존기간</th><th style='width:8%'>공개여부</th><th style='width:15%'>G1 G2 G3 G4</th>" +
+      "<th style='width:11%'>이관 판정</th><th style='width:23%'>다음 법정 기한</th></tr></thead>" +
+      "<tbody>" + listRows + "</tbody></table>";
+
+    /* ② 미확정 G1~G4 대기 건 */
+    var gateSummary = "<table class=gw><thead><tr><th style='width:7%'>게이트</th><th style='width:17%'>명칭</th>" +
+      "<th style='width:28%'>법적 근거</th><th style='width:9%'>승인</th><th style='width:9%'>보완</th>" +
+      "<th style='width:10%'>미검토</th><th style='width:20%'>인수인계 판정</th></tr></thead><tbody>" +
+      waitAll.map(function (x) {
+        var c = gateCount(list, x.g.id);
+        var v = gateVerdict(c, n);
+        return "<tr><td class=c><b>" + x.g.num + "</b></td><td>" + esc(x.g.name) + "</td>" +
+          "<td>" + esc(x.g.law) + "</td><td class=c>" + c.approved + "</td><td class=c>" + c.revise + "</td>" +
+          "<td class=c>" + c.pending + "</td>" + '<td class="c vt-' + v.key + '"><b>' + esc(v.label) + "</b></td></tr>";
+      }).join("") + "</tbody></table>";
+
+    var waitBlocks = waitAll.filter(function (x) { return x.docs.length; }).map(function (x) {
+      var rows = x.docs.map(function (w, i) {
+        return "<tr><td class=c>" + (i + 1) + "</td><td><b>" + esc(w.r.doc.title) + "</b><br><span class=s>" + esc(w.r.doc.id) + " · " + esc(w.r.doc.agency || "—") + "</span></td>" +
+          '<td class="c st-' + w.key + '"><b>' + esc(w.label) + "</b></td>" +
+          "<td>" + esc(GATE_ACTION[x.g.id] || "게이트 검토 완료") + (w.note ? "<br><span class=s>" + esc(w.note) + "</span>" : "") + "</td></tr>";
+      }).join("");
+      return "<div style='page-break-inside:avoid'><p class=lead style='margin-top:3mm'><b>" + x.g.num + " " + esc(x.g.name) + "</b> — 대기 " + x.docs.length + "건 · " + esc(x.g.law) + "</p>" +
+        "<table class=gw><thead><tr><th style='width:5%'>연번</th><th style='width:38%'>기록물</th><th style='width:16%'>현재 상태</th><th style='width:41%'>인수자 조치</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+    }).join("");
+
+    var waitIntro = waitCount
+      ? "<p class=lead>4개 게이트의 미확정(미검토·보완 요청) 검토가 <b>" + waitCount + "건</b>(기록물 " + waitDocCount + "건) 있습니다. 인수자는 아래 건을 먼저 검토·승인한 뒤 인계 목록을 확정해 주세요.</p>"
+      : "<p class=lead>4개 게이트가 모두 승인되어 미확정 대기 건이 없습니다. 인계 목록과 법정 기한을 확인하고 인계·인수 서명을 진행해 주세요.</p>";
+
+    /* ③ 법정 기한 — 임박한 순서로, 지난 일정은 최근 것부터 */
+    var evs = sc.all.slice().sort(function (a, b) {
+      var af = a.ms.days >= 0, bf = b.ms.days >= 0;
+      if (af && bf) return a.ms.days - b.ms.days;
+      if (!af && !bf) return b.ms.days - a.ms.days;
+      return af ? -1 : 1;
+    });
+    var shown = evs.slice(0, 40);
+    var dRows = shown.map(function (e, i) {
+      return "<tr><td class=c>" + (i + 1) + "</td>" +
+        "<td><b>" + esc(e.s.doc.title) + "</b><br><span class=s>" + esc(e.s.doc.id) + " · " + esc(e.s.doc.agency || "—") + "</span></td>" +
+        "<td class=c>" + esc(e.o.name) + "</td>" +
+        "<td class=c><span class=nb><b>" + ymdText(e.o.date) + "</b></span></td>" +
+        '<td class="c st-' + (e.ms.k === "past" ? "revise" : (e.ms.k === "soon" ? "approved" : "pending")) + '"><b class=nb>' + deadlineText(e.ms) + "</b></td>" +
+        "<td>" + esc("공공기록물법 시행령 " + e.o.law) + "<br><span class=s>" + esc(e.o.why) + "</span></td></tr>";
+    }).join("");
+    var deadlineTable = "<table class=hl><thead><tr><th style='width:5%'>연번</th><th style='width:25%'>기록물</th>" +
+      "<th style='width:14%'>일정</th><th style='width:11%'>법정 기한</th><th style='width:11%'>남은 기간</th><th style='width:34%'>근거 법령 · 산정 사유</th></tr></thead><tbody>" +
+      (dRows || "<tr><td colspan=6 class=c><span class=s>산출된 처분 일정이 없습니다.</span></td></tr>") + "</tbody></table>" +
+      (evs.length > shown.length ? "<p class=s>※ 지면 관계로 임박한 " + shown.length + "건만 실었습니다. 전체 " + evs.length + "건은 📅 일정 캘린더(.ics)로 내려받아 확인해 주세요.</p>" : "");
+
+    var summary =
+      "<table class=sumt>" +
+      "<tr><td class=k>인계 대상</td><td class=c><b>" + n + "건</b></td><td class=k>이관 가능</td><td class=c><b>" + pass + "건</b></td>" +
+      "<td class=k>보완 후 이관</td><td class=c><b>" + fix + "건</b></td><td class=k>보류</td><td class=c><b>" + hold + "건</b></td></tr>" +
+      "<tr><td class=k>미확정 G1~G4</td><td class=c><b>" + waitCount + "건</b></td><td class=k>게이트 승인</td><td class=c><b>" + st.ga + " / " + st.gates + "</b></td>" +
+      "<td class=k>처분 일정</td><td class=c><b>" + sc.all.length + "건</b></td><td class=k>기한 경과</td><td class=c><b>" + sc.past.length + "건</b></td></tr>" +
+      "<tr><td class=k>다음 기한</td><td colspan=3>" + (sc.next ? "<b>" + ymdText(sc.next.o.date) + "</b> · " + esc(sc.next.s.doc.id) + " " + esc(sc.next.o.name) + " (D-" + sc.next.ms.days + ")" : "앞으로 남은 일정 없음") + "</td>" +
+      "<td class=k>처리 방식</td><td colspan=3>LIVE API " + st.live + "건 · 스냅숏 " + st.snap + "건 · 휴리스틱 " + st.heur + "건" + (filterLine() ? " · 필터 " + esc(filterLine()) : "") + "</td></tr>" +
+      "</table>";
+
+    var steps =
+      "<p class=lead>가. 인계 전 — 아래 ②의 미확정 G1~G4 대기 건을 인수자와 함께 검토하고 승인·보완을 마칩니다.</p>" +
+      "<p class=lead>나. 인계 목록 확정 — 「이관 가능」 건만 이관목록에 등재하고, 보완·보류 건은 사유와 재검토 기한을 적어 넘깁니다.</p>" +
+      "<p class=lead>다. 법정 기한 등록 — ③의 일정을 📅 일정 캘린더(.ics)로 내려받아 7일 전·1일 전 알림과 함께 기관 캘린더에 등록합니다.</p>" +
+      "<p class=lead>라. 인계·인수 확인 — 인계자·인수자가 인계 목록과 미확정 사항을 대조한 뒤 아래 확인란에 서명합니다.</p>" +
+      "<p class=lead>마. 기록관 이관 — 기록관 이관 기한(시행령 제32조①) 안에 이관목록·보존상자 편철을 갖춰 관할 기록관에 인계합니다.</p>" +
+      "<p class=lead>바. 영구기록물관리기관 이관·평가 — 보존기간 30년 이상은 제40조①, 평가·폐기는 제53조①② 일정을 인수자가 승계합니다.</p>";
+
+    return "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
+      "<head><meta http-equiv='Content-Type' content='text/html; charset=utf-8'>" +
+      "<meta name=ProgId content=Word.Document><meta name=Generator content='NARA-AI Prototype'>" +
+      "<title>처리과 기록물관리 담당자 인수인계 매뉴얼</title>" +
+      "<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->" +
+      "<!--[if gte mso 9]><xml><o:DocumentProperties><o:Title>처리과 기록물관리 담당자 인수인계 매뉴얼</o:Title><o:Author>국가기록원 NARA-AI</o:Author></o:DocumentProperties></xml><![endif]-->" +
+      "<style>" +
+      "@page{size:A4;margin:20mm 18mm 18mm 20mm}" +
+      "@page WordSection1{size:210.0mm 297.0mm;margin:20.0mm 18.0mm 18.0mm 20.0mm;mso-page-orientation:portrait}" +
+      "div.WordSection1{page:WordSection1}" +
+      "body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10.5pt;line-height:1.65;color:#111;margin:0}" +
+      "table{border-collapse:collapse}" +
+      ".org{text-align:center;font-size:17pt;font-weight:700;letter-spacing:6pt;margin:0 0 2mm}" +
+      ".rule{border-top:2.5pt solid #1f3864;border-bottom:.6pt solid #1f3864;height:2.5mm;margin-bottom:6mm}" +
+      "table.meta{width:100%;border-collapse:collapse;margin-bottom:6mm}" +
+      "table.meta td{border:.6pt solid #777;padding:2mm 3mm;font-size:9.5pt;vertical-align:top}" +
+      "table.meta td.k{background:#eef2f8;width:16%;font-weight:700}" +
+      ".t{text-align:center;font-size:15pt;font-weight:700;margin:4mm 0 5mm}" +
+      ".lead{font-size:9.5pt;margin:0 0 1.4mm;line-height:1.6}" +
+      "h4{font-size:10.5pt;margin:6mm 0 2mm}" +
+      "table.sumt{width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:3mm}" +
+      "table.sumt td{border:.6pt solid #999;padding:1.7mm 2mm;vertical-align:middle}" +
+      "table.sumt td.k{background:#eef2f8;font-weight:700;white-space:nowrap}" +
+      "table.hl{width:100%;border-collapse:collapse;font-size:8pt;margin:0 0 3mm;table-layout:fixed;page-break-inside:auto}" +
+      "table.hl th{border:.6pt solid #555;background:#eef2f8;padding:1.4mm 1.2mm;font-weight:700;font-size:7.8pt;text-align:center}" +
+      "table.hl td{border:.6pt solid #999;padding:1.3mm 1.4mm;vertical-align:top;word-break:keep-all;overflow-wrap:break-word}" +
+      "table.hl tr{page-break-inside:avoid}" +
+      "td.nb,.nb{white-space:nowrap}" +
+      "table.gw{width:100%;border-collapse:collapse;font-size:8pt;margin:0 0 3mm;table-layout:fixed;page-break-inside:avoid}" +
+      "table.gw th{border:.6pt solid #555;background:#eef2f8;padding:1.4mm 1.2mm;font-weight:700;font-size:7.8pt;text-align:center}" +
+      "table.gw td{border:.6pt solid #999;padding:1.3mm 1.4mm;vertical-align:top;word-break:keep-all;overflow-wrap:break-word}" +
+      "table.sig{width:100%;border-collapse:collapse;font-size:8.5pt;margin:2mm 0 4mm;table-layout:fixed}" +
+      "table.sig th{border:.6pt solid #555;background:#eef2f8;padding:1.6mm;font-weight:700;text-align:center}" +
+      "table.sig td{border:.6pt solid #777;padding:2mm;height:13mm;vertical-align:middle}" +
+      "td.c{text-align:center}" +
+      ".s{font-size:7.4pt;color:#555}" +
+      ".st-approved b{color:#0b6b4f}" +
+      ".st-revise b{color:#a3273a}" +
+      ".st-pending b{color:#6b7280}" +
+      ".vt-ok b{color:#0b6b4f}" +
+      ".vt-warn b{color:#a3273a}" +
+      ".vt-hold b{color:#6b7280}" +
+      ".warn{font-size:8pt;color:#7a4b00;border:.6pt solid #c39a4a;background:#fdf6e8;padding:2.5mm;margin-top:5mm}" +
+      "table.approval{width:60mm;border-collapse:collapse;margin-left:auto;margin-top:4mm;font-size:8.5pt}" +
+      "table.approval td{border:.6pt solid #555;padding:2mm;text-align:center;height:14mm;vertical-align:middle}" +
+      "table.approval td.h{height:6mm;background:#eef2f8;font-weight:700}" +
+      ".signoff{text-align:center;font-size:10pt;margin:1.5mm 0}" +
+      "</style></head><body><div class=WordSection1>" +
+      "<p class=org>국가기록원</p><div class=rule></div>" +
+      "<table class=meta>" +
+      "<tr><td class=k>문서번호</td><td>" + esc(docNo) + "</td><td class=k>작성일시</td><td>" + esc(kstText()) + "</td></tr>" +
+      "<tr><td class=k>인계자</td><td>처리과 기록물관리 담당자 (전임)</td><td class=k>인수자</td><td>처리과 기록물관리 담당자 (후임)</td></tr>" +
+      "<tr><td class=k>참조</td><td colspan=3>기록관 기록물관리 전문가 · 기록물정책과</td></tr>" +
+      "<tr><td class=k>제목</td><td colspan=3>처리과 기록물관리 담당자 인수인계 매뉴얼 (인계 목록 · 미확정 G1~G4 대기 건 · 법정 기한 · 결재란)</td></tr>" +
+      "<tr><td class=k>대상</td><td colspan=3>" + n + "건 · 미확정 게이트 " + waitCount + "건 · 처분 일정 " + sc.all.length + "건" +
+      (filterLine() ? " · 필터 " + esc(filterLine()) : "") + " · 인수인계 예정일 ______년 ___월 ___일</td></tr>" +
+      "</table>" +
+      "<p class=t>처리과 기록물관리 담당자 인수인계 매뉴얼</p>" +
+      "<p class=lead>1. 관련 : 공공기록물법 제19조(기록물의 관리 등) · 제35조(공개) · 시행령 제25조(기록관리기준표) · 제26조(보존기간) · 제32조(기록물의 이관) · 제40조(영구기록물관리기관 이관) · 제53조(보존가치 평가), 개인정보보호법 제21조</p>" +
+      "<p class=lead>2. 처리과 기록물관리 담당자가 교체될 때 인계자가 넘기고 인수자가 승계해야 할 기록물의 판정 상태·미확정 사항·법정 기한을 아래와 같이 정리하였습니다. 인수자는 각 항목을 대조한 뒤 확인란에 서명해 주세요.</p>" +
+      "<h4>가. 인수인계 요약</h4>" + summary +
+      "<h4>나. 인계 목록</h4>" +
+      "<p class=lead>G1~G4 열은 왼쪽부터 분류 · 비식별 · 공개 · 보존기간이며 ○ 승인 · △ 보완 요청 · － 미검토입니다. 보존기간·공개여부는 게이트 승인 시 확정값을 씁니다.</p>" + listTable +
+      "<h4>다. 미확정 G1~G4 대기 건</h4>" + waitIntro + gateSummary + waitBlocks +
+      "<h4>라. 법정 기한</h4>" +
+      "<p class=lead>기산일은 시행령 제26조⑤에 따라 생산연도 다음 해 1월 1일로 잡았습니다. 기한이 지난 일정은 이행 여부를 먼저 확인해 주세요.</p>" + deadlineTable +
+      "<h4>마. 인수인계 절차</h4>" + steps +
+      "<div style='page-break-inside:avoid'><h4>바. 인계·인수 확인</h4>" +
+      "<table class=sig><tr><th style='width:9%'>구분</th><th style='width:17%'>소속</th><th style='width:22%'>직위</th><th style='width:16%'>성명</th><th style='width:22%'>서명</th><th style='width:14%'>일자</th></tr>" +
+      "<tr><td class=c><b>인계자</b></td><td>처리과</td><td>기록물관리 담당자</td><td></td><td></td><td></td></tr>" +
+      "<tr><td class=c><b>인수자</b></td><td>처리과</td><td>기록물관리 담당자</td><td></td><td></td><td></td></tr>" +
+      "<tr><td class=c><b>확인자</b></td><td>기록관</td><td>기록물관리 전문가</td><td></td><td></td><td></td></tr></table>" +
+      "<div class=warn>본 매뉴얼은 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. BRM 분류·개인정보 탐지·공개 판정·보존기간은 AI의 초안이며, 최종 결정과 서명은 인수자인 기록물관리 전문가가 합니다. 스냅숏·휴리스틱으로 표시된 항목은 API 연결 전 실측 스냅숏 또는 로컬 규칙으로 산출한 값이고, G4 미확정 건의 보존기간은 AI 제안값입니다. (공공기록물법 제19조 · 제35조, 시행령 제26조 · 제32조)</div>" +
+      "<p class=signoff style='margin-top:8mm'>" + esc(kstDate()) + "</p>" +
+      "<p class=signoff>국가기록원장</p>" +
+      "<p class=lead style='text-align:right;margin:5mm 0 0'><b>결재란</b></p>" +
+      "<table class=approval><tr><td class=h>담당</td><td class=h>검토</td><td class=h>승인</td></tr><tr><td></td><td></td><td></td></tr></table>" +
+      "<p class=s>붙임 1. 인계 목록 2. 이관·평가 일정 캘린더(.ics) 3. HITL 감사로그(.csv·.json)</p>" +
+      "<p style='font-size:8pt;color:#555;margin-top:4mm'>끝.</p>" +
+      "</div>" +
+      "</div></body></html>";
+  }
+
+  function handoverFileName() { return "NARA-AI-처리과-인수인계-매뉴얼-" + kstStamp() + ".doc"; }
+
+  function setHandoverStatus(msg, kind) {
+    var el = $("dlHandoverStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "dl-status" + (kind ? " " + kind : "");
+  }
+
+  function downloadHandover() {
+    var list = visibleResults();
+    if (!list.length) return;
+    var f = buildDocBytes(handoverHtml());
+    saveBlob(new Blob([f.bytes], { type: "application/msword;charset=utf-8" }), handoverFileName());
+    var kb = (f.bytes.length / 1024).toFixed(1);
+    var wait = 0;
+    list.forEach(function (r) {
+      GATES.forEach(function (g) {
+        var s = hitlStatusOf(r.doc.id, g.id);
+        if (s === "pending" || s === "revise") wait++;
+      });
+    });
+    setHandoverStatus("✓ 로컬 생성(외부 전송 0건) · " + list.length + "건 · 미확정 G1~G4 " + wait + "건 · " + kb + "KB · UTF-8 BOM " + (f.bom ? "확인" : "없음") +
+      " · 깨진 문자 " + f.bad + "건 · UTF-8 " + (f.utf8 ? "검증 통과" : "검증 실패"),
+      f.bom && !f.bad && f.utf8 ? "ok" : "warn");
+  }
+
   /* ══════════════════ HITL 감사추적 로그 (.csv / .json) ══════════════════ */
   /* 04 섹션의 G1~G4 승인·보완 결정을 시각·사유·재작업 회차까지 모아
      브라우저 안에서만(Blob) CSV·JSON으로 만듭니다. 외부 전송 0건. */
@@ -3055,6 +3329,7 @@
     var ckd = $("dlChecklist"); if (ckd) ckd.addEventListener("click", downloadChecklist);
     var ics = $("dlIcs"); if (ics) ics.addEventListener("click", downloadIcs);
     var brf = $("dlBrief"); if (brf) brf.addEventListener("click", downloadBriefing);
+    var hnd = $("dlHandover"); if (hnd) hnd.addEventListener("click", downloadHandover);
     var audCsv = $("dlAuditCsv"); if (audCsv) audCsv.addEventListener("click", downloadAuditCsv);
     var audJson = $("dlAuditJson"); if (audJson) audJson.addEventListener("click", downloadAuditJson);
     var panel = $("brmPanel");
