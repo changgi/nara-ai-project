@@ -3413,7 +3413,7 @@
       "기록물 목록 (UTF-8 BOM · Excel 한글 호환)"
     ];
     var files = [
-      { name: en ? "00-README.txt" : "00-안내.txt", bytes: null, note: notes[0] },
+      { name: "00-안내.txt", bytes: null, note: notes[0] },
       { name: (en ? "01-transfer-schedule-" : "01-이관-일정-") + ts + ".ics", bytes: new TextEncoder().encode(ics.text), note: notes[1] },
       { name: (en ? "02-review-minutes-" : "02-심의-회의록-") + ts + ".doc", bytes: buildDocBytes(meetingHtml()).bytes, note: notes[2] },
       { name: (en ? "03-disclosure-transfer-briefing-" : "03-공개-이관-통합-브리핑-") + ts + ".doc", bytes: buildDocBytes(briefingHtml()).bytes, note: notes[3] },
