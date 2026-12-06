@@ -100,6 +100,38 @@
   .btn-sm{padding:8px 13px;font-size:12.5px;border-radius:9px}
   .menu-btn{display:none;background:none;border:1px solid var(--line-strong);color:var(--text);border-radius:9px;padding:8px 10px;font-size:12px;cursor:pointer}
 
+  /* KO / EN 언어 전환 */
+  .lang-sw{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:10px;background:rgba(148,170,205,.05);padding:2px;gap:2px;flex-shrink:0}
+  .lang-btn{
+    appearance:none;background:transparent;border:0;border-radius:8px;color:var(--muted);cursor:pointer;
+    font-family:var(--font);font-size:12px;font-weight:750;letter-spacing:.06em;
+    padding:6px 10px;min-width:38px;min-height:30px;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;transition:background .18s,color .18s;
+  }
+  .lang-btn:hover{color:var(--text);background:rgba(148,170,205,.12)}
+  .lang-btn.is-on{background:linear-gradient(180deg,#2f6fe4,#1b56c4);color:#fff;box-shadow:0 4px 12px -8px rgba(91,155,255,.9)}
+
+  /* 영문 모드 안내 */
+  .en-note{
+    display:none;margin:0 0 16px;padding:12px 15px;border-radius:12px;
+    border:1px solid rgba(91,155,255,.28);background:rgba(47,111,228,.10);
+    color:#c7d6ee;font-size:14px;line-height:1.65;
+  }
+  .en-note b{color:#fff}
+  html[data-lang="en"] .en-note{display:block}
+  .lang-btn .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (max-width:760px){
+    .lang-btn{min-width:44px;min-height:44px;font-size:12.5px;padding:0 10px}
+    .lang-sw{padding:1px}
+    .header-in{gap:10px}
+    .header-actions{gap:6px}
+  }
+  /* 좁은 화면에서는 헤더 CTA를 접어 KO/EN 토글과 메뉴가 들어설 자리를 만듭니다. */
+  @media (max-width:430px){
+    .header-actions .btn-primary{display:none}
+    .brand small{display:none}
+  }
+
   /* hero */
   .hero{padding:clamp(52px,7vw,92px) 0 clamp(40px,5vw,64px);position:relative}
   .hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.78fr);gap:clamp(24px,4vw,56px);align-items:start}
@@ -515,6 +547,10 @@
       <a href="#start">시작하기</a>
     </nav>
     <div class="header-actions">
+      <div class="lang-sw" role="group" aria-label="언어 전환 / Language">
+        <button type="button" class="lang-btn is-on" data-lang-btn="ko" aria-pressed="true" title="한국어로 보기">KO</button>
+        <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="false" lang="en" title="View in English">EN</button>
+      </div>
       <a class="btn btn-ghost btn-sm" href="https://github.com/changgi/nara-ai-project">GitHub</a>
       <a class="btn btn-primary btn-sm" href="https://nara-ai-project.vercel.app" target="_blank" rel="noopener">라이브 앱 열기 ↗</a>
       <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">메뉴</button>
@@ -530,7 +566,7 @@
     <div class="wrap hero-grid">
       <div>
         <p class="eyebrow"><span class="dot" aria-hidden="true"></span>공공기록물 AI 활용 체계 · 프로토타입 v1.0</p>
-        <h1 class="hero-title">기록을 <em>찾고</em>, 분류하고,<br>국민에게 <em>열어주는</em> AI</h1>
+        <h1 class="hero-title" data-en-html="AI that <em>finds</em> records,<br>classifies them, and <em>opens</em> them<br>to the public">기록을 <em>찾고</em>, 분류하고,<br>국민에게 <em>열어주는</em> AI</h1>
         <p class="hero-lede">
           훼손된 문서의 판독부터 업무기능 분류, 개인정보 탐지, 의미 기반 검색까지.
           11단계 파이프라인과 5개 MCP 서버 47개 도구로 기록관리 업무 전체를 잇는
@@ -541,10 +577,10 @@
           <a class="btn btn-ghost" href="https://nara-ai-project.vercel.app" target="_blank" rel="noopener">Vercel 데모 앱 ↗</a>
         </div>
         <div class="meta-row">
-          <span class="chip"><b>11</b>단계 파이프라인</span>
-          <span class="chip"><b>5</b>개 MCP 서버 · <b>47</b>도구</span>
-          <span class="chip"><b>17,634</b> BRM 노드</span>
-          <span class="chip"><b>4</b>개 HITL 게이트</span>
+          <span class="chip" data-en-html="<b>11</b>-stage pipeline"><b>11</b>단계 파이프라인</span>
+          <span class="chip" data-en-html="<b>5</b> MCP servers · <b>47</b> tools"><b>5</b>개 MCP 서버 · <b>47</b>도구</span>
+          <span class="chip" data-en-html="<b>17,634</b> BRM nodes"><b>17,634</b> BRM 노드</span>
+          <span class="chip" data-en-html="<b>4</b> HITL gates"><b>4</b>개 HITL 게이트</span>
         </div>
       </div>
 
@@ -725,6 +761,11 @@
       </div>
 
       <div class="batch-shell reveal">
+        <p class="en-note" id="enNote">
+          <b>English view.</b> Interface labels, tables, gates and status messages are shown in English.
+          Record titles, BRM unit-task names and the masked source text remain as they appear in the Korean records themselves,
+          and the generated <b>.doc</b> forms stay in Korean for official filing (공문서 서식).
+        </p>
         <div class="batch-topbar">
           <span class="bar-title"><b>POST /classify · /pii/detect · /redaction/review</b> 병렬 호출</span>
           <div class="batch-mode" id="batchMode" aria-live="polite"></div>
@@ -838,17 +879,21 @@
             <button class="btn btn-ghost btn-sm" type="button" id="dlIcs" disabled>📅 일정 캘린더 (.ics) 내려받기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlBrief" disabled>📊 공개·이관 통합 브리핑(.doc) 내보내기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlHandover" disabled>🧾 인수인계 매뉴얼(.doc) 내려받기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlMeeting" disabled>🗂 심의 회의록(.doc) 내려받기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlAuditCsv" disabled>🧾 HITL 감사로그(.csv)</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlAuditJson" disabled>🧾 HITL 감사로그(.json)</button>
-            <span class="note">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)를 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 📑 종합 검토 보고서는 문서별 BRM Top 3 후보·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태와 공개여부·보존기간 분포를 한 문서에 모은 A4 보고서이고, 공문서 보고서는 판정 요약·항목별 상세표·HITL 검토 서명란을 훑습니다. 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. 분포 요약에서 필터를 걸면 세 문서와 CSV 모두 지금 보이는 기록물만 담습니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며(게이트에서 첫 결정을 기록하면 활성화), CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다. 📅 일정 캘린더(.ics)는 RFC 5545 표준 형식(UTF-8·CRLF·75옥텟 폴딩, 일정별 종일 VEVENT와 7일 전·1일 전 알림)으로 같은 브라우저 안에서 생성하며, 분포 요약에서 필터를 걸면 지금 보이는 기록물의 일정만 담깁니다. 📊 공개·이관 통합 브리핑은 기록관장·기관 보고용 A4 한 건으로, 공개여부ㆍ제9조 제1항 비공개 사유×보존기간 교차표ㆍ사유별 근거ㆍ이관·평가 일정ㆍ4대 HITL 게이트 상태와 조치 요청을 한 번에 모아 문서번호와 결재란을 달아 생성합니다. 🧾 인수인계 매뉴얼은 처리과 기록물관리 담당자가 교체될 때 넘길 <b>인계 목록</b>(문서별 분류·비식별·공개·보존기간·이관 판정과 다음 법정 기한), <b>미확정 G1~G4 대기 건</b>, <b>법정 기한</b>(기록관 이관·영구기록물관리기관 이관·보존가치 평가), <b>인계·인수 확인과 결재란</b>을 A4 한 건에 모읍니다.</span>
+            <span class="note" data-en-html="<b>.doc</b> files are Word-compatible HTML (WordprocessingML settings, A4, UTF-8 BOM) carrying a document number and creation time (KST), built entirely in the browser (0 bytes sent). The <b>📑 comprehensive review report</b> gathers each document’s BRM Top 3 candidates, personal-data findings, disclosure decisions and the state of the four HITL gates, together with the disclosure and retention distribution, on one A4 form; the <b>📄 official report</b> walks through the decision summary, a per-item detail table and the HITL signature block. The <b>📋 checklist</b> adds the pass/fail state of ten pre-transfer checks (classification, masking, disclosure, retention, arrangement). A filter on the distribution bar narrows all of these documents and the CSV to the records currently on screen. The <b>🧾 HITL audit log</b> records the G1–G4 approvals and revision requests from section 04 with decision time (KST, ISO 8601), gate, governing law, reason and revision round (enabled after the first decision at a gate); the CSV is UTF-8 BOM for Excel and Korean, the JSON plain UTF-8 — both built in the browser only. The <b>📅 calendar (.ics)</b> is generated in the same browser as RFC 5545 (UTF-8, CRLF, 75-octet folding, an all-day VEVENT per event with a 7-day and a 1-day alert) and follows the current filter. The <b>📊 disclosure and transfer briefing</b> is a single A4 sheet for the head of the records centre or the institution, gathering the disclosure decisions, the Article 9(1) exemption × retention cross-tab, the evidence for each ground, the transfer and appraisal schedule, the four HITL gate states and the resulting action requests, with a document number and an approval block. The <b>🧾 handover manual</b> collects what a departing records officer passes on: the <b>handover list</b> (classification, redaction, disclosure, retention, transfer decision and next statutory deadline per document), the <b>undecided G1–G4 items</b>, the <b>statutory deadlines</b> (transfer to the records centre, transfer to the permanent archive, appraisal) and the <b>handover confirmation and approval block</b> on one A4 page.">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)를 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 📑 종합 검토 보고서는 문서별 BRM Top 3 후보·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태와 공개여부·보존기간 분포를 한 문서에 모은 A4 보고서이고, 공문서 보고서는 판정 요약·항목별 상세표·HITL 검토 서명란을 훑습니다. 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. 분포 요약에서 필터를 걸면 세 문서와 CSV 모두 지금 보이는 기록물만 담습니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며(게이트에서 첫 결정을 기록하면 활성화), CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다. 📅 일정 캘린더(.ics)는 RFC 5545 표준 형식(UTF-8·CRLF·75옥텟 폴딩, 일정별 종일 VEVENT와 7일 전·1일 전 알림)으로 같은 브라우저 안에서 생성하며, 분포 요약에서 필터를 걸면 지금 보이는 기록물의 일정만 담깁니다. 📊 공개·이관 통합 브리핑은 기록관장·기관 보고용 A4 한 건으로, 공개여부ㆍ제9조 제1항 비공개 사유×보존기간 교차표ㆍ사유별 근거ㆍ이관·평가 일정ㆍ4대 HITL 게이트 상태와 조치 요청을 한 번에 모아 문서번호와 결재란을 달아 생성합니다. 🧾 인수인계 매뉴얼은 처리과 기록물관리 담당자가 교체될 때 넘길 <b>인계 목록</b>(문서별 분류·비식별·공개·보존기간·이관 판정과 다음 법정 기한), <b>미확정 G1~G4 대기 건</b>, <b>법정 기한</b>(기록관 이관·영구기록물관리기관 이관·보존가치 평가), <b>인계·인수 확인과 결재란</b>을 A4 한 건에 모읍니다.</span>
             <span class="dl-status" id="dlSummaryStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlDocStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlChecklistStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlIcsStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlBriefStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlHandoverStatus" aria-live="polite"></span>
+            <span class="dl-status" id="dlMeetingStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlAuditStatus" aria-live="polite"></span>
           </div>
+
+          <p class="demo-note" id="meetingNote" data-en-html="🗂 <b>Review minutes (.doc)</b> turns the current filter, cross-tab and transfer decisions into an A4 minutes form — <b>agenda items, attendees, a summary of resolutions and follow-up deadlines</b> — with the disclosure, retention and transfer decision for every record, the count per exemption ground, the statutory deadlines ahead and signature blocks for the committee members and the secretary. It carries no source personal data; only detection counts are stated (Personal Information Protection Act art. 21 · Public Records Act art. 35).">🗂 <b>심의 회의록(.doc)</b>은 지금 보이는 필터·교차표·이관 판정 결과를 <b>안건·참석자·심의 의결 요약·후속 조치 기한</b>으로 정리한 A4 회의록입니다 — 문서별 공개·보존·이관 의결, 사유별 건수, 다가오는 법정 기한과 위원·간사 서명란을 담고, 원문 개인정보는 넣지 않으며 탐지 건수만 기재합니다(개인정보보호법 제21조 · 공공기록물법 제35조).</p>
 
           <p class="demo-note">
             결과는 <b>/classify</b>(BRM 17,634노드 사전), <b>/pii/detect</b>(개인정보 6종), <b>/redaction/review</b>(공개 적합성·법적 근거)의 응답을 문서별로 합친 것입니다.
@@ -1718,6 +1763,7 @@ python run.py --test</pre>
   if (searchForm) { runSearch(); }
 })();
 </script>
-<script src="assets/batch-hitl.js?v=20261206c" defer></script>
+<script src="assets/batch-hitl.js?v=20261206d" defer></script>
+<script src="assets/i18n.js?v=20261206d" defer></script>
 </body>
 </html>

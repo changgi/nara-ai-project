@@ -720,7 +720,7 @@
   }
 
   function setDownloads(on) {
-    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist", "dlIcs", "dlBrief", "dlHandover"].forEach(function (id) {
+    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist", "dlIcs", "dlBrief", "dlHandover", "dlMeeting"].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = !on;
     });
@@ -2720,6 +2720,330 @@
   /* 04 섹션의 G1~G4 승인·보완 결정을 시각·사유·재작업 회차까지 모아
      브라우저 안에서만(Blob) CSV·JSON으로 만듭니다. 외부 전송 0건. */
 
+  /* ══════════════════ 기록물 공개·이관 심의 회의록(.doc) ══════════════════
+     지금 보이는 필터·교차표·이관 판정 결과를 심의위원회 회의록 한 건으로 정리합니다.
+     안건 · 참석자 · 심의 의결 요약 · 후속 조치 기한을 담고, 원문 개인정보는 담지 않습니다
+     (문서 본문·마스킹 본문·연락처를 넣지 않고, 탐지 건수만 기재). */
+
+  var MEET_MEMBERS = [
+    { role: "위원장", org: "국가기록원 기록관", title: "기록관장", note: "심의 총괄" },
+    { role: "위원", org: "국가기록원 기록관", title: "기록물관리 전문가", note: "분류·보존기간" },
+    { role: "위원", org: "국가기록원 기록관", title: "기록물관리 전문가", note: "공개·비공개 심사" },
+    { role: "위원", org: "처리과", title: "기록물관리 담당자", note: "이관 대상 설명" },
+    { role: "위원", org: "처리과", title: "개인정보보호 담당자", note: "비식별 범위" },
+    { role: "간사", org: "국가기록원 기록물정책과", title: "담당", note: "회의록 작성" }
+  ];
+
+  function plusDays(n) {
+    var p = kstNow();
+    var t = Date.UTC(parseInt(p.year, 10), parseInt(p.month, 10) - 1, parseInt(p.day, 10)) + n * 86400000;
+    var d = new Date(t);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
+  }
+
+  function meetDecision(approved, total, revise) {
+    if (total && approved === total) return { k: "ok", text: "원안 가결" };
+    if (revise) return { k: "warn", text: "조건부 가결 (보완 후 재상정)" };
+    if (approved > 0) return { k: "hold", text: "일부 가결 · 미확정 건 계속 심의" };
+    return { k: "hold", text: "보류 · 차기 회의 계속 심의" };
+  }
+
+  function meetAgenda() {
+    var list = visibleResults();
+    var n = list.length;
+    var g1 = gateCount(list, "classify"), g2 = gateCount(list, "pii"),
+        g3 = gateCount(list, "disclosure"), g4 = gateCount(list, "retention");
+    var c = discCross(list);
+    var tv = list.map(transferVerdict);
+    var pass = tv.filter(function (x) { return x.key === "ok"; }).length;
+    var fix = tv.filter(function (x) { return x.key === "warn"; }).length;
+    var hold = tv.filter(function (x) { return x.key === "hold"; }).length;
+    var piiTotal = list.reduce(function (a, r) { return a + (r.pii ? r.pii.count : 0); }, 0);
+    var retText = RET_ORDER.filter(function (k) { return c.retTot[k]; })
+      .map(function (k) { return k + " " + c.retTot[k] + "건"; }).join(" · ") || "해당 없음";
+
+    var rows = [];
+    rows.push({
+      no: "제1호",
+      name: "공개여부 심의",
+      law: "공공기록물법 제35조 · 정보공개법 제9조 제1항",
+      target: "대상 " + n + "건",
+      summary: "공개 " + c.open + "건 · 부분공개 " + c.partial + "건 · 비공개 " + c.closed + "건 (G3 확정 " + g3.approved + "/" + n + ")" +
+        (c.none.length ? " — 비공개 사유 미확인 " + c.none.length + "건은 제4호 안건으로 회부" : ""),
+      d: meetDecision(g3.approved, n, g3.revise)
+    });
+    rows.push({
+      no: "제2호",
+      name: "보존기간 확정",
+      law: "공공기록물법 시행령 제26조 · 별표 1",
+      target: "대상 " + n + "건",
+      summary: "보존기간 분포 " + retText + " (G4 확정 " + g4.approved + "/" + n + ")",
+      d: meetDecision(g4.approved, n, g4.revise)
+    });
+    rows.push({
+      no: "제3호",
+      name: "기록관·영구기록물관리기관 이관 판정",
+      law: "공공기록물법 시행령 제32조① · 제40조①",
+      target: "대상 " + n + "건",
+      summary: "이관 가능 " + pass + "건 · 보완 후 이관 " + fix + "건 · 보류 " + hold + "건 (G1~G4 승인 완료 기준)",
+      d: meetDecision(pass, n, fix)
+    });
+    rows.push({
+      no: "제4호",
+      name: "비공개 사유 확인 · 비식별 범위",
+      law: "정보공개법 제9조 제1항 · 개인정보보호법 제21조",
+      target: "비공개·부분공개 " + (c.partial + c.closed) + "건",
+      summary: "사유 확인 " + c.hit + "건(중복 사유 " + c.dup + "건) · 사유 미확인 " + c.none.length + "건 · 개인정보 탐지 " + piiTotal + "건(비식별 " + g2.approved + "/" + n + ")",
+      d: c.none.length
+        ? { k: "warn", text: "사유 미확인 " + c.none.length + "건을 G3 재심의에 회부" }
+        : { k: g2.approved === n ? "ok" : "hold", text: g2.approved === n ? "원안 가결" : "비식별 범위 재확인 후 가결" }
+    });
+    return rows;
+  }
+
+  function meetingHtml() {
+    var list = visibleResults();
+    var n = list.length;
+    var today = todayKstNum();
+    var st = reportStats(list);
+    var pc = kstNow();
+    var docNo = "NARA-AI-심의-" + kstStamp().replace("-", "").slice(0, 8) + "-001";
+    var tv = list.map(transferVerdict);
+    var pass = tv.filter(function (x) { return x.key === "ok"; }).length;
+    var fix = tv.filter(function (x) { return x.key === "warn"; }).length;
+    var hold = tv.filter(function (x) { return x.key === "hold"; }).length;
+    var agendas = meetAgenda();
+    var dd = distCounts(list);
+
+    /* ── 안건 표 ── */
+    var agendaTable = "<table class=mt><thead><tr><th style='width:8%'>안건</th><th style='width:17%'>안건명</th>" +
+      "<th style='width:15%'>대상</th><th style='width:32%'>심의 내용 (AI 초안 기준)</th>" +
+      "<th style='width:15%'>법적 근거</th><th style='width:13%'>의결</th></tr></thead><tbody>" +
+      agendas.map(function (a) {
+        return "<tr><td class=c><b>" + esc(a.no) + "</b></td><td><b>" + esc(a.name) + "</b></td>" +
+          "<td class=c>" + esc(a.target) + "</td><td>" + esc(a.summary) + "</td>" +
+          "<td class=s>" + esc(a.law) + "</td>" +
+          '<td class="c st-' + a.d.k + '"><b class=nb>' + esc(a.d.text) + "</b></td></tr>";
+      }).join("") + "</tbody></table>";
+
+    /* ── 의결 요약 (공개여부 · 보존기간 분포) ── */
+    function distRows(kind) {
+      var out = "";
+      if (kind === "v") {
+        ["open", "partial", "closed"].forEach(function (k) {
+          var cnt = dd.v[k] || 0;
+          out += "<tr><td class=c>" + esc(VERDICT[k].label) + "</td><td class=c><b>" + cnt + "</b></td>" +
+            "<td class=c>" + (n ? (cnt / n * 100).toFixed(1) : "0.0") + "%</td></tr>";
+        });
+        if (dd.v.none) out += "<tr><td class=c>미판정</td><td class=c><b>" + dd.v.none + "</b></td><td class=c>—</td></tr>";
+      } else {
+        RET_ORDER.forEach(function (k) {
+          var cnt = dd.ret[k] || 0;
+          out += "<tr><td class=c>" + esc(k) + "</td><td class=c><b>" + cnt + "</b></td>" +
+            "<td class=c>" + (n ? (cnt / n * 100).toFixed(1) : "0.0") + "%</td></tr>";
+        });
+      }
+      return out;
+    }
+    var summaryTable = "<table class=two><tr>" +
+      "<td style='width:50%;vertical-align:top'><table class=mt><thead><tr><th style='width:44%'>공개여부</th><th style='width:28%'>건수</th><th style='width:28%'>비율</th></tr></thead><tbody>" +
+      distRows("v") + "</tbody></table>" +
+      "<p class=s>G3 확정 " + dd.g3 + "건 · AI 초안 " + (n - dd.g3) + "건</p></td>" +
+      "<td style='width:50%;vertical-align:top'><table class=mt><thead><tr><th style='width:44%'>보존기간</th><th style='width:28%'>건수</th><th style='width:28%'>비율</th></tr></thead><tbody>" +
+      distRows("r") + "</tbody></table>" +
+      "<p class=s>G4 확정 " + dd.g4 + "건 · AI 제안 " + (n - dd.g4) + "건</p></td></tr></table>";
+
+    /* ── 심의 대상 기록물 목록 (원문·마스킹 본문 없이 메타데이터만) ── */
+    var listRows = list.map(function (r, i) {
+      var vs = verdictState(r), rs = retentionState(r), v = transferVerdict(r);
+      return "<tr><td class=c>" + (i + 1) + "</td><td class=c>" + esc(r.doc.id) + "</td>" +
+        "<td><b>" + esc(r.doc.title) + "</b><br><span class=s>" + esc(r.doc.agency || "—") + " · " +
+        (r.doc.year === "—" ? "생산연도 미입력" : esc(r.doc.year) + "년 생산") + "</span></td>" +
+        "<td class=c>" + esc(rs.label) + (rs.confirmed ? "<br><span class=s>G4 확정</span>" : "<br><span class=s>G4 제안</span>") + "</td>" +
+        "<td class=c>" + esc(vs.v ? vs.v.label : "—") + (vs.confirmed ? "<br><span class=s>G3 확정</span>" : "") + "</td>" +
+        '<td class="c nb">' + esc(gateMarks(r)) + "</td>" +
+        '<td class="c vt-' + v.key + '"><b class=nb>' + esc(v.label) + "</b></td>" +
+        "<td class=c>" + (r.pii && r.pii.count ? r.pii.count + "건" : "—") + "</td></tr>";
+    }).join("");
+    var listTable = "<table class=hl><thead><tr><th style='width:5%'>연번</th><th style='width:7%'>문서ID</th>" +
+      "<th style='width:30%'>기록물</th><th style='width:11%'>보존기간</th><th style='width:11%'>공개여부</th>" +
+      "<th style='width:15%'>G1~G4</th><th style='width:13%'>이관 판정</th><th style='width:8%'>개인정보</th></tr></thead><tbody>" +
+      (listRows || "<tr><td colspan=8 class=c><span class=s>심의 대상 기록물이 없습니다.</span></td></tr>") + "</tbody></table>";
+
+    /* ── 참석자 ── */
+    var attendRows = MEET_MEMBERS.map(function (m) {
+      return "<tr><td class=c>" + esc(m.role) + "</td><td>" + esc(m.org) + "</td><td>" + esc(m.title) + "</td>" +
+        "<td class=s>" + esc(m.note) + "</td><td></td><td></td></tr>";
+    }).join("");
+    var attendTable = "<table class=sig><tr><th style='width:10%'>구분</th><th style='width:26%'>소속</th>" +
+      "<th style='width:22%'>직위</th><th style='width:18%'>심의 역할</th><th style='width:14%'>성명</th><th style='width:10%'>서명</th></tr>" +
+      attendRows + "</table>";
+
+    /* ── 후속 조치 기한 ── */
+    var d7 = ymdText(plusDays(7)), d14 = ymdText(plusDays(14)), d30 = ymdText(plusDays(30));
+    var acts = [];
+    GATES.forEach(function (g) {
+      var c = gateCount(list, g.id);
+      if (!c.pending && !c.revise) return;
+      acts.push({
+        what: g.num + " " + g.name + " — 대기 " + (c.pending + c.revise) + "건 검토·승인",
+        who: "처리과 기록물관리 담당자 · 기록관",
+        when: d7, why: g.law
+      });
+    });
+    if (dd.g3 < n || dd.g4 < n) {
+      acts.push({ what: "G3 미확정 " + (n - dd.g3) + "건 · G4 미확정 " + (n - dd.g4) + "건 재심의 결과 회신", who: "기록물관리 전문가", when: d7, why: "공공기록물법 제35조 · 시행령 제26조" });
+    }
+    acts.push({ what: "공개 결정 기록물 공개 목록·열람 시스템 반영", who: "국가기록원 서비스 담당", when: d14, why: "공공기록물법 제35조" });
+    acts.push({ what: "심의 결과 처리과 통보 및 기록관리기준표 반영", who: "기록물정책과", when: d14, why: "시행령 제25조" });
+    acts.push({ what: "비공개 사유 미확인 건 G3 재심의 안건 상정", who: "간사 · 기록물관리 전문가", when: d30, why: "정보공개법 제9조 제1항" });
+    var sc = briefingScheduleRows(list, today, 0);
+    sc.future.slice(0, 6).forEach(function (e) {
+      acts.push({
+        what: e.o.name + " — " + e.s.doc.id + " " + e.s.doc.title + " (" + deadlineText(e.ms) + ")",
+        who: "처리과 → 관할 기록관",
+        when: ymdText(e.o.date), why: "공공기록물법 시행령 " + e.o.law
+      });
+    });
+    var actRows = acts.map(function (a, i) {
+      return "<tr><td class=c>" + (i + 1) + "</td><td>" + esc(a.what) + "</td><td class=c>" + esc(a.who) + "</td>" +
+        "<td class=\"c nb\"><b>" + esc(a.when) + "</b></td><td class=s>" + esc(a.why) + "</td></tr>";
+    }).join("");
+    var actTable = "<table class=hl><thead><tr><th style='width:5%'>연번</th><th style='width:46%'>후속 조치 사항</th>" +
+      "<th style='width:19%'>담당</th><th style='width:13%'>기한</th><th style='width:17%'>근거</th></tr></thead><tbody>" +
+      actRows + "</tbody></table>";
+
+    var summaryLine =
+      "<table class=sumt>" +
+      "<tr><td class=k>심의 대상</td><td class=c><b>" + n + "건</b></td><td class=k>공개·부분공개·비공개</td><td class=c><b>" +
+        dd.v.open + " · " + dd.v.partial + " · " + dd.v.closed + "건</b></td>" +
+      "<td class=k>이관 가능</td><td class=c><b>" + pass + "건</b></td><td class=k>보류</td><td class=c><b>" + hold + "건</b></td></tr>" +
+      "<tr><td class=k>의결 안건</td><td class=c><b>" + agendas.length + "건</b></td>" +
+      "<td class=k>가결</td><td class=c><b>" + agendas.filter(function (a) { return a.d.k === "ok"; }).length + "건</b></td>" +
+      "<td class=k>조건부·보류</td><td class=c><b>" + agendas.filter(function (a) { return a.d.k !== "ok"; }).length + "건</b></td>" +
+      "<td class=k>개인정보 탐지</td><td class=c><b>" + st.pii + "건</b></td></tr>" +
+      "<tr><td class=k>처리 방식</td><td colspan=3>LIVE API " + st.live + "건 · 스냅숏 " + st.snap + "건 · 휴리스틱 " + st.heur + "건" +
+        (filterLine() ? " · 필터 " + esc(filterLine()) : "") + "</td>" +
+      "<td class=k>회의일</td><td colspan=3>" + esc(kstDate()) + " · " + esc(pc.hour + ":" + pc.minute) + " KST</td></tr>" +
+      "</table>";
+
+    return "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
+      "<head><meta http-equiv='Content-Type' content='text/html; charset=utf-8'>" +
+      "<meta name=ProgId content=Word.Document><meta name=Generator content='NARA-AI Prototype'>" +
+      "<title>기록물 공개·이관 심의 회의록</title>" +
+      "<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->" +
+      "<!--[if gte mso 9]><xml><o:DocumentProperties><o:Title>기록물 공개·이관 심의 회의록</o:Title><o:Author>국가기록원 NARA-AI</o:Author></o:DocumentProperties></xml><![endif]-->" +
+      "<style>" +
+      "@page{size:A4;margin:20mm 18mm 18mm 20mm}" +
+      "@page WordSection1{size:210.0mm 297.0mm;margin:20.0mm 18.0mm 18.0mm 20.0mm;mso-page-orientation:portrait}" +
+      "div.WordSection1{page:WordSection1}" +
+      "body{font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10.5pt;line-height:1.65;color:#111;margin:0}" +
+      "table{border-collapse:collapse}" +
+      ".org{text-align:center;font-size:17pt;font-weight:700;letter-spacing:6pt;margin:0 0 2mm}" +
+      ".rule{border-top:2.5pt solid #1f3864;border-bottom:.6pt solid #1f3864;height:2.5mm;margin-bottom:6mm}" +
+      "table.meta{width:100%;border-collapse:collapse;margin-bottom:5mm}" +
+      "table.meta td{border:.6pt solid #777;padding:2mm 3mm;font-size:9.5pt;vertical-align:top}" +
+      "table.meta td.k{background:#eef2f8;width:15%;font-weight:700}" +
+      ".t{text-align:center;font-size:15pt;font-weight:700;margin:4mm 0 5mm}" +
+      ".lead{font-size:9.5pt;margin:0 0 1.4mm;line-height:1.6}" +
+      "h4{font-size:10.5pt;margin:6mm 0 2mm}" +
+      "table.sumt{width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:3mm}" +
+      "table.sumt td{border:.6pt solid #999;padding:1.7mm 2mm;vertical-align:middle}" +
+      "table.sumt td.k{background:#eef2f8;font-weight:700;white-space:nowrap}" +
+      "table.mt{width:100%;border-collapse:collapse;font-size:8.4pt;margin:0 0 3mm;table-layout:fixed}" +
+      "table.mt th{border:.6pt solid #555;background:#eef2f8;padding:1.4mm 1.2mm;font-weight:700;font-size:8pt;text-align:center}" +
+      "table.mt td{border:.6pt solid #999;padding:1.4mm;vertical-align:top;word-break:keep-all;overflow-wrap:break-word}" +
+      "table.two{width:100%;border-collapse:collapse;table-layout:fixed}" +
+      "table.two>tbody>tr>td{border:0;padding:0 2mm 0 0}" +
+      "table.hl{width:100%;border-collapse:collapse;font-size:8pt;margin:0 0 3mm;table-layout:fixed}" +
+      "table.hl th{border:.6pt solid #555;background:#eef2f8;padding:1.4mm 1.2mm;font-weight:700;font-size:7.8pt;text-align:center}" +
+      "table.hl td{border:.6pt solid #999;padding:1.3mm 1.4mm;vertical-align:top;word-break:keep-all;overflow-wrap:break-word}" +
+      "table.hl tr{page-break-inside:avoid}" +
+      "table.sig{width:100%;border-collapse:collapse;font-size:8.5pt;margin:2mm 0 4mm;table-layout:fixed}" +
+      "table.sig th{border:.6pt solid #555;background:#eef2f8;padding:1.6mm;font-weight:700;text-align:center}" +
+      "table.sig td{border:.6pt solid #777;padding:2mm;height:11mm;vertical-align:middle}" +
+      "td.c{text-align:center}" +
+      ".s{font-size:7.4pt;color:#555}" +
+      ".nb{white-space:nowrap}" +
+      ".st-ok b{color:#0b6b4f}" +
+      ".st-warn b{color:#a3273a}" +
+      ".st-hold b{color:#6b7280}" +
+      ".vt-ok b{color:#0b6b4f}" +
+      ".vt-warn b{color:#a3273a}" +
+      ".vt-hold b{color:#6b7280}" +
+      ".warn{font-size:8pt;color:#7a4b00;border:.6pt solid #c39a4a;background:#fdf6e8;padding:2.5mm;margin-top:5mm}" +
+      ".signoff{text-align:center;font-size:10pt;margin:1.5mm 0}" +
+      "table.approval{width:60mm;border-collapse:collapse;margin-left:auto;margin-top:4mm;font-size:8.5pt}" +
+      "table.approval td{border:.6pt solid #555;padding:2mm;text-align:center;height:14mm;vertical-align:middle}" +
+      "table.approval td.h{height:6mm;background:#eef2f8;font-weight:700}" +
+      "</style></head><body><div class=WordSection1>" +
+      "<p class=org>국가기록원</p><div class=rule></div>" +
+      "<table class=meta>" +
+      "<tr><td class=k>문서번호</td><td>" + esc(docNo) + "</td><td class=k>회의일시</td><td>" + esc(kstText()) + "</td></tr>" +
+      "<tr><td class=k>회의명</td><td colspan=3>기록물 공개·이관 심의위원회 정기회의</td></tr>" +
+      "<tr><td class=k>장소</td><td colspan=3>국가기록원 대회의실 (대면 · 원격 병행)</td></tr>" +
+      "<tr><td class=k>심의 대상</td><td colspan=3>" + n + "건 · 공개 " + dd.v.open + "건 · 부분공개 " + dd.v.partial + "건 · 비공개 " + dd.v.closed + "건 · 이관 가능 " + pass + "건" +
+        (filterLine() ? " · 필터 " + esc(filterLine()) : "") + "</td></tr>" +
+      "<tr><td class=k>참석</td><td colspan=3>위원 5인(위원장 포함) · 간사 1인 — 성명·서명은 회의 당일 기재</td></tr>" +
+      "<tr><td class=k>제목</td><td colspan=3>기록물 공개·이관 심의 회의록 (안건 · 심의 의결 요약 · 참석자 · 후속 조치 기한)</td></tr>" +
+      "</table>" +
+      "<p class=t>기록물 공개·이관 심의 회의록</p>" +
+      "<p class=lead>1. 근거 : 공공기록물법 제19조(기록물의 관리) · 제35조(공개), 같은 법 시행령 제25조(기록관리기준표) · 제26조(보존기간) · 제32조(기록물의 이관) · 제40조(영구기록물관리기관 이관) · 제53조(보존가치 평가), 공공기관의 정보공개에 관한 법률 제9조 제1항, 개인정보 보호법 제21조</p>" +
+      "<p class=lead>2. 기록물 공개·이관 심의위원회는 아래 " + n + "건의 기록물에 대한 공개여부·보존기간·이관 판정과 비공개 사유·비식별 범위를 심의하고 다음과 같이 의결한다.</p>" +
+      "<h4>가. 심의 개요</h4>" + summaryLine +
+      "<h4>나. 안건 및 의결</h4>" +
+      "<p class=lead>심의 내용은 AI 판정 초안과 HITL 확정 상태를 기준으로 정리했으며, 최종 의결은 위원의 심의로 확정한다.</p>" + agendaTable +
+      "<h4>다. 심의 의결 요약</h4>" + summaryTable +
+      "<h4>라. 심의 대상 기록물</h4>" +
+      "<p class=lead>G1~G4 열은 왼쪽부터 분류·비식별·공개·보존기간이며 ○ 승인 · △ 보완 요청 · － 미검토입니다. 개인정보 열은 탐지 건수만 적고 원문·마스킹 본문은 싣지 않습니다.</p>" + listTable +
+      "<h4>마. 참석자</h4>" + attendTable +
+      "<div style='page-break-inside:avoid'><h4>바. 후속 조치 기한</h4>" +
+      "<p class=lead>기한은 회의일(" + esc(kstDate()) + ") 기준으로 산정했습니다. 법정 기한은 시행령 제26조⑤ 기산일 규칙에 따라 계산한 날짜이며, 기한이 지난 항목이 있으면 이행 여부를 먼저 확인해 주십시오.</p>" + actTable + "</div>" +
+      "<div style='page-break-inside:avoid'><h4>사. 의결 확인</h4>" +
+      "<p class=lead>위원은 안건별 의결 내용을 확인하고 아래에 서명한다. 보완·보류된 건은 사유와 재상정 기한을 함께 적는다.</p>" +
+      "<table class=sig><tr><th style='width:9%'>구분</th><th style='width:25%'>소속</th><th style='width:22%'>직위</th><th style='width:14%'>성명</th><th style='width:20%'>서명</th><th style='width:10%'>일자</th></tr>" +
+      "<tr><td class=c><b>위원장</b></td><td>국가기록원 기록관</td><td>기록관장</td><td></td><td></td><td></td></tr>" +
+      "<tr><td class=c><b>위원</b></td><td>국가기록원 기록관</td><td>기록물관리 전문가</td><td></td><td></td><td></td></tr>" +
+      "<tr><td class=c><b>위원</b></td><td>국가기록원 기록관</td><td>기록물관리 전문가</td><td></td><td></td><td></td></tr>" +
+      "<tr><td class=c><b>위원</b></td><td>처리과</td><td>기록물관리 담당자</td><td></td><td></td><td></td></tr>" +
+      "<tr><td class=c><b>위원</b></td><td>처리과</td><td>개인정보보호 담당자</td><td></td><td></td><td></td></tr>" +
+      "<tr><td class=c><b>간사</b></td><td>국가기록원 기록물정책과</td><td>담당</td><td></td><td></td><td></td></tr></table>" +
+      "<div class=warn>본 회의록은 NARA-AI 프로토타입의 시연 결과로 생성되었습니다. BRM 분류·개인정보 탐지·공개 판정·보존기간은 AI의 초안이며, 최종 의결은 심의위원회의 심의로 확정됩니다. 문서 본문·마스킹 본문·연락처 등 원문 개인정보는 담지 않고 탐지 건수만 기재했습니다(개인정보 보호법 제21조). 스냅숏·휴리스틱으로 표시된 항목은 API 연결 전 실측 스냅숏 또는 로컬 규칙으로 산출한 값입니다.</div>" +
+      "<p class=s>붙임 1. 심의 대상 기록물 목록 2. 비공개 사유 × 보존기간 교차표 3. 이관·평가 일정 캘린더(.ics) 4. HITL 감사로그(.csv)</p>" +
+      "<p class=signoff style='margin-top:8mm'>" + esc(kstDate()) + "</p>" +
+      "<p class=signoff>기록물 공개·이관 심의위원회 위원장</p>" +
+      "<p style='font-size:8pt;color:#555;margin-top:4mm'>끝.</p>" +
+      "</div></body></html>";
+  }
+
+  function meetingFileName() { return "NARA-AI-심의회의록-" + kstStamp() + ".doc"; }
+
+  function setMeetingStatus(msg, kind) {
+    var el = $("dlMeetingStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "dl-status" + (kind ? " " + kind : "");
+  }
+
+  function downloadMeeting() {
+    var list = visibleResults();
+    if (!list.length) return;
+    var f = buildDocBytes(meetingHtml());
+    saveBlob(new Blob([f.bytes], { type: "application/msword;charset=utf-8" }), meetingFileName());
+    var kb = (f.bytes.length / 1024).toFixed(1);
+    /* 원문 개인정보 0건 검증 — 생성 문서에서 날짜·문서번호 표기를 걷어낸 뒤 주민번호·휴대전화·이메일·계좌번호 패턴을 다시 훑습니다.
+       기록물 본문·마스킹 본문은 애초에 넣지 않으므로 남는 것은 탐지 건수뿐입니다. */
+    var plain = f.text.replace(/<[^>]*>/g, " ")
+      .replace(/\d{4}-\d{2}-\d{2}/g, " ")
+      .replace(/\d{4}년\s*\d{1,2}월\s*\d{1,2}일/g, " ")
+      .replace(/NARA-AI-[^\s<]+/g, " ");
+    var piiHits = residualPii(plain);
+    var gates = GATES.map(function (g) { var c = gateCount(list, g.id); return g.num + " " + (c.approved === list.length ? "통과" : "대기 " + (c.pending + c.revise)); }).join(" · ");
+    setMeetingStatus("✓ 로컬 생성(외부 전송 0건) · " + list.length + "건 · 안건 " + meetAgenda().length + "건 · 원문 PII " + piiHits.length + "건 · " + kb + "KB · UTF-8 BOM " + (f.bom ? "확인" : "없음") +
+      " · 깨진 문자 " + f.bad + "건 · UTF-8 " + (f.utf8 ? "검증 통과" : "검증 실패") + " · " + gates,
+      f.bom && !f.bad && f.utf8 && !piiHits.length ? "ok" : "warn");
+  }
+
   var AUDIT_SCHEMA = "nara-ai-hitl-audit-log/1.0";
   var AUDIT_REVIEWER = "기록물관리 전문가(체험)";
   var AUDIT_KIND = { approved: "승인", revise: "보완 요청" };
@@ -3330,6 +3654,7 @@
     var ics = $("dlIcs"); if (ics) ics.addEventListener("click", downloadIcs);
     var brf = $("dlBrief"); if (brf) brf.addEventListener("click", downloadBriefing);
     var hnd = $("dlHandover"); if (hnd) hnd.addEventListener("click", downloadHandover);
+    var mtg = $("dlMeeting"); if (mtg) mtg.addEventListener("click", downloadMeeting);
     var audCsv = $("dlAuditCsv"); if (audCsv) audCsv.addEventListener("click", downloadAuditCsv);
     var audJson = $("dlAuditJson"); if (audJson) audJson.addEventListener("click", downloadAuditJson);
     var panel = $("brmPanel");
