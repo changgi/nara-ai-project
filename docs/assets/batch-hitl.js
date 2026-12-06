@@ -720,7 +720,7 @@
   }
 
   function setDownloads(on) {
-    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist", "dlIcs", "dlBrief", "dlHandover", "dlMeeting"].forEach(function (id) {
+    ["dlCsv", "dlSummary", "dlDoc", "dlChecklist", "dlIcs", "dlBrief", "dlHandover", "dlMeeting", "dlPackage"].forEach(function (id) {
       var b = $(id);
       if (b) b.disabled = !on;
     });
@@ -902,6 +902,12 @@
   function downloadCsv() {
     var list = visibleResults();
     if (!list.length) return;
+    saveBlob(new Blob([csvTextOf()], { type: "text/csv;charset=utf-8" }), "nara-ai-batch-" + stamp() + ".csv");
+  }
+
+  /* 목록 CSV 본문 — 내려받기와 통합 패키지가 같은 함수를 씁니다(UTF-8 BOM). */
+  function csvTextOf() {
+    var list = visibleResults();
     var head = ["문서ID", "제목", "생산기관", "생산연도", "경과연수", "BRM대분류", "BRM중분류", "BRM소기능", "BRM노드수준", "BRM경로", "분류신뢰도",
       "개인정보탐지", "개인정보유형", "마스킹본문", "공개판정", "판정근거", "법적근거", "처리방식", "응답ms"];
     var lines = [head.map(csvCell).join(",")];
@@ -917,8 +923,7 @@
         r.ms && r.ms.brm ? r.ms.brm : ""
       ].map(csvCell).join(","));
     });
-    var csv = "\uFEFF" + lines.join("\r\n") + "\r\n";
-    saveBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), "nara-ai-batch-" + stamp() + ".csv");
+    return "\uFEFF" + lines.join("\r\n") + "\r\n";
   }
 
   /* ══════════════════ 보존기간 · 이관 · 평가 일정표 ══════════════════
@@ -3201,6 +3206,252 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
 
+  /* ══════════════════ 원클릭 공공기록 이관·심의 패키지 (.zip) ══════════════════
+     이관 일정·심의 회의록·통합 브리핑·인수인계 매뉴얼·목록을 한 파일로 묶습니다.
+     ZIP은 브라우저 안에서 직접 조립합니다(PKWARE APPNOTE 6.3.7) — 무압축(method 0),
+     CRC-32 직접 계산, 파일명 UTF-8 플래그 0x0800. 외부 전송은 0B입니다. */
+  var ZC_TABLE = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function zcCRC32(bytes) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) c = ZC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function zcDos(d) {
+    var y = d.getFullYear();
+    if (y < 1980) y = 1980;
+    return {
+      time: (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2),
+      date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+    };
+  }
+
+  /* files: [{name:String, bytes:Uint8Array}] → Blob(application/zip) */
+  function zipStore(files) {
+    var parts = [], central = [], offset = 0;
+    var dt = zcDos(new Date());
+    files.forEach(function (f) {
+      var name = new TextEncoder().encode(f.name);
+      var data = f.bytes;
+      var crc = zcCRC32(data);
+
+      var lh = new Uint8Array(30 + name.length);
+      var lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034B50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);       /* UTF-8 파일명 */
+      lv.setUint16(8, 0, true);            /* method 0 store */
+      lv.setUint16(10, dt.time, true);
+      lv.setUint16(12, dt.date, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, name.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(name, 30);
+      parts.push(lh, data);
+
+      var cd = new Uint8Array(46 + name.length);
+      var cv = new DataView(cd.buffer);
+      cv.setUint32(0, 0x02014B50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dt.time, true);
+      cv.setUint16(14, dt.date, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, name.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cd.set(name, 46);
+      central.push(cd);
+      offset += lh.length + data.length;
+    });
+    var cdSize = central.reduce(function (a, c) { return a + c.length; }, 0);
+    var eocd = new Uint8Array(22);
+    var ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054B50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+    return new Blob(parts.concat(central, [eocd]), { type: "application/zip" });
+  }
+
+  function utf8File(text, withBOM) {
+    return new TextEncoder().encode((withBOM ? "\uFEFF" : "") + text);
+  }
+
+  function pkgIsEN() {
+    return document.documentElement.getAttribute("data-lang") === "en";
+  }
+
+  function pkgGuide(names) {
+    var en = pkgIsEN();
+    var list = visibleResults();
+    var ics = icsBuild(list);
+    var wait = 0;
+    list.forEach(function (r) {
+      GATES.forEach(function (g) {
+        var s = hitlStatusOf(r.doc.id, g.id);
+        if (s === "pending" || s === "revise") wait++;
+      });
+    });
+    var L = [];
+    L.push(en ? "NARA-AI — public-records transfer & appraisal package"
+              : "NARA-AI — 공공기록 이관·심의 통합 패키지");
+    L.push("=================================================================");
+    L.push((en ? "Generated   " : "생성        ") + kstText() + (en ? " · built in the browser · 0 B sent out" : " · 브라우저 안에서 생성 · 외부 전송 0B"));
+    L.push((en ? "Documents   " : "대상        ") + list.length + (en ? " records · " : "건 · ") + ics.events + (en ? " schedule events · " : "건 일정 · ") + wait + (en ? " undecided G1–G4 items" : "건 미확정 G1~G4"));
+    L.push((en ? "Basis       " : "근거        ") + (en ? "Public Records Act arts. 19, 35; Enforcement Decree arts. 26(5), 32(1), 40(1), 53(1)(2); Personal Information Protection Act art. 21" : "공공기록물법 제19조·제35조, 시행령 제26조⑤·제32조①·제40조①·제53조①②, 개인정보보호법 제21조"));
+    L.push("");
+    L.push(en ? "1. Files" : "1. 든 파일");
+    names.forEach(function (n) { L.push("   " + n.name + "\n      " + n.note); });
+    L.push("");
+    if (!en) {
+      L.push("2. 쓰는 순서");
+      L.push("   가. 심의 회의록(.doc)으로 분류·비식별·공개·보존기간 의결 사항과 후속 기한을 확인합니다.");
+      L.push("   나. 통합 브리핑(.doc)으로 공개여부와 제9조 제1항 사유×보존기간 교차표, 이관·평가 일정을 기관장 보고에 올립니다.");
+      L.push("   다. 인수인계 매뉴얼(.doc)로 미확정 G1~G4 대기 건과 법정 기한을 인수자에게 넘기고 서명란을 받습니다.");
+      L.push("   라. 이관 일정(.ics)을 기관 캘린더에 넣으면 기록관 이관·영구기록물관리기관 이관·평가 기한을 7일 전·1일 전에 알려 줍니다.");
+      L.push("   마. 기록물 목록(.csv)은 인계 목록·감사 추적용으로 함께 보관합니다(UTF-8 BOM).");
+      L.push("");
+      L.push("3. 법정 기한");
+      L.push("   - 기록관 이관   기산일(생산연도 다음 해 1월 1일)부터 2년 범위 내 — 시행령 제32조①");
+      L.push("   - 영구기관 이관 보존기간 30년 이상은 기산일부터 5년 경과 다음 연도 — 시행령 제40조①");
+      L.push("   - 보존가치 평가 보존기간 만료 시(준영구·영구는 70년·동종대량 50년) — 시행령 제53조①②");
+      L.push("   - 이 패키지의 .ics에는 " + ics.events + "건의 일정이 들어 있고, 일정마다 7일 전·1일 전 알림이 붙습니다.");
+      L.push("");
+      L.push("4. 검증 정보");
+      L.push("   - ZIP      무압축(store, method 0) · 파일명 UTF-8 플래그 0x0800 · CRC-32 기록");
+      L.push("   - 텍스트   .txt·.csv·.doc는 UTF-8 BOM(EF BB BF)으로 시작 · U+FFFD 0건 · Word 호환 HTML(WordprocessingML 설정·A4)");
+      L.push("   - 달력     .ics는 RFC 5545(UTF-8 · CRLF · 75옥텟 폴딩) — 규격상 BOM을 넣지 않았습니다");
+      L.push("   - 외부 전송 0B — 모든 파일은 이 브라우저 안에서만 만들어졌습니다");
+      L.push("   - AI의 판정은 초안입니다. 최종 결정은 기록물관리 전문가(인수자)가 합니다.");
+      L.push("");
+      L.push("5. English summary");
+      L.push("   Transfer & appraisal package — review minutes, disclosure/transfer briefing, handover manual");
+      L.push("   (.doc), a statutory schedule calendar (.ics) with 7-day and 1-day alerts, and the record list");
+      L.push("   (.csv). Deadlines follow the Public Records Act (transfer to the records centre, transfer of");
+      L.push("   30-year records to the permanent archive, and appraisal) and everything is built in the browser.");
+    } else {
+      L.push("2. How to use");
+      L.push("   a. Check the decisions on classification, redaction, disclosure and retention, with follow-up");
+      L.push("      deadlines, in the review minutes (.doc).");
+      L.push("   b. Take the disclosure × retention cross-tab, the evidence per Article 9(1) ground and the transfer");
+      L.push("      and appraisal schedule to the head of the institution with the briefing (.doc).");
+      L.push("   c. Hand over the undecided G1–G4 items and statutory deadlines to the successor with the handover");
+      L.push("      manual (.doc) and collect the signatures.");
+      L.push("   d. Import the schedule (.ics) into the institution calendar for alerts 7 days and 1 day before each");
+      L.push("      transfer and appraisal deadline.");
+      L.push("   e. Keep the record list (.csv, UTF-8 BOM) as the handover list and audit trail.");
+      L.push("");
+      L.push("3. Statutory deadlines");
+      L.push("   - Transfer to the records centre: within 2 years of the base date (1 Jan of the year after creation)");
+      L.push("     — Enforcement Decree art. 32(1)"
+      );
+      L.push("   - Transfer to the permanent archive: records kept 30 years or more, 5 years after the base date");
+      L.push("     — art. 40(1)");
+      L.push("   - Appraisal: when the retention period expires (70 years, or 50 for homogeneous bulk records)");
+      L.push("     — art. 53");
+      L.push("   - The .ics carries " + ics.events + " events, each with a 7-day and a 1-day alert.");
+      L.push("");
+      L.push("4. Verification");
+      L.push("   - ZIP       stored (method 0) · UTF-8 file-name flag 0x0800 · CRC-32 recorded");
+      L.push("   - Text      .txt, .csv and .doc start with a UTF-8 BOM · 0 U+FFFD · Word-compatible HTML (A4)");
+      L.push("   - Calendar  .ics is RFC 5545 (UTF-8, CRLF, 75-octet folding) and carries no BOM by the standard");
+      L.push("   - Sent out  0 B — every file was built in this browser");
+      L.push("   - AI decisions are drafts; the records officer (successor) makes the final decision.");
+      L.push("");
+      L.push("5. 한국어 요약");
+      L.push("   심의 회의록 · 공개·이관 통합 브리핑 · 인수인계 매뉴얼(.doc), 법정 일정 캘린더(.ics, 7일·1일 전 알림),");
+      L.push("   기록물 목록(.csv)을 한 파일로 묶었습니다. 기본 기한은 공공기록물법 시행령 제32조·제40조·제53조를 따르며,");
+      L.push("   모든 파일은 브라우저 안에서만 생성되었습니다.");
+    }
+    L.push("");
+    L.push("NARA-AI · https://nara-ai-project.archives.ai.kr/");
+    return L.join("\r\n") + "\r\n";
+  }
+
+  function buildPackage() {
+    var en = pkgIsEN();
+    var ts = kstStamp();
+    var list = visibleResults();
+    var ics = icsBuild(list);
+    var notes = en ? [
+      "This guide — contents, order of use, deadlines, verification",
+      "Statutory transfer and appraisal schedule (7-day and 1-day alerts)",
+      "Review minutes — decisions, grounds, follow-up deadlines",
+      "Disclosure and transfer briefing on one A4 sheet",
+      "Handover manual — undecided G1–G4 items, deadlines, signatures",
+      "Record list (UTF-8 BOM, Excel-ready)"
+    ] : [
+      "이 안내문 — 구성·쓰는 순서·법정 기한·검증 정보",
+      "기록관 이관·영구기관 이관·보존가치 평가 일정 (7일·1일 전 알림)",
+      "심의 회의록 — 의결·사유·후속 기한",
+      "공개·이관 통합 브리핑 (A4 1장)",
+      "처리과 인수인계 매뉴얼 — 미확정 G1~G4·법정 기한·서명란",
+      "기록물 목록 (UTF-8 BOM · Excel 한글 호환)"
+    ];
+    var files = [
+      { name: en ? "00-README.txt" : "00-안내.txt", bytes: null, note: notes[0] },
+      { name: (en ? "01-transfer-schedule-" : "01-이관-일정-") + ts + ".ics", bytes: new TextEncoder().encode(ics.text), note: notes[1] },
+      { name: (en ? "02-review-minutes-" : "02-심의-회의록-") + ts + ".doc", bytes: buildDocBytes(meetingHtml()).bytes, note: notes[2] },
+      { name: (en ? "03-disclosure-transfer-briefing-" : "03-공개-이관-통합-브리핑-") + ts + ".doc", bytes: buildDocBytes(briefingHtml()).bytes, note: notes[3] },
+      { name: (en ? "04-handover-manual-" : "04-처리과-인수인계-매뉴얼-") + ts + ".doc", bytes: buildDocBytes(handoverHtml()).bytes, note: notes[4] },
+      { name: (en ? "05-record-list-" : "05-기록물-목록-") + ts + ".csv", bytes: new TextEncoder().encode(csvTextOf()), note: notes[5] }
+    ];
+    files[0].bytes = utf8File(pkgGuide(files.map(function (f) { return { name: f.name, note: f.note }; })), true);
+    return { files: files, events: ics.events, docs: list.length };
+  }
+
+  function packageFileName() {
+    return (pkgIsEN() ? "NARA-AI_transfer-package_" : "NARA-AI_이관-심의-패키지_") + kstStamp() + ".zip";
+  }
+
+  function setPackageStatus(msg, kind) {
+    var el = $("dlPackageStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "dl-status" + (kind ? " " + kind : "");
+  }
+
+  function downloadPackage() {
+    var list = visibleResults();
+    if (!list.length) return;
+    try {
+      var pack = buildPackage();
+      var blob = zipStore(pack.files);
+      var kb = (blob.size / 1024).toFixed(1);
+      saveBlob(blob, packageFileName());
+      var en = pkgIsEN();
+      setPackageStatus(en
+        ? "✓ Package with " + pack.files.length + " files · " + kb + "KB · stored (uncompressed) · UTF-8 file-name flag 0x0800 · " + pack.events + " schedule events · " + pack.docs + " records · 0 B sent out"
+        : "✓ 통합 패키지 " + pack.files.length + "개 파일 · " + kb + "KB · 무압축(store) · 파일명 UTF-8 플래그 0x0800 · 일정 " + pack.events + "건 · 기록물 " + pack.docs + "건 · 외부 전송 0건", "ok");
+    } catch (err) {
+      setPackageStatus((pkgIsEN() ? "Could not build the package — " : "패키지를 만들지 못했습니다 — ") + (err && err.message ? err.message : err), "warn");
+    }
+  }
+
   /* ══════════════════ HITL 게이트 ══════════════════ */
   var GATES = [
     {
@@ -3655,6 +3906,7 @@
     var brf = $("dlBrief"); if (brf) brf.addEventListener("click", downloadBriefing);
     var hnd = $("dlHandover"); if (hnd) hnd.addEventListener("click", downloadHandover);
     var mtg = $("dlMeeting"); if (mtg) mtg.addEventListener("click", downloadMeeting);
+    var pkg = $("dlPackage"); if (pkg) pkg.addEventListener("click", downloadPackage);
     var audCsv = $("dlAuditCsv"); if (audCsv) audCsv.addEventListener("click", downloadAuditCsv);
     var audJson = $("dlAuditJson"); if (audJson) audJson.addEventListener("click", downloadAuditJson);
     var panel = $("brmPanel");

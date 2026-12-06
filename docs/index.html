@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NARA-AI — AI 기반 국가기록물 지능형 검색·분류·활용 체계</title>
-<meta name="description" content="국가기록물의 수집·OCR·분류·메타데이터·비밀해제·검색을 잇는 11단계 AI 파이프라인. 5개 MCP 서버 47개 도구, BRM 17,634노드 분류체계, 다건 공문서 일괄 처리와 4대 HITL 게이트를 브라우저에서 바로 체험.">
+<meta name="description" content="국가기록물의 수집·OCR·분류·메타데이터·비밀해제·검색을 잇는 11단계 AI 파이프라인. 5개 MCP 서버 47개 도구, BRM 17,634노드 분류체계, 다건 공문서 일괄 처리와 4대 HITL 게이트를 브라우저에서 바로 체험. 심의 회의록·공개·이관 통합 브리핑·인수인계 매뉴얼·법정 일정 .ics·목록 CSV를 담은 원클릭 이관·심의 통합 패키지(.zip, 무압축·UTF-8·외부 전송 0B)를 내려받습니다.">
 <meta name="theme-color" content="#070b12">
 <meta property="og:title" content="NARA-AI — 국가기록물 지능형 검색·분류·활용 체계">
 <meta property="og:description" content="11단계 파이프라인 · 5개 MCP 서버 47개 도구 · BRM 17,634노드 · 다건 일괄 처리·4대 HITL 게이트 체험">
@@ -880,6 +880,7 @@
             <button class="btn btn-ghost btn-sm" type="button" id="dlBrief" disabled>📊 공개·이관 통합 브리핑(.doc) 내보내기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlHandover" disabled>🧾 인수인계 매뉴얼(.doc) 내려받기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlMeeting" disabled>🗂 심의 회의록(.doc) 내려받기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlPackage" disabled>📦 이관·심의 통합 패키지(.zip) 내려받기</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlAuditCsv" disabled>🧾 HITL 감사로그(.csv)</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlAuditJson" disabled>🧾 HITL 감사로그(.json)</button>
             <span class="note" data-en-html="<b>.doc</b> files are Word-compatible HTML (WordprocessingML settings, A4, UTF-8 BOM) carrying a document number and creation time (KST), built entirely in the browser (0 bytes sent). The <b>📑 comprehensive review report</b> gathers each document’s BRM Top 3 candidates, personal-data findings, disclosure decisions and the state of the four HITL gates, together with the disclosure and retention distribution, on one A4 form; the <b>📄 official report</b> walks through the decision summary, a per-item detail table and the HITL signature block. The <b>📋 checklist</b> adds the pass/fail state of ten pre-transfer checks (classification, masking, disclosure, retention, arrangement). A filter on the distribution bar narrows all of these documents and the CSV to the records currently on screen. The <b>🧾 HITL audit log</b> records the G1–G4 approvals and revision requests from section 04 with decision time (KST, ISO 8601), gate, governing law, reason and revision round (enabled after the first decision at a gate); the CSV is UTF-8 BOM for Excel and Korean, the JSON plain UTF-8 — both built in the browser only. The <b>📅 calendar (.ics)</b> is generated in the same browser as RFC 5545 (UTF-8, CRLF, 75-octet folding, an all-day VEVENT per event with a 7-day and a 1-day alert) and follows the current filter. The <b>📊 disclosure and transfer briefing</b> is a single A4 sheet for the head of the records centre or the institution, gathering the disclosure decisions, the Article 9(1) exemption × retention cross-tab, the evidence for each ground, the transfer and appraisal schedule, the four HITL gate states and the resulting action requests, with a document number and an approval block. The <b>🧾 handover manual</b> collects what a departing records officer passes on: the <b>handover list</b> (classification, redaction, disclosure, retention, transfer decision and next statutory deadline per document), the <b>undecided G1–G4 items</b>, the <b>statutory deadlines</b> (transfer to the records centre, transfer to the permanent archive, appraisal) and the <b>handover confirmation and approval block</b> on one A4 page.">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)를 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 📑 종합 검토 보고서는 문서별 BRM Top 3 후보·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태와 공개여부·보존기간 분포를 한 문서에 모은 A4 보고서이고, 공문서 보고서는 판정 요약·항목별 상세표·HITL 검토 서명란을 훑습니다. 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. 분포 요약에서 필터를 걸면 세 문서와 CSV 모두 지금 보이는 기록물만 담습니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며(게이트에서 첫 결정을 기록하면 활성화), CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다. 📅 일정 캘린더(.ics)는 RFC 5545 표준 형식(UTF-8·CRLF·75옥텟 폴딩, 일정별 종일 VEVENT와 7일 전·1일 전 알림)으로 같은 브라우저 안에서 생성하며, 분포 요약에서 필터를 걸면 지금 보이는 기록물의 일정만 담깁니다. 📊 공개·이관 통합 브리핑은 기록관장·기관 보고용 A4 한 건으로, 공개여부ㆍ제9조 제1항 비공개 사유×보존기간 교차표ㆍ사유별 근거ㆍ이관·평가 일정ㆍ4대 HITL 게이트 상태와 조치 요청을 한 번에 모아 문서번호와 결재란을 달아 생성합니다. 🧾 인수인계 매뉴얼은 처리과 기록물관리 담당자가 교체될 때 넘길 <b>인계 목록</b>(문서별 분류·비식별·공개·보존기간·이관 판정과 다음 법정 기한), <b>미확정 G1~G4 대기 건</b>, <b>법정 기한</b>(기록관 이관·영구기록물관리기관 이관·보존가치 평가), <b>인계·인수 확인과 결재란</b>을 A4 한 건에 모읍니다.</span>
@@ -890,10 +891,13 @@
             <span class="dl-status" id="dlBriefStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlHandoverStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlMeetingStatus" aria-live="polite"></span>
+            <span class="dl-status" id="dlPackageStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlAuditStatus" aria-live="polite"></span>
           </div>
 
           <p class="demo-note" id="meetingNote" data-en-html="🗂 <b>Review minutes (.doc)</b> turns the current filter, cross-tab and transfer decisions into an A4 minutes form — <b>agenda items, attendees, a summary of resolutions and follow-up deadlines</b> — with the disclosure, retention and transfer decision for every record, the count per exemption ground, the statutory deadlines ahead and signature blocks for the committee members and the secretary. It carries no source personal data; only detection counts are stated (Personal Information Protection Act art. 21 · Public Records Act art. 35).">🗂 <b>심의 회의록(.doc)</b>은 지금 보이는 필터·교차표·이관 판정 결과를 <b>안건·참석자·심의 의결 요약·후속 조치 기한</b>으로 정리한 A4 회의록입니다 — 문서별 공개·보존·이관 의결, 사유별 건수, 다가오는 법정 기한과 위원·간사 서명란을 담고, 원문 개인정보는 넣지 않으며 탐지 건수만 기재합니다(개인정보보호법 제21조 · 공공기록물법 제35조).</p>
+
+          <p class="demo-note" id="packageNote" data-en-html="📦 <b>One-click transfer & appraisal package (.zip)</b> gathers six files into one uncompressed ZIP built in this browser — the <b>guide</b>, the <b>transfer and appraisal schedule (.ics, 7-day and 1-day alerts)</b>, the <b>review minutes (.doc)</b>, the <b>disclosure and transfer briefing (.doc)</b>, the <b>handover manual (.doc)</b> and the <b>record list (.csv, UTF-8 BOM)</b>. File names are UTF-8 (flag 0x0800), every text file starts with a BOM, and 0 B leaves the page. English mode names the files in English and writes the guide in English; the official Korean record forms themselves stay in Korean.">📦 <b>이관·심의 통합 패키지(.zip)</b>는 <b>안내문</b>·<b>이관·평가 일정(.ics, 7일·1일 전 알림)</b>·<b>심의 회의록(.doc)</b>·<b>공개·이관 통합 브리핑(.doc)</b>·<b>인수인계 매뉴얼(.doc)</b>·<b>기록물 목록(.csv, UTF-8 BOM)</b> 여섯 파일을 브라우저 안에서 무압축 ZIP으로 묶어 한 번에 내려받습니다. 파일명은 UTF-8(플래그 0x0800), 텍스트 파일은 모두 BOM으로 시작하며 외부 전송은 0B입니다. 영문 모드에서는 파일명과 안내문을 영문으로 쓰고, 법정 기록물 서식 본문은 한국어 그대로 둡니다.</p>
 
           <p class="demo-note">
             결과는 <b>/classify</b>(BRM 17,634노드 사전), <b>/pii/detect</b>(개인정보 6종), <b>/redaction/review</b>(공개 적합성·법적 근거)의 응답을 문서별로 합친 것입니다.
@@ -1763,7 +1767,7 @@ python run.py --test</pre>
   if (searchForm) { runSearch(); }
 })();
 </script>
-<script src="assets/batch-hitl.js?v=20261206d" defer></script>
-<script src="assets/i18n.js?v=20261206d" defer></script>
+<script src="assets/batch-hitl.js?v=20261206e" defer></script>
+<script src="assets/i18n.js?v=20261206e" defer></script>
 </body>
 </html>

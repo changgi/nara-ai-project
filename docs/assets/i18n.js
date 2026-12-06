@@ -253,6 +253,7 @@
     "📊 공개·이관 통합 브리핑(.doc) 내보내기": "📊 Disclosure and transfer briefing (.doc)",
     "🧾 인수인계 매뉴얼(.doc) 내려받기": "🧾 Handover manual (.doc)",
     "🗂 심의 회의록(.doc) 내려받기": "🗂 Review minutes (.doc)",
+    "📦 이관·심의 통합 패키지(.zip) 내려받기": "📦 Download package (.zip)",
     "🧾 HITL 감사로그(.csv)": "🧾 HITL audit log (.csv)",
     "🧾 HITL 감사로그(.json)": "🧾 HITL audit log (.json)",
     "🧾 HITL 감사로그(.csv / .json)": "🧾 HITL audit log (.csv / .json)",
