@@ -672,7 +672,23 @@
     "미정": "Undecided",
     "LIVE": "LIVE",
     "스냅숏": "Snapshot",
-    "휴리스틱": "Heuristic"
+    "휴리스틱": "Heuristic",
+
+    /* ── 2026-12-06: A4 1장 심의 요약 브리핑 · 남은 UI 문구 ── */
+    "🖨️ A4 1장 심의 요약 브리핑(.doc) — 결재용": "🖨️ One-page review briefing (.doc) — for approval",
+    "언어 전환 / Language": "Language",
+    "한국어로 보기": "View in Korean",
+    "영어로 보기": "View in English",
+    "예: 세월호 수습 기록, 국무회의 회의록, 독립운동": "e.g. Sewol ferry recovery records, Cabinet meeting minutes, independence movement",
+    "일괄 처리할 문서 선택": "Select records for batch processing",
+    "다건 일괄 판정 분포 요약": "Batch decision distribution summary",
+    "HITL 승인 게이트 4개": "Four HITL approval gates",
+    "검색 결과 목록": "Search results",
+    "일괄 판정 결과": "Batch decision results",
+    "게이트 검토 상세": "Gate review detail",
+    "분류 후보 비교": "Compare classification candidates",
+    "원문 보기": "View source text",
+    "마스킹 본문": "Masked text"
   };
 
   /* ══════════════════ 형태 규칙 (숫자·조합 문자열) ══════════════════ */
@@ -837,6 +853,8 @@
       var el = stack.pop();
       if (el.nodeType === 3) { translateTextNode(el); continue; }
       if (el.nodeType !== 1 && el.nodeType !== 9 && el.nodeType !== 11) continue;
+      /* TEXTAREA·OPTION처럼 본문을 번역하지 않는 요소도 placeholder·aria-label은 번역합니다. */
+      if (el.nodeType === 1 && el.getAttribute) translateAttrs(el);
       if (el.nodeType === 1 && SKIP[el.tagName]) continue;
       if (el.nodeType === 1 && el.getAttribute && el.getAttribute("data-en-html") != null) {
         if (el.__naraHtmlKo == null) el.__naraHtmlKo = el.innerHTML;
@@ -844,7 +862,6 @@
         if (el.innerHTML !== h) el.innerHTML = h;
         continue;
       }
-      if (el.nodeType === 1 && el.getAttribute) translateAttrs(el);
       var c = el.childNodes;
       if (c && c.length) for (var i = c.length - 1; i >= 0; i--) stack.push(c[i]);
     }
