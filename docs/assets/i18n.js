@@ -572,6 +572,12 @@
     "기록물": "Record",
     "문서ID": "Doc ID",
 
+    "실행 중…": "Running…",
+    "검색": "Search",
+    "검색 중…": "Searching…",
+    "분류 중…": "Classifying…",
+    "탐지 중…": "Detecting…",
+
     /* ── 상태 · 공통 ── */
     "공개": "Open",
     "부분공개": "Partial",
