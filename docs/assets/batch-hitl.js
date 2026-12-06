@@ -2823,7 +2823,7 @@
         return "<tr><td class=c><b>" + esc(a.no) + "</b></td><td><b>" + esc(a.name) + "</b></td>" +
           "<td class=c>" + esc(a.target) + "</td><td>" + esc(a.summary) + "</td>" +
           "<td class=s>" + esc(a.law) + "</td>" +
-          '<td class="c st-' + a.d.k + '"><b class=nb>' + esc(a.d.text) + "</b></td></tr>";
+          '<td class="c st-' + a.d.k + '"><b>' + esc(a.d.text) + "</b></td></tr>";
       }).join("") + "</tbody></table>";
 
     /* ── 의결 요약 (공개여부 · 보존기간 분포) ── */
