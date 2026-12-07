@@ -255,6 +255,7 @@ html,body{touch-action:manipulation}
   .result .rank{font-family:var(--mono);font-size:12px;color:var(--dim);padding-top:2px}
   .result h4{font-size:14.5px;letter-spacing:-.01em;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .result p{color:var(--muted);font-size:15px;line-height:1.7}
+  .result mark{background:rgba(91,155,255,.28);color:#fff;border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;box-shadow:inset 0 -2px 0 rgba(91,155,255,.55)}
   .result .meta-line{display:flex;gap:10px;align-items:center;margin-top:9px;flex-wrap:wrap;font-size:11px;color:var(--dim);font-family:var(--mono)}
   .bar{display:inline-block;height:4px;width:110px;border-radius:3px;background:rgba(148,170,205,.16);overflow:hidden;vertical-align:middle}
   .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fe4,#41e0b4);border-radius:3px}
@@ -1267,6 +1268,21 @@ python run.py --test</pre>
     });
   }
 
+  /* 검색어 하이라이트 — 제목·미리보기에서 질의 토큰을 <mark>로 표시 */
+  function hl(s, q) {
+    s = String(s == null ? "" : s);
+    q = String(q == null ? "" : q).trim();
+    if (!q) return esc(s);
+    var toks = q.split(/\s+/).filter(Boolean).map(function (t) {
+      return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    });
+    if (!toks.length) return esc(s);
+    var re = new RegExp("(" + toks.join("|") + ")", "gi");
+    return s.split(re).map(function (part, i) {
+      return i % 2 ? "<mark>" + esc(part) + "</mark>" : esc(part);
+    }).join("");
+  }
+
   function setStatus(kind, text) {
     var el = $("demoStatus");
     if (!el) return;
@@ -1366,12 +1382,13 @@ python run.py --test</pre>
       return;
     }
     var max = list.reduce(function (m, r) { return Math.max(m, Number(r.score) || 0); }, 0) || 1;
+    var q = ($("q") && $("q").value || "").trim();
     out.innerHTML = list.map(function (r, i) {
       var pct = Math.max(6, Math.round(((r.score || 0) / max) * 100));
       return '<article class="result">' +
         '<div class="rank">' + String(i + 1).padStart(2, "0") + '</div>' +
-        '<div><h4>' + esc(r.title) + ' <span class="tag ' + (r.method === "sample" ? "amber" : "mint") + '">' + (r.method === "sample" ? "sample" : "hybrid") + '</span></h4>' +
-        '<p>' + esc(r.content_preview || r.preview || "") + '</p>' +
+        '<div><h4>' + hl(r.title, q) + ' <span class="tag ' + (r.method === "sample" ? "amber" : "mint") + '">' + (r.method === "sample" ? "sample" : "hybrid") + '</span></h4>' +
+        '<p>' + hl(r.content_preview || r.preview || "", q) + '</p>' +
         '<div class="meta-line"><span class="bar"><i style="width:' + pct + '%"></i></span><span>일치도 ' + pct + '%</span>' +
         (r.id ? '<span>' + esc(r.id) + '</span>' : '') + '</div></div></article>';
     }).join("") + (meta ? '<p class="demo-note">' + esc(meta) + '</p>' : "");
@@ -1388,7 +1405,21 @@ python run.py --test</pre>
       api("/search", { method: "POST", body: JSON.stringify({ query: q, top_k: 5 }) })
         .then(function (r) {
           var d = r.data || {};
-          renderSearch(d.results || [], "API 응답 " + r.ms + "ms · 모드 " + (d.mode || "cpu") + " · 전체 " + (d.total != null ? d.total : (d.results || []).length) + "건");
+          var results = d.results || [];
+          var toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+          var hasHit = results.some(function (x) {
+            var hay = (x.title + " " + (x.content_preview || x.preview || "")).toLowerCase();
+            return toks.some(function (t) { return hay.indexOf(t) >= 0; });
+          });
+          var local = localSearch(q);
+          if (local.length && !hasHit) {
+            var seen = {};
+            local.forEach(function (x) { seen[x.id] = 1; });
+            var merged = local.concat(results.filter(function (x) { return !seen[x.id]; })).slice(0, 5);
+            renderSearch(merged, "API 후보에 질의어(“" + q + "”)가 제목·본문에 그대로 드러나지 않아, 내장 일치 검색을 먼저 보여줍니다 · API " + r.ms + "ms · 모드 " + (d.mode || "cpu"));
+          } else {
+            renderSearch(results, "API 응답 " + r.ms + "ms · 모드 " + (d.mode || "cpu") + " · 전체 " + (d.total != null ? d.total : results.length) + "건" + (!hasHit ? " · 질의어가 제목·본문에 직접 나오지 않는 의미 기반 후보" : ""));
+          }
           setStatus("ok", "검색 완료 · " + r.ms + "ms");
           if (!statsRefreshed) { statsRefreshed = true; loadStats(); }
         })
