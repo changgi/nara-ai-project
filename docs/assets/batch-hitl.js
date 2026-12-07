@@ -70,6 +70,19 @@
     return { list: out, removed: removed };
   }
 
+  // BRM 키워드는 겹치는 토큰이 함께 온다(예: '지시사항'과 '사항', '국가기록'과 '국가').
+  // 화면의 '근거 키워드'는 서로 다른 근거만 남긴다 — 겹쳐 보이면 '사항사항'처럼 오타로 읽힌다.
+  function kwList(pool) {
+    var list = [];
+    (pool || []).forEach(function (k) {
+      var s = String(k == null ? "" : k).trim();
+      if (s && list.indexOf(s) === -1) list.push(s);
+    });
+    return list.filter(function (s) {
+      return !list.some(function (o) { return o !== s && o.length > s.length && o.indexOf(s) !== -1; });
+    });
+  }
+
   function normBrm(raw) {
     var t = raw && raw.top ? raw.top : raw;
     if (!t || !t.brm_path) return null;
@@ -79,7 +92,7 @@
       level: t.brm_level || "",
       path: path,
       confidence: t.confidence != null ? Number(t.confidence) : null,
-      keywords: t.matched_keywords || [],
+      keywords: kwList(t.matched_keywords),
       total: raw && raw.total != null ? raw.total : null,
       alts: ((raw && raw.results) || []).slice(0, 4).map(function (x, i) {
         return {
@@ -89,7 +102,7 @@
           path: x.path ? String(x.path).split(">>").map(function (s) { return s.trim(); }).filter(Boolean) : [],
           confidence: x.confidence != null ? Number(x.confidence) : null,
           score: x.score != null ? Number(x.score) : null,
-          keywords: x.matched_keywords || []
+          keywords: kwList(x.matched_keywords)
         };
       })
     };
@@ -544,7 +557,7 @@
     var cands = raw.map(function (c, i) {
       var path = Array.isArray(c.path) ? c.path.slice() : String(c.path || "").split(">>").map(function (s) { return s.trim(); }).filter(Boolean);
       var name = c.name || path[path.length - 1] || "—";
-      var pool = (c.keywords && c.keywords.length ? c.keywords : (c.matched_keywords || []));
+      var pool = kwList(c.keywords && c.keywords.length ? c.keywords : (c.matched_keywords || []));
       var kws = [];
       pool.forEach(function (k) { if (k && kws.indexOf(k) === -1) kws.push(k); });
       kws = kws.slice(0, 5);
