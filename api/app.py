@@ -107,6 +107,14 @@ def get_ocr_corrector():
 # ═══════════════════════════════════════════
 # 인라인 폴백 (src/ 없을 때 사용)
 # ═══════════════════════════════════════════
+# 검색 최소 관련도 — CPU 엔진 기본값을 따르고, 엔진이 없으면 같은 값을 쓴다.
+# 이 값이 없으면 무관한 문서가 top_k를 채워 '검색은 되는데 엉뚱한 결과'가 된다.
+try:
+    from src.search.embedding.cpu_embedder import CPUEmbedder as _CPUEmbedder
+    SEARCH_MIN_SCORE = float(getattr(_CPUEmbedder, "DEFAULT_MIN_SCORE", 0.1))
+except Exception:  # src/ 없음 — 인라인 폴백 환경
+    SEARCH_MIN_SCORE = 0.1
+
 PII_PATTERNS = {
     "resident_id": (r"\d{6}-[1-4]\d{6}", "주민등록번호", "critical"),
     "phone": (r"01[0-9]-?\d{3,4}-?\d{4}", "전화번호", "high"),
@@ -167,14 +175,17 @@ def inline_correct_ocr(text: str) -> dict:
     }
 
 
-async def supabase_search(query: str, top_k: int = 10) -> list[dict]:
-    """Supabase REST API 검색 (Vercel/AWS 폴백)"""
+async def supabase_search(query: str, top_k: int = 10, min_score: float = 0.1) -> list[dict]:
+    """Supabase REST API 검색 (Vercel/AWS 폴백)
+
+    서버가 ilike로 거른 뒤에도 제목 일치를 더 무겁게 다시 정렬하고, min_score 미만은 버린다.
+    """
     import httpx
     words = [w.strip() for w in query.split() if len(w.strip()) >= 2]
     if not words:
         return []
     conditions = " or ".join(f"title.ilike.%25{w}%25,content.ilike.%25{w}%25" for w in words)
-    url = f"{SUPABASE_URL}/rest/v1/nara_records?or=({conditions})&select=id,title,content,agency&limit={top_k}"
+    url = f"{SUPABASE_URL}/rest/v1/nara_records?or=({conditions})&select=id,title,content,agency&limit={max(top_k * 3, 20)}"
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             r = await client.get(url, headers={
@@ -185,13 +196,20 @@ async def supabase_search(query: str, top_k: int = 10) -> list[dict]:
     except Exception:
         data = []
     results = []
-    for row in data:
-        text = (row.get("title", "") + " " + row.get("content", "")).lower()
-        match_count = sum(1 for w in words if w.lower() in text)
-        score = match_count / len(words) if words else 0
+    for row in (data if isinstance(data, list) else []):
+        title = (row.get("title", "") or "").lower()
+        text = title + " " + (row.get("content", "") or "").lower()
+        title_hits = sum(1 for w in words if w.lower() in title)
+        all_hits = sum(1 for w in words if w.lower() in text)
+        if all_hits == 0:
+            continue
+        # 제목 일치 0.7 + 본문 일치 0.3 (두 가중치의 합이 1이 되게 정규화)
+        score = 0.7 * (title_hits / len(words)) + 0.3 * (all_hits / len(words))
+        if score < min_score:
+            continue
         results.append({
             "id": row.get("id", ""), "title": row.get("title", ""),
-            "content_preview": row.get("content", "")[:200],
+            "content_preview": (row.get("content", "") or "")[:200],
             "score": round(score, 4), "method": "supabase",
         })
     results.sort(key=lambda x: x["score"], reverse=True)
@@ -227,6 +245,8 @@ class SearchRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=500)
     top_k: int = Field(default=10, ge=1, le=100)
     mode: str = Field(default="auto")
+    # 최소 관련도(0~1) — 이보다 낮은 결과는 돌려주지 않는다(무관 문서 제거)
+    min_score: float = Field(default=0.1, ge=0, le=1)
 
 class PIIRequest(BaseModel):
     content: str = Field(..., min_length=1)
@@ -300,11 +320,12 @@ async def status():
 @app.post("/search")
 async def search(req: SearchRequest):
     start = time.monotonic()
+    min_score = req.min_score if req.min_score is not None else SEARCH_MIN_SCORE
 
     # 1순위: 로컬 CPU 인덱스
     embedder = get_cpu_embedder()
     if embedder:
-        results = embedder.search(req.query, top_k=req.top_k)
+        results = embedder.search(req.query, top_k=req.top_k, min_score=min_score)
         search_results = [
             {"id": r.id, "title": r.title, "content_preview": r.content_preview,
              "score": r.score, "method": r.method}
@@ -313,15 +334,19 @@ async def search(req: SearchRequest):
         mode = "cpu"
     else:
         # 2순위: Supabase 클라우드 검색
-        search_results = await supabase_search(req.query, req.top_k)
+        search_results = await supabase_search(req.query, req.top_k, min_score=min_score)
         mode = "cloud (Supabase)"
 
     duration = (time.monotonic() - start) * 1000
-    return {
+    payload = {
         "query": req.query, "results": search_results,
         "total": len(search_results), "processing_time_ms": round(duration, 1),
-        "mode": mode, "env": ENV,
+        "mode": mode, "env": ENV, "min_score": min_score,
     }
+    if not search_results:
+        # 무관한 문서로 채우지 않고 비었다는 사실을 분명히 알린다
+        payload["note"] = f"'{req.query}'와(과) 일치하는 기록을 찾지 못했습니다. 낱말을 바꿔 보세요."
+    return payload
 
 
 @app.post("/pii/detect")

@@ -118,3 +118,52 @@ class TestCPUEmbedder:
         embedder = CPUEmbedder(db_path=str(tmp_path / "empty.pkl"))
         results = embedder.search("검색어")
         assert results == []
+
+
+class TestRelevance:
+    """v1.1(2026-12-07): 키워드 가중 + 최소 점수 — 무관한 문서가 결과를 채우지 않아야 한다"""
+
+    @pytest.fixture
+    def embedder(self, tmp_path):
+        emb = CPUEmbedder(db_path=str(tmp_path / "rel_vectors.pkl"))
+        emb.index_documents([
+            {"id": "1", "title": "정부조직법 개정안", "content": "정부조직의 효율성을 높이기 위한 정부조직법 개정안이 국무회의를 통과하였다."},
+            {"id": "2", "title": "공공기록물 관리 지침 개정안", "content": "국가기록원은 전자기록물 장기보존 포맷과 메타데이터 표준을 개정하였다."},
+            {"id": "3", "title": "교통사고 예방 종합대책", "content": "경찰청과 국토교통부는 교통사고 사망자 감소를 위한 종합대책을 발표하였다."},
+            {"id": "4", "title": "탄소중립 이행 로드맵", "content": "환경부는 2050 탄소중립 달성을 위한 부문별 이행 로드맵을 발표하였다."},
+        ])
+        return emb
+
+    def test_no_match_returns_empty(self, embedder):
+        # 문서 어디에도 없는 낱말 — 예전에는 무관한 문서가 top_k를 채웠다
+        assert embedder.search("세월호", top_k=5) == []
+        assert embedder.search("장진호 전투 기록", top_k=5) == []
+
+    def test_partial_word_noise_dropped(self, embedder):
+        # '사고'만 겹치는 '교통사고 대책'이 세월호 질의에 끌려오면 안 된다
+        assert embedder.search("세월호 침몰 사고", top_k=5) == []
+
+    def test_keyword_hit_ranks_first(self, embedder):
+        top = embedder.search("국무회의", top_k=5)
+        assert [r.id for r in top] == ["1"]
+        assert top[0].score >= CPUEmbedder.DEFAULT_MIN_SCORE
+
+    def test_title_match_above_content_only(self, embedder):
+        # '기록물'이 제목에 있는 문서가 본문에만 있는 문서보다 앞선다
+        results = embedder.search("기록물", top_k=5)
+        assert results and results[0].id == "2"
+        top_title = [r.id for r in results]
+        assert "3" not in top_title and "4" not in top_title
+
+    def test_min_score_is_respected(self, embedder):
+        # 두 문서가 걸리는 질의 — 문턱을 첫 결과 점수까지 올리면 나머지는 걸러진다
+        loose = embedder.search("교통사고 탄소", top_k=5, min_score=0.0)
+        assert len(loose) == 2
+        strict = embedder.search("교통사고 탄소", top_k=5, min_score=loose[0].score)
+        assert [r.id for r in strict] == [loose[0].id]
+
+    def test_josa_beyond_two_letters(self):
+        # '회의'의 '의'를 조사로 떼면 한 글자('회')만 남아 사라진다
+        tokenizer = KoreanTokenizer()
+        assert "회의" in tokenizer.tokenize("회의")
+        assert tokenizer.tokenize("국무회의를") == tokenizer.tokenize("국무회의")
