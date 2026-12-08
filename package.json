@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "AI 기반 국가기록물 지능형 검색·분류·활용 체계 구축 — 국가 AI 프로젝트 GPU 지원 과제",
   "author": "국가기록원 기록관리교육센터",
-  "license": "PROPRIETARY",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20.0.0"

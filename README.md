@@ -144,4 +144,6 @@ python run.py --benchmark   벤치마크
 
 ## 라이선스
 
-이 프로젝트는 대한민국 국가기록원의 AI 기반 국가기록물 관리 시스템입니다.
+이 프로젝트는 대한민국 국가기록원의 AI 기반 국가기록물 관리 시스템을 **기획·시연하는 참조 구현**입니다. 코드는 **MIT**([LICENSE](LICENSE)), 문서는 **CC BY 4.0**입니다. 포함된 폰트(Pretendard, SIL OFL 1.1)와 실행 시 쓰는 외부 모델·라이브러리는 각자의 라이선스를 따릅니다 — [NOTICE.md](NOTICE.md).
+
+기여 방법은 [CONTRIBUTING.md](CONTRIBUTING.md), 보안 제보는 [SECURITY.md](SECURITY.md)에 있습니다.
