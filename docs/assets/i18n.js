@@ -912,6 +912,14 @@
   function setLang(lang, save) {
     apply(lang);
     if (save !== false) { try { localStorage.setItem(KEY, current); } catch (e) { /* noop */ } }
+    /* 직접 고른 언어를 URL 에도 남긴다 — 링크를 복사해도 같은 언어로 열린다(?q= 등 다른 쿼리는 보존) */
+    if (save !== false) {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.set("lang", current);
+        history.replaceState(null, "", u.pathname + u.search + u.hash);
+      } catch (e) { /* noop */ }
+    }
   }
 
   /* 동적으로 다시 그려지는 영역(표·카드·게이트)도 같은 언어로 유지 */
@@ -941,7 +949,18 @@
     try { saved = localStorage.getItem(KEY); } catch (e) { /* noop */ }
     var qs = null;
     try { qs = new URLSearchParams(location.search).get("lang"); } catch (e) { /* noop */ }
-    var start = (qs === "en" || qs === "ko") ? qs : (saved === "en" ? "en" : "ko");
+    /* ?lang= → 저장값 → 접속 환경 자동 판별(Asia/Seoul 또는 ko* = 한국어, 그 외 = 영어) */
+    var start = (qs === "en" || qs === "ko") ? qs
+      : (saved === "en" || saved === "ko") ? saved
+      : (function () {
+        try {
+          var tz = "";
+          try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tz = ""; }
+          var nl = ((navigator.languages && navigator.languages[0]) || navigator.language || "").toLowerCase();
+          if (tz === "Asia/Seoul" || nl.indexOf("ko") === 0) return "ko";
+        } catch (e) { /* noop */ }
+        return "en";
+      })();
     if (start === "en") apply("en");
     else apply("ko");
     watch();
