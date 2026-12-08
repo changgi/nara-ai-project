@@ -528,6 +528,19 @@ html,body{touch-action:manipulation}
     *,*::before,*::after{animation:none !important;transition:none !important}
     .reveal{opacity:1 !important;transform:none !important}
   }
+/* 🔗 기록관리 3도구 — ?q= 로 넘어온 질의 · 결과에서 법령 챗봇·보존기간 판정기로 이어 본다 */
+.xhand{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;padding-top:12px;border-top:1px dashed var(--line)}
+.xhand .xhand-k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.xhand a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid rgba(91,155,255,.45);border-radius:999px;
+  background:rgba(91,155,255,.10);color:#dbe6f5;font-size:13.5px;font-weight:700;text-decoration:none;
+  transition:border-color .18s,background-color .18s,color .18s}
+.xhand a:hover{border-color:var(--mint);background:rgba(65,224,180,.12);color:#fff}
+.xhand a.alt{border-color:var(--line-strong);background:transparent;font-weight:600}
+.handoff-rec{border:1px solid rgba(65,224,180,.45);border-radius:12px;background:rgba(65,224,180,.07);padding:12px 16px;margin:0 0 14px}
+.handoff-rec .k{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mint)}
+.handoff-rec p{margin:6px 0 0;font-size:14.5px;color:var(--muted);line-height:1.75}
+.handoff-rec b{color:#eaf3ff}
+@media (prefers-reduced-motion:reduce){.xhand a{transition:none}}
 </style>
 <link rel="stylesheet" href="assets/batch-hitl.css?v=20261206g">
 
@@ -701,6 +714,7 @@ html,body{touch-action:manipulation}
 
         <!-- search -->
         <div class="panel" id="panel-search" role="tabpanel" aria-labelledby="tab-search">
+          <div class="handoff-rec" id="recvNara" hidden></div>
           <form class="row-input" id="searchForm">
             <div class="field">
               <label for="q">찾는 기록</label>
@@ -716,6 +730,7 @@ html,body{touch-action:manipulation}
             <button class="sample" type="button">국무회의 회의록</button>
           </div>
           <div class="out" id="searchOut" aria-live="polite"><p class="hint">검색어를 입력하고 <b>검색</b>을 누르면 실제 API 결과가 표시됩니다.</p></div>
+          <div id="searchX" hidden></div>
           <p class="demo-note">결과는 데모 인스턴스의 샘플 기록에서 가져옵니다. 점수는 하이브리드 랭킹 정규화 값이며, 실제 시스템에서는 Milvus 벡터 검색과 RiC-CM 그래프 탐색이 함께 사용됩니다.</p>
         </div>
 
@@ -744,6 +759,7 @@ html,body{touch-action:manipulation}
             <button class="btn btn-primary" type="submit" id="classifyBtn">분류 실행</button>
           </form>
           <div class="out" id="classifyOut" aria-live="polite"><p class="hint">문서를 넣고 <b>분류 실행</b>을 누르면 BRM 경로와 근거가 표시됩니다.</p></div>
+          <div id="classifyX" hidden></div>
           <p class="demo-note">분류는 17,634개 BRM 노드 사전과 키워드·맥락 점수를 함께 사용합니다. 상위 후보와 근거 키워드를 함께 보여 주어 담당자가 검토할 수 있게 합니다.</p>
         </div>
 
@@ -1212,6 +1228,44 @@ python run.py --test</pre>
 
   var API = "https://nara-ai-project.vercel.app";
   var $ = function (id) { return document.getElementById(id); };
+  /* ── 🔗 기록관리 3도구 ?q= 핸드오프 ─────────────────────────────────────
+     계약(H2-b): ?q=<질의> · 없거나 깨져도 데모는 그대로 동작한다.
+     보존기간 판정기(archive-bm-tools) · 법령 챗봇(archives-law-chatbot)에서 「NARA 사례 검색」을
+     눌러 오면 그 질의로 검색을 바로 돌리고, 결과마다 두 도구로 이어 보는 줄을 붙인다. */
+  var HANDOFF = { law: "https://archives-law-chatbot.onrender.com/", bm: "https://archive-bm-tools-web.archives.ai.kr/promo/" };
+  function handoffParam() {
+    try {
+      return ((new URLSearchParams(location.search).get("q") || "").replace(/\s+/g, " ").trim()).slice(0, 200);
+    } catch (e) { return ""; }
+  }
+  function handoffLink(base, q) {
+    try { var u = new URL(base); u.searchParams.set("q", String(q || "").slice(0, 200)); return u.href; }
+    catch (e) { return base; }
+  }
+  function xhandHTML(q) {
+    var v = String(q || "").trim().slice(0, 200);
+    if (!v) return "";
+    return '<div class="xhand"><span class="xhand-k">이어서 보기</span>' +
+      '<a href="' + esc(handoffLink(HANDOFF.law, v)) + '" target="_blank" rel="noopener">⚖️ 법령 근거 챗봇 ↗</a>' +
+      '<a class="alt" href="' + esc(handoffLink(HANDOFF.bm, v)) + '" target="_blank" rel="noopener">⏱️ 보존기간 판정 ↗</a></div>';
+  }
+  function paintX(id, q) {
+    var el = $(id); if (!el) return;
+    var h = xhandHTML(q);
+    el.innerHTML = h; el.hidden = !h;
+  }
+  function initHandoff(inq) {
+    var rec = $("recvNara");
+    if (rec) {
+      rec.hidden = false;
+      rec.innerHTML = '<span class="k">🔗 이어받은 질의</span><p><b>“' + esc(inq) + '”</b> — 다른 기록관리 도구에서 넘어온 질의로 검색을 바로 돌렸습니다. ' +
+        '결과 아래 <b>법령 근거 챗봇</b>과 <b>보존기간 판정</b>으로 같은 질의를 이어 갈 수 있습니다.</p>';
+    }
+    selectTab("search");
+    var s = $("demo");
+    if (s) setTimeout(function () { s.scrollIntoView({ block: "start" }); }, 250);
+  }
+
 
   /* ---------- header menu ---------- */
   var menuBtn = $("menuBtn");
@@ -1397,6 +1451,7 @@ python run.py --test</pre>
     }
     var max = list.reduce(function (m, r) { return Math.max(m, Number(r.score) || 0); }, 0) || 1;
     var q = ($("q") && $("q").value || "").trim();
+    paintX("searchX", q);
     out.innerHTML = list.map(function (r, i) {
       var pct = Math.max(6, Math.round(((r.score || 0) / max) * 100));
       return '<article class="result">' +
@@ -1515,6 +1570,7 @@ python run.py --test</pre>
             html += '<div class="reason">' + esc(d.reasoning) + '</div>';
           }
           $("classifyOut").innerHTML = html;
+          paintX("classifyX", title);
           setStatus("ok", "분류 완료 · " + r.ms + "ms");
         })
         .catch(function (err) {
@@ -1815,11 +1871,14 @@ python run.py --test</pre>
     });
   });
 
-  /* 첫 검색 자동 실행 — 화면이 비어 보이지 않도록 */
-  if (searchForm) { runSearch(); }
+  /* 첫 검색 자동 실행 — ?q= 로 넘어왔으면 그 질의로, 아니면 기본 예시로 */
+  var inq = handoffParam();
+  if (searchForm) { if (inq) { $("q").value = inq; } runSearch(); }
+  if (inq) initHandoff(inq);
 })();
 </script>
 <script src="assets/batch-hitl.js?v=20261207a" defer></script>
 <script src="assets/i18n.js?v=20261206g" defer></script>
+<script src="https://changgi.archives.ai.kr/hub/hub-nav.js" data-group="g1" defer></script>
 </body>
 </html>
