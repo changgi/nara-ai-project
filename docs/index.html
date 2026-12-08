@@ -1451,7 +1451,6 @@ python run.py --test</pre>
     }
     var max = list.reduce(function (m, r) { return Math.max(m, Number(r.score) || 0); }, 0) || 1;
     var q = ($("q") && $("q").value || "").trim();
-    paintX("searchX", q);
     out.innerHTML = list.map(function (r, i) {
       var pct = Math.max(6, Math.round(((r.score || 0) / max) * 100));
       return '<article class="result">' +
@@ -1468,6 +1467,7 @@ python run.py --test</pre>
   function runSearch() {
       var q = $("q").value.trim();
       if (!q) { $("q").focus(); return; }
+      paintX("searchX", q);   /* 결과가 0건이거나 API가 막혀도 같은 질의로 이어 볼 수 있게 */
       var btn = $("searchBtn");
       btn.disabled = true; btn.textContent = "검색 중…";
       $("searchOut").innerHTML = '<p class="hint">검색 중…</p>';
@@ -1532,6 +1532,7 @@ python run.py --test</pre>
       var title = $("cTitle").value.trim();
       var content = $("cContent").value.trim();
       if (!title || !content) { $("cTitle").focus(); return; }
+      paintX("classifyX", title);   /* 실패해도 같은 제목으로 이어 볼 수 있게 */
       var btn = $("classifyBtn");
       btn.disabled = true; btn.textContent = "분류 중…";
       $("classifyOut").innerHTML = '<p class="hint">BRM 사전과 대조하는 중…</p>';
