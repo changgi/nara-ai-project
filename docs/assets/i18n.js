@@ -30,6 +30,10 @@
     "라이브 앱 열기 ↗": "Open live app ↗",
     "NARA-AI 홈": "NARA-AI home",
     "맨 위로": "Back to top",
+    "이어서 보기": "Continue",
+    "근거 키워드": "evidence keywords",
+    "정보공개법 제9조 제1항 비공개 사유별·보존기간별 기록물 수": "Records by disclosure exemption (Act art. 9(1)) and retention period",
+    "보존기간·이관 예정 일정표": "Retention and transfer schedule",
     "주요 섹션": "Main sections",
 
     /* ── 히어로 ── */
@@ -696,6 +700,7 @@
   var R = { "영구": "Permanent", "준영구": "Semi-permanent", "30년": "30 yrs", "10년": "10 yrs", "5년": "5 yrs", "3년": "3 yrs", "1년": "1 yr" };
   var LV = { "소기능": "unit task", "중기능": "mid-level function", "대기능": "top-level function" };
   var HOW = [
+    [/^근거 (\d+)개 키워드$/, function (m) { return m[1] + " evidence keywords"; }],
     [/^공공기록물법 제(\d+)조$/, function (m) { return "Public Records Act art. " + m[1]; }],
     [/^제(\d+)조([①-⑳])$/, function (m) { return "art. " + m[1] + m[2]; }],
     [/^시행령 제(\d+)조$/, function (m) { return "Enf. Decree art. " + m[1]; }],
@@ -770,6 +775,7 @@
   ];
 
   /* 법조문 표기: 제32조① → art. 32① */
+  /* 동적 표기: 근거 2개 키워드 → 2 evidence keywords */
   function law(s) {
     return String(s).replace(/제(\d+)조/g, "art. $1");
   }
