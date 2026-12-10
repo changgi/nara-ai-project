@@ -32,7 +32,7 @@
     "맨 위로": "Back to top",
     "이어서 보기": "Continue",
     "법령 근거 챗봇 ↗": "Statute chatbot ↗",
-    "⏱보존기간 판정 ↗": "⏱Retention decision ↗",
+    "보존기간 판정 ↗": "Retention decision ↗",
     "사업 개요": "Project outline",
     "검색": "Search",
     "근거 키워드": "evidence keywords",
