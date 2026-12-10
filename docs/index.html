@@ -1256,7 +1256,9 @@ python run.py --test</pre>
       var u = new URL(base);
       u.searchParams.set("q", String(q || "").slice(0, 200));
       /* 언어도 같이 넘긴다 — 영문 화면에서 누른 링크가 국문으로 열리지 않도록 */
-      var lang = (document.documentElement.getAttribute("data-lang") || document.documentElement.lang || "ko");
+      var qs = "";
+      try { qs = (new URLSearchParams(location.search).get("lang") || "").toLowerCase(); } catch (e2) {}
+      var lang = qs || (document.documentElement.getAttribute("data-lang") || document.documentElement.lang || "ko");
       if (String(lang).toLowerCase().indexOf("en") === 0) u.searchParams.set("lang", "en");
       return u.href;
     } catch (e) { return base; }
@@ -1898,7 +1900,7 @@ python run.py --test</pre>
 })();
 </script>
 <script src="assets/batch-hitl.js?v=20261211a" defer></script>
-<script src="assets/i18n.js?v=20261211b" defer></script>
+<script src="assets/i18n.js?v=20261211c" defer></script>
 <script src="https://changgi.archives.ai.kr/hub/hub-nav.js" data-group="g1" defer></script>
 </body>
 </html>
