@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NARA-AI — AI 기반 국가기록물 지능형 검색·분류·활용 체계</title>
 <meta name="description" content="국가기록물의 수집·OCR·분류·메타데이터·비밀해제·검색을 잇는 11단계 AI 파이프라인. 5개 MCP 서버 47개 도구, BRM 17,634노드 분류체계, 다건 공문서 일괄 처리와 4대 HITL 게이트를 브라우저에서 바로 체험. 결재용 A4 1장 심의 요약 브리핑(.doc)·심의 회의록·공개·이관 통합 브리핑·인수인계 매뉴얼·법정 일정 .ics·목록 CSV를 담은 원클릭 이관·심의 통합 패키지(.zip, 무압축·UTF-8·외부 전송 0B)를 내려받습니다.">
-<meta name="theme-color" content="#070b12">
+<meta name="theme-color" content="#14110f">
 <meta property="og:title" content="NARA-AI — 국가기록물 지능형 검색·분류·활용 체계">
 <meta property="og:description" content="11단계 파이프라인 · 5개 MCP 서버 47개 도구 · BRM 17,634노드 · 다건 일괄 처리·4대 HITL 게이트 체험">
 <meta property="og:type" content="website">
@@ -17,23 +17,30 @@
 <style>
 html,body{touch-action:manipulation}
 
+  /* 2026-12-11 · 도록형 다크 에디토리얼 — changgi.archives.ai.kr 전시장과 같은 토큰.
+     금빛 한 줄(--gold)과 머리카락 굵기 테두리, 각진 모서리만 쓴다. 그라디언트·발광·유리 효과는 쓰지 않는다. */
   :root{
-    --bg:#070b12;
-    --bg-soft:#0b1018;
-    --surface:#0e141d;
-    --surface-2:#121a25;
-    --line:rgba(148,170,205,.14);
-    --line-strong:rgba(148,170,205,.26);
-    --text:#e8eef9;
-    --muted:#a6b4ca;
-    --dim:#8b9bb4;
-    --blue:#5b9bff;
-    --blue-deep:#2f6fe4;
-    --mint:#41e0b4;
-    --amber:#ffbe5c;
-    --rose:#ff7a8a;
-    --radius:18px;
+    --bg:#14110f;
+    --bg-soft:#191512;
+    --surface:#1d1916;
+    --surface-2:#231e19;
+    --line:rgba(242,236,223,.10);
+    --line-strong:rgba(230,189,114,.30);
+    --text:#f2ecdf;
+    --muted:#c9bfae;
+    --dim:#9d9182;
+    --gold:#e6bd72;
+    --gold-2:#c99b4f;
+    --olive:#a8ae5a;
+    --live:#8fd9b0;
+    --blue:#e6bd72;
+    --blue-deep:#c99b4f;
+    --mint:#8fd9b0;
+    --amber:#d9a45c;
+    --rose:#d97b7b;
+    --radius:2px;
     --max:1200px;
+    --serif:"Noto Serif KR","Noto Serif CJK KR",AppleMyungjo,"Nanum Myeongjo",serif;
     --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;
     --mono:"SFMono-Regular",ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,"D2Coding",monospace;
   }
@@ -41,84 +48,76 @@ html,body{touch-action:manipulation}
   html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
   body{
     margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
-    line-height:1.65;font-size:16px;letter-spacing:-0.01em;
+    line-height:1.78;font-size:16px;letter-spacing:-0.003em;
     word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased;
     overflow-x:hidden;
-  }
-  body::before{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-    background:
-      radial-gradient(900px 520px at 12% -8%,rgba(47,111,228,.22),transparent 70%),
-      radial-gradient(760px 480px at 88% 4%,rgba(65,224,180,.10),transparent 72%),
-      radial-gradient(700px 700px at 50% 120%,rgba(47,111,228,.10),transparent 70%);
   }
   img{max-width:100%;display:block}
   a{color:inherit;text-decoration:none}
   button{font-family:inherit}
-  h1,h2,h3,h4{margin:0;line-height:1.2;letter-spacing:-0.035em;font-weight:750}
+  h1,h2,h3,h4{font-family:var(--serif);margin:0;line-height:1.28;letter-spacing:-0.022em;font-weight:600}
+  h1 em,h2 em{font-style:normal;color:var(--gold)}
   p{margin:0}
-  ::selection{background:rgba(91,155,255,.32)}
-  :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+  ::selection{background:rgba(230,189,114,.28)}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:0}
   .skip{position:absolute;left:-9999px;top:0;background:#fff;color:#000;padding:10px 16px;z-index:100}
   .skip:focus{left:12px;top:12px}
   .wrap{width:min(var(--max),100% - 48px);margin-inline:auto;position:relative;z-index:1}
   .eyebrow{
-    font-size:12px;font-weight:650;letter-spacing:.16em;text-transform:uppercase;
-    color:var(--muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--gold);display:flex;align-items:center;gap:12px;flex-wrap:wrap;
   }
-  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(65,224,180,.14)}
+  .eyebrow .dot{width:34px;height:1px;border-radius:0;background:var(--gold);flex:none}
   .lead{color:var(--muted);font-size:clamp(15px,1.15vw,17px)}
 
   /* header */
   .site-header{
     position:sticky;top:0;z-index:50;
-    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-    background:rgba(7,11,18,.72);border-bottom:1px solid var(--line);
+    background:rgba(20,17,15,.94);border-bottom:1px solid var(--line);
   }
   .header-in{display:flex;align-items:center;gap:24px;height:66px}
-  .brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.02em;font-size:16px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:700;letter-spacing:-.01em;font-size:15.5px;font-family:var(--serif)}
   .brand .mark{
-    width:32px;height:32px;border-radius:9px;display:grid;place-items:center;
-    background:linear-gradient(150deg,#1c3f83,#0e1a30);border:1px solid rgba(91,155,255,.4);
-    font-size:11px;font-weight:800;color:#cfe0ff;letter-spacing:0
+    width:32px;height:32px;border-radius:0;display:grid;place-items:center;
+    background:transparent;border:1px solid var(--line-strong);
+    font-family:var(--serif);font-size:13px;font-weight:600;color:var(--gold);letter-spacing:0
   }
-  .brand small{display:block;font-size:10px;font-weight:600;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
-  .nav{display:flex;gap:4px;margin-left:8px;flex:1;min-width:0}
+  .brand small{display:block;font-family:var(--mono);font-size:9.5px;font-weight:400;color:var(--dim);letter-spacing:.16em;text-transform:uppercase}
+  .nav{display:flex;gap:2px;margin-left:8px;flex:1;min-width:0}
   .nav a{
-    font-size:13.5px;font-weight:600;color:var(--muted);padding:8px 12px;border-radius:9px;
-    transition:color .18s,background .18s;white-space:nowrap;
+    font-size:13px;font-weight:500;color:var(--muted);padding:8px 11px;border-radius:0;
+    transition:color .18s;white-space:nowrap;
   }
-  .nav a:hover{color:var(--text);background:rgba(148,170,205,.09)}
+  .nav a:hover{color:var(--gold);background:transparent}
   .header-actions{display:flex;align-items:center;gap:9px;flex-shrink:0}
   .btn{
-    display:inline-flex;align-items:center;gap:8px;border-radius:11px;font-weight:680;font-size:13.5px;
-    padding:10px 16px;border:1px solid transparent;cursor:pointer;transition:transform .16s,background .18s,border-color .18s,color .18s;
-    white-space:nowrap;line-height:1.2;
+    display:inline-flex;align-items:center;gap:8px;border-radius:0;font-weight:600;font-size:13.5px;
+    padding:10px 16px;border:1px solid transparent;cursor:pointer;transition:background .18s,border-color .18s,color .18s;
+    white-space:nowrap;line-height:1.2;letter-spacing:0;
   }
-  .btn:hover{transform:translateY(-1px)}
-  .btn-primary{background:linear-gradient(180deg,#2f6fe4,#1b56c4);color:#fff;box-shadow:0 8px 24px -12px rgba(91,155,255,.9)}
-  .btn-primary:hover{background:linear-gradient(180deg,#2b6ae0,#1748a8);box-shadow:0 10px 26px -12px rgba(91,155,255,1)}
-  .btn-ghost{background:rgba(148,170,205,.07);border-color:var(--line-strong);color:var(--text)}
-  .btn-ghost:hover{background:rgba(148,170,205,.13)}
-  .btn-sm{padding:8px 13px;font-size:12.5px;border-radius:9px}
-  .menu-btn{display:none;background:none;border:1px solid var(--line-strong);color:var(--text);border-radius:9px;padding:8px 10px;font-size:12px;cursor:pointer}
+  .btn-primary{background:var(--gold);color:#14110f;border-color:var(--gold)}
+  .btn-primary:hover{background:var(--gold-2);border-color:var(--gold-2);color:#14110f}
+  .btn-ghost{background:transparent;border-color:var(--line-strong);color:var(--text)}
+  .btn-ghost:hover{background:transparent;border-color:var(--gold);color:var(--gold)}
+  .btn-sm{padding:8px 13px;font-size:12.5px;border-radius:2px}
+  .menu-btn{display:none;background:none;border:1px solid var(--line-strong);color:var(--text);border-radius:2px;padding:8px 10px;font-size:12px;cursor:pointer}
 
   /* KO / EN 언어 전환 */
-  .lang-sw{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:10px;background:rgba(148,170,205,.05);padding:2px;gap:2px;flex-shrink:0}
+  .lang-sw{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:0;background:transparent;padding:0;gap:0;flex-shrink:0}
   .lang-btn{
-    appearance:none;background:transparent;border:0;border-radius:8px;color:var(--muted);cursor:pointer;
-    font-family:var(--font);font-size:12px;font-weight:750;letter-spacing:.06em;
+    appearance:none;background:transparent;border:0;border-radius:0;color:var(--muted);cursor:pointer;
+    font-family:var(--mono);font-size:11.5px;font-weight:500;letter-spacing:.1em;
     padding:6px 10px;min-width:38px;min-height:30px;line-height:1;
     display:inline-flex;align-items:center;justify-content:center;transition:background .18s,color .18s;
   }
-  .lang-btn:hover{color:var(--text);background:rgba(148,170,205,.12)}
-  .lang-btn.is-on{background:linear-gradient(180deg,#2f6fe4,#1b56c4);color:#fff;box-shadow:0 4px 12px -8px rgba(91,155,255,.9)}
+  .lang-btn:hover{color:var(--gold);background:transparent}
+  .lang-btn.is-on{background:var(--gold);color:#14110f}
 
   /* 영문 모드 안내 */
   .en-note{
-    display:none;margin:0 0 16px;padding:12px 15px;border-radius:12px;
-    border:1px solid rgba(91,155,255,.28);background:rgba(47,111,228,.10);
-    color:#c7d6ee;font-size:14px;line-height:1.65;
+    display:none;margin:0 0 16px;padding:12px 15px;border-radius:2px;
+    border:1px solid rgba(230,189,114,.28);background:transparent;
+    color:#e6dcc9;font-size:14px;line-height:1.65;
   }
   .en-note b{color:#fff}
   html[data-lang="en"] .en-note{display:block}
@@ -136,225 +135,225 @@ html,body{touch-action:manipulation}
   }
 
   /* hero */
-  .hero{padding:clamp(52px,7vw,92px) 0 clamp(40px,5vw,64px);position:relative}
+  .hero{padding:clamp(56px,7vw,104px) 0 clamp(40px,5vw,64px);position:relative}
   .hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.78fr);gap:clamp(24px,4vw,56px);align-items:start}
   h1.hero-title{
-    font-size:clamp(34px,4.5vw,60px);line-height:1.13;letter-spacing:-.045em;font-weight:800;
-    margin:18px 0 0;
+    font-family:var(--serif);font-size:clamp(32px,4.2vw,56px);line-height:1.24;letter-spacing:-.028em;font-weight:600;
+    margin:20px 0 0;
   }
   h1.hero-title em{
-    font-style:normal;color:#a8caff;
-    text-shadow:0 0 36px rgba(91,155,255,.4);
+    font-style:normal;color:var(--gold);
   }
-  .hero-lede{margin-top:20px;max-width:56ch;font-size:clamp(15px,1.2vw,17.5px);color:#a9b8d0}
-  .cta-row{display:flex;gap:11px;flex-wrap:wrap;margin-top:28px}
+  .hero-lede{margin-top:22px;max-width:52ch;font-size:clamp(15px,1.15vw,17px);color:var(--muted);line-height:1.8}
+  .cta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
   .cta-row .btn{padding:12px 20px;font-size:14px}
-  .meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:24px}
   .chip{
-    font-size:12px;font-weight:600;color:#b8c6dc;background:rgba(148,170,205,.08);
-    border:1px solid var(--line);border-radius:999px;padding:5px 11px;
+    font-family:var(--mono);font-size:11.5px;font-weight:400;color:var(--muted);background:transparent;
+    border:1px solid var(--line);border-radius:0;padding:5px 10px;letter-spacing:.02em;
   }
-  .chip b{color:#fff;font-weight:700}
+  .chip b{color:var(--gold);font-weight:500}
 
   .console{
-    background:linear-gradient(180deg,rgba(18,26,37,.96),rgba(10,15,23,.96));
-    border:1px solid var(--line-strong);border-radius:var(--radius);
-    box-shadow:0 30px 70px -40px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04);
+    background:var(--bg-soft);
+    border:1px solid var(--line);border-radius:0;
     overflow:hidden;
   }
   .console-bar{
     display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);
-    font-size:11.5px;color:var(--dim);font-family:var(--mono);letter-spacing:.02em;
+    font-size:11px;color:var(--dim);font-family:var(--mono);letter-spacing:.04em;
   }
-  .console-bar .lights{display:flex;gap:5px;margin-right:4px}
-  .console-bar .lights i{width:8px;height:8px;border-radius:50%;background:#2b3a4f;display:block}
-  .console-bar .lights i:nth-child(1){background:#3a4a63}
-  .console-bar .live{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mint)}
-  .console-bar .live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mint);animation:pulse 2.2s infinite}
-  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(65,224,180,.5)}50%{opacity:.55;box-shadow:0 0 0 5px rgba(65,224,180,0)}}
+  .console-bar .lights{display:none}
+  .console-bar .live{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--olive);letter-spacing:.14em}
+  .console-bar .live::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--olive)}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.55;}}
   .console-body{padding:16px 16px 18px;font-family:var(--mono);font-size:12.5px}
-  .kv{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;align-items:baseline}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:baseline}
   .kv dt{color:var(--dim);white-space:nowrap}
-  .kv dd{margin:0;color:#d7e2f3;text-align:right;font-variant-numeric:tabular-nums}
-  .kv dd.ok{color:var(--mint)}
+  .kv dd{margin:0;color:var(--text);text-align:right;font-variant-numeric:tabular-nums}
+  .kv dd.ok{color:var(--olive)}
   .console-foot{
-    margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);
-    color:var(--dim);font-size:13.5px;line-height:1.7;font-family:var(--font);
+    margin-top:16px;padding-top:14px;border-top:1px solid var(--line);
+    color:var(--dim);font-size:13px;line-height:1.75;font-family:var(--font);
   }
-  .console-foot a{color:var(--blue);border-bottom:1px solid rgba(91,155,255,.35)}
+  .console-foot a{color:var(--gold);border-bottom:1px solid var(--line-strong)}
 
   /* sections */
-  section.block{padding:clamp(56px,7vw,96px) 0;position:relative}
-  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:34px}
-  .sec-head h2{font-size:clamp(25px,2.9vw,38px);letter-spacing:-.04em}
-  .sec-head p{color:var(--muted);max-width:60ch;margin-top:12px;font-size:15px}
-  .sec-num{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.14em}
+  section.block{padding:clamp(56px,7vw,96px) 0;position:relative;border-top:1px solid var(--line)}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+  .sec-head h2{font-family:var(--serif);font-size:clamp(24px,2.7vw,36px);letter-spacing:-.022em;line-height:1.3;margin-top:10px}
+  .sec-head p{color:var(--muted);max-width:66ch;margin-top:12px;font-size:15px;line-height:1.85}
+  .sec-head p + p{margin-top:14px}
+  .sec-head p b{color:var(--text);font-weight:600}
+  .sec-num{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.2em;display:flex;align-items:center;gap:12px}
+  .sec-num::before{content:"";width:34px;height:1px;background:var(--gold);flex:none}
 
-  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
   .feature{
-    background:linear-gradient(180deg,rgba(18,26,37,.75),rgba(10,15,23,.6));
-    border:1px solid var(--line);border-radius:16px;padding:22px 22px 24px;position:relative;overflow:hidden;
-    transition:border-color .2s,transform .2s;
+    background:transparent;
+    border:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line);
+    border-radius:0;padding:24px 24px 26px;position:relative;overflow:hidden;
+    transition:background .2s;
   }
-  .feature:hover{border-color:rgba(91,155,255,.35);transform:translateY(-2px)}
+  .feature:nth-child(3n){border-right:0}
+  .feature:hover{background:var(--bg-soft)}
   .feature .ico{
-    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;margin-bottom:16px;
-    background:rgba(91,155,255,.12);border:1px solid rgba(91,155,255,.28);font-size:17px;
+    width:34px;height:34px;border-radius:0;display:grid;place-items:center;margin-bottom:16px;
+    background:transparent;border:1px solid var(--line-strong);font-size:15px;color:var(--gold);
   }
-  .feature h3{font-size:16.5px;margin-bottom:8px;letter-spacing:-.02em}
-  .feature p{color:var(--muted);font-size:15.5px;line-height:1.75}
-  .feature .metric{margin-top:14px;font-family:var(--mono);font-size:13px;color:#a8d5ff;letter-spacing:.02em;line-height:1.6}
+  .feature h3{font-family:var(--serif);font-size:16px;margin-bottom:8px;letter-spacing:-.01em;font-weight:600}
+  .feature p{color:var(--muted);font-size:15px;line-height:1.8}
+  .feature .metric{margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.02em;line-height:1.7}
 
   /* demo */
   .demo-shell{
-    border:1px solid var(--line-strong);border-radius:22px 22px var(--radius) var(--radius);overflow:hidden;
-    background:linear-gradient(180deg,rgba(14,20,29,.95),rgba(8,12,19,.95));
-    box-shadow:0 40px 80px -50px rgba(0,0,0,.9);
+    border:1px solid var(--line);border-radius:0;overflow:hidden;
+    background:var(--bg-soft);
   }
   .demo-top{
     display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);
-    background:rgba(148,170,205,.045);flex-wrap:wrap;
+    background:transparent;flex-wrap:wrap;
   }
-  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tabs{display:flex;gap:0;flex-wrap:wrap}
   .tab{
-    border:1px solid transparent;background:transparent;color:var(--muted);font-size:13px;font-weight:650;
-    padding:8px 14px;border-radius:9px;cursor:pointer;transition:.18s;display:inline-flex;align-items:center;gap:7px;
+    border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font-size:13px;font-weight:500;
+    padding:9px 14px;border-radius:0;cursor:pointer;transition:color .18s,border-color .18s;display:inline-flex;align-items:center;gap:7px;
   }
-  .tab:hover{color:var(--text);background:rgba(148,170,205,.08)}
-  .tab[aria-selected="true"]{background:rgba(91,155,255,.16);border-color:rgba(91,155,255,.38);color:#dce9ff}
-  .demo-status{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--dim);display:flex;align-items:center;gap:7px}
-  .demo-status .b{width:6px;height:6px;border-radius:50%;background:var(--dim)}
-  .demo-status.ok .b{background:var(--mint)}
+  .tab:hover{color:var(--gold);background:transparent}
+  .tab[aria-selected="true"]{background:transparent;border-color:var(--gold);color:var(--text)}
+  .demo-status{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim);display:flex;align-items:center;gap:7px;letter-spacing:.04em}
+  .demo-status .b{width:5px;height:5px;border-radius:50%;background:var(--dim)}
+  .demo-status.ok .b{background:var(--olive)}
   .demo-status.err .b{background:var(--rose)}
   .panel{padding:22px}
   .panel[hidden]{display:none}
   .field{display:flex;flex-direction:column;gap:7px;min-width:0}
-  .field label{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.02em}
+  .field label{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
   .field input,.field textarea,.field select{
-    width:100%;background:rgba(7,11,18,.7);border:1px solid var(--line-strong);color:var(--text);
-    border-radius:10px;padding:11px 13px;font-size:14px;font-family:inherit;transition:border-color .18s,box-shadow .18s;
+    width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);
+    border-radius:0;padding:11px 13px;font-size:14px;font-family:inherit;transition:border-color .18s;
   }
-  .field textarea{min-height:96px;resize:vertical;line-height:1.65}
-  .field input:focus,.field textarea:focus{border-color:rgba(91,155,255,.7);box-shadow:0 0 0 3px rgba(91,155,255,.14);outline:none}
-  .field input::placeholder,.field textarea::placeholder{color:#55647c}
+  .field textarea{min-height:96px;resize:vertical;line-height:1.7}
+  .field input:focus,.field textarea:focus{border-color:var(--gold);outline:1px solid var(--gold);outline-offset:0}
+  .field input::placeholder,.field textarea::placeholder{color:#7d7365}
   .row-input{display:flex;gap:10px;align-items:stretch}
   .row-input .field{flex:1}
   .row-input .btn{align-self:flex-end;height:44px}
-  .samples{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+  .samples{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
   .sample{
-    border:1px solid var(--line);background:rgba(148,170,205,.06);color:#b7c6dc;
-    border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;transition:.18s;
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    border-radius:0;padding:5px 11px;font-size:12px;cursor:pointer;transition:border-color .18s,color .18s;
   }
-  .sample:hover{border-color:rgba(91,155,255,.5);color:#fff;background:rgba(91,155,255,.12)}
+  .sample:hover{border-color:var(--gold);color:var(--gold);background:transparent}
   .out{margin-top:18px;min-height:120px}
-  .hint{color:var(--dim);font-size:15px;padding:22px 0;text-align:center;line-height:1.7}
+  .hint{color:var(--dim);font-size:15px;padding:22px 0;text-align:center;line-height:1.8}
   .result{
-    display:grid;grid-template-columns:auto 1fr;gap:16px;padding:14px 16px;border:1px solid var(--line);
-    border-radius:12px;background:rgba(148,170,205,.035);margin-bottom:9px;transition:border-color .2s;
+    display:grid;grid-template-columns:auto 1fr;gap:16px;padding:15px 16px;border:1px solid var(--line);border-left:2px solid var(--line-strong);
+    border-radius:0;background:transparent;margin-bottom:0;border-top:0;transition:border-color .2s;
   }
-  .result:hover{border-color:var(--line-strong)}
+  .result:hover{border-left-color:var(--gold)}
   .result .rank{font-family:var(--mono);font-size:12px;color:var(--dim);padding-top:2px}
-  .result h4{font-size:14.5px;letter-spacing:-.01em;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .result p{color:var(--muted);font-size:15px;line-height:1.7}
-  .result mark{background:rgba(91,155,255,.28);color:#fff;border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;box-shadow:inset 0 -2px 0 rgba(91,155,255,.55)}
+  .result h4{font-family:var(--serif);font-size:14.5px;letter-spacing:0;margin-bottom:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}
+  .result p{color:var(--muted);font-size:15px;line-height:1.8}
+  .result mark{background:transparent;color:var(--gold);border-radius:0;padding:0;border-bottom:1px solid var(--gold);box-decoration-break:clone;-webkit-box-decoration-break:clone;}
   .result .meta-line{display:flex;gap:10px;align-items:center;margin-top:9px;flex-wrap:wrap;font-size:11px;color:var(--dim);font-family:var(--mono)}
-  .bar{display:inline-block;height:4px;width:110px;border-radius:3px;background:rgba(148,170,205,.16);overflow:hidden;vertical-align:middle}
-  .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fe4,#41e0b4);border-radius:3px}
-  .tag{font-size:10.5px;font-weight:700;letter-spacing:.04em;border-radius:5px;padding:2px 6px;background:rgba(148,170,205,.12);color:#b7c6dc;text-transform:uppercase}
-  .tag.mint{background:rgba(65,224,180,.14);color:var(--mint)}
-  .tag.amber{background:rgba(255,190,92,.14);color:var(--amber)}
-  .tag.rose{background:rgba(255,122,138,.14);color:var(--rose)}
-  .tag.blue{background:rgba(91,155,255,.16);color:#9dc0ff}
+  .bar{display:inline-block;height:2px;width:110px;border-radius:0;background:transparent;overflow:hidden;vertical-align:middle}
+  .bar i{display:block;height:100%;background:var(--gold);border-radius:0}
+  .tag{font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.08em;border-radius:0;padding:2px 6px;background:transparent;border:1px solid var(--line);color:var(--muted);text-transform:uppercase}
+  .tag.mint{background:transparent;border-color:rgba(143,217,176,.4);color:var(--mint)}
+  .tag.amber{background:transparent;border-color:rgba(217,164,92,.4);color:var(--amber)}
+  .tag.rose{background:transparent;border-color:rgba(217,123,123,.4);color:var(--rose)}
+  .tag.blue{background:transparent;border-color:var(--line-strong);color:var(--gold)}
   .brm-path{
-    display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:#c6d4e8;
-    background:rgba(91,155,255,.07);border:1px solid rgba(91,155,255,.22);border-radius:10px;padding:10px 13px;margin-bottom:14px;
+    display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);
+    background:transparent;border:1px solid var(--line);border-radius:0;padding:10px 13px;margin-bottom:14px;
   }
-  .brm-path span.sep{color:#4d5f7a}
-  .brm-path b{color:#fff;font-weight:700}
-  .conf{font-family:var(--mono);font-size:12px;color:var(--mint)}
+  .brm-path span.sep{color:var(--dim)}
+  .brm-path b{color:var(--gold);font-weight:600}
+  .conf{font-family:var(--mono);font-size:12px;color:var(--olive)}
   .reason{
-    margin-top:12px;font-family:var(--mono);font-size:13px;line-height:1.8;color:#a4b6d0;
-    background:rgba(7,11,18,.6);border:1px solid var(--line);border-radius:10px;padding:12px 14px;white-space:pre-wrap;
+    margin-top:12px;font-family:var(--mono);font-size:12.5px;line-height:1.85;color:var(--muted);
+    background:var(--bg);border:1px solid var(--line);border-radius:0;padding:12px 14px;white-space:pre-wrap;
   }
-  .pii-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-  .pii-item{border:1px solid rgba(255,122,138,.3);background:rgba(255,122,138,.07);border-radius:9px;padding:8px 12px;font-size:14px}
-  .pii-item b{color:#ffd3d9;font-weight:700}
-  .pii-item code{font-family:var(--mono);color:#ffb3bd;font-size:11.5px}
-  .masked{font-family:var(--mono);font-size:14px;color:#d3e0f2;background:rgba(7,11,18,.6);border:1px dashed var(--line-strong);border-radius:10px;padding:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+  .pii-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .pii-item{border:1px solid rgba(217,123,123,.32);background:transparent;border-radius:0;padding:8px 12px;font-size:14px}
+  .pii-item b{color:#e6b6b6;font-weight:600}
+  .pii-item code{font-family:var(--mono);color:#d69d9d;font-size:11.5px}
+  .masked{font-family:var(--mono);font-size:13.5px;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:0;padding:13px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
   .err-box{
-    border:1px solid rgba(255,122,138,.35);background:rgba(255,122,138,.07);border-radius:10px;
-    padding:13px 15px;font-size:13px;color:#ffc9d0;
+    border:1px solid rgba(217,123,123,.35);background:transparent;border-radius:0;
+    padding:13px 15px;font-size:13px;color:#e6b6b6;
   }
-  .err-box a{color:#fff;border-bottom:1px solid rgba(255,255,255,.3)}
-  .demo-note{margin-top:16px;font-size:14.5px;color:var(--dim);line-height:1.75}
+  .err-box a{color:var(--text);border-bottom:1px solid var(--line-strong)}
+  .demo-note{margin-top:16px;font-size:14px;color:var(--dim);line-height:1.8}
 
   /* architecture */
   .arch{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:22px;align-items:start}
   .layers{display:flex;flex-direction:column;gap:9px}
   .layer{
-    text-align:left;background:rgba(14,20,29,.7);border:1px solid var(--line);border-radius:13px;
+    text-align:left;background:rgba(29,25,22,.7);border:1px solid var(--line);border-radius:2px;
     padding:14px 16px;cursor:pointer;transition:.2s;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;color:inherit;
   }
-  .layer:hover{border-color:var(--line-strong);background:rgba(20,29,42,.8)}
-  .layer[aria-pressed="true"]{border-color:rgba(91,155,255,.5);background:linear-gradient(100deg,rgba(47,111,228,.18),rgba(14,20,29,.7))}
+  .layer:hover{border-color:var(--line-strong);background:rgba(35,30,25,.8)}
+  .layer[aria-pressed="true"]{border-color:rgba(230,189,114,.5);background:transparent}
   .layer .ln{font-family:var(--mono);font-size:11px;color:var(--dim)}
   .layer .ltext{display:block;min-width:0}
   .layer .lh{display:block;font-size:14.5px;letter-spacing:-.01em;font-weight:700;line-height:1.35}
-  .layer .lp{display:block;font-size:13.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+  .layer .lp{display:block;font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.65}
   .layer .arrow{color:var(--dim);font-size:13px}
-  .layer[aria-pressed="true"] .arrow{color:var(--blue)}
+  .layer[aria-pressed="true"] .arrow{color:var(--gold)}
   .layer-detail{
-    border:1px solid var(--line-strong);border-radius:16px;padding:22px;background:linear-gradient(180deg,rgba(18,26,37,.85),rgba(9,14,21,.9));
+    border:1px solid var(--line);border-radius:0;padding:24px;background:transparent;
     min-height:100%;
   }
   .layer-detail h3{font-size:19px;margin-bottom:6px}
-  .layer-detail .sub{font-size:12.5px;color:var(--dim);font-family:var(--mono);margin-bottom:16px}
+  .layer-detail .sub{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.08em;margin-bottom:18px;text-transform:uppercase}
   .layer-detail ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
-  .layer-detail li{display:grid;grid-template-columns:auto 1fr;gap:11px;font-size:15.5px;color:#c3d1e6;line-height:1.65}
-  .layer-detail li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--blue);margin-top:9px}
-  .layer-detail .paths{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px}
-  .layer-detail .paths code{font-family:var(--mono);font-size:11.5px;color:#8fb6f0}
+  .layer-detail li{display:grid;grid-template-columns:auto 1fr;gap:11px;font-size:15px;color:var(--muted);line-height:1.8}
+  .layer-detail li::before{content:"";width:5px;height:5px;border-radius:0;background:var(--gold);margin-top:10px}
+  .layer-detail .paths{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+  .layer-detail .paths code{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
   .flow{
-    margin-top:26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch;
+    margin-top:26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;align-items:stretch;border-top:1px solid var(--line);border-left:1px solid var(--line);
   }
   .flow .node{
-    border:1px solid var(--line);border-radius:11px;padding:12px 10px;text-align:center;background:rgba(148,170,205,.04);
-    font-size:12px;color:#b9c8de;display:flex;flex-direction:column;gap:4px;justify-content:center;
+    border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:14px 10px;text-align:center;background:transparent;
+    font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:5px;justify-content:center;
   }
-  .flow .node b{font-size:11px;color:var(--dim);font-family:var(--mono);font-weight:600}
+  .flow .node b{font-family:var(--mono);font-size:10px;color:var(--gold);font-weight:500;letter-spacing:.1em}
 
   /* pipeline */
-  .pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;counter-reset:step}
+  .pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;counter-reset:step}
   .step{
-    position:relative;border:1px solid var(--line);border-radius:13px;padding:15px 14px 14px;background:rgba(14,20,29,.72);
+    position:relative;border:1px solid var(--line);border-radius:0;padding:15px 14px 14px;background:transparent;
     display:flex;flex-direction:column;gap:6px;min-height:104px;
   }
-  .step .n{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.1em}
-  .step b{font-size:13.5px;letter-spacing:-.01em;font-weight:700}
-  .step span{font-size:14px;color:var(--muted);line-height:1.6}
-  .step.hitl{border-color:rgba(255,190,92,.42);background:linear-gradient(180deg,rgba(255,190,92,.09),rgba(14,20,29,.72))}
+  .step .n{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.12em}
+  .step b{font-size:13.5px;letter-spacing:0;font-weight:600}
+  .step span{font-size:14px;color:var(--muted);line-height:1.7}
+  .step.hitl{border-color:var(--line);border-left:2px solid var(--amber);background:transparent}
   .step.hitl .n{color:var(--amber)}
-  .hitl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px}
-  .gate{border:1px solid rgba(255,190,92,.26);border-radius:12px;padding:15px;background:rgba(255,190,92,.05)}
-  .gate b{display:block;font-size:13.5px;margin-bottom:4px}
-  .gate p{font-size:15px;color:var(--muted);line-height:1.65}
-  .gate code{font-family:var(--mono);font-size:12.5px;color:var(--amber);display:inline-block;margin-top:7px}
+  .hitl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:26px;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .gate{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:15px;background:transparent}
+  .gate b{display:block;font-family:var(--serif);font-size:13.5px;margin-bottom:5px;font-weight:600}
+  .gate p{font-size:14.5px;color:var(--muted);line-height:1.75}
+  .gate code{font-family:var(--mono);font-size:12px;color:var(--amber);display:inline-block;margin-top:7px}
 
   /* mcp table */
-  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:rgba(10,15,23,.5)}
+  .table-wrap{overflow-x:auto;border:0;border-top:1px solid var(--line-strong);border-radius:0;background:transparent}
   table.mcp{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
   table.mcp th{
-    text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
-    padding:13px 16px;border-bottom:1px solid var(--line);font-weight:650;background:rgba(148,170,205,.04);white-space:nowrap;
+    text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
+    padding:12px 16px;border-bottom:1px solid var(--line);font-weight:400;background:transparent;white-space:nowrap;
   }
-  table.mcp td{padding:15px 16px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6}
+  table.mcp td{padding:16px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.7}
   table.mcp tr:last-child td{border-bottom:none}
-  table.mcp tr:hover td{background:rgba(148,170,205,.03)}
-  table.mcp .srv{font-weight:700;color:#fff;white-space:nowrap}
-  table.mcp .srv small{display:block;font-weight:500;font-size:10.5px;color:var(--dim);font-family:var(--mono);letter-spacing:.02em;margin-top:3px}
-  table.mcp .tools{display:flex;flex-wrap:wrap;gap:5px}
-  table.mcp .tools span{font-family:var(--mono);font-size:10.5px;color:#9fb4d2;background:rgba(148,170,205,.08);border-radius:5px;padding:2px 6px}
-  table.mcp .count{font-family:var(--mono);color:var(--mint);font-size:12px;white-space:nowrap}
+  table.mcp tr:hover td{background:var(--bg-soft)}
+  table.mcp .srv{font-family:var(--serif);font-weight:600;color:var(--text);white-space:nowrap}
+  table.mcp .srv small{display:block;font-weight:400;font-size:10px;color:var(--dim);font-family:var(--mono);letter-spacing:.04em;margin-top:4px}
+  table.mcp .tools{display:flex;flex-wrap:wrap;gap:4px}
+  table.mcp .tools span{font-family:var(--mono);font-size:10px;color:var(--dim);background:transparent;border:1px solid var(--line);border-radius:0;padding:2px 6px}
+  table.mcp .count{font-family:var(--mono);color:var(--gold);font-size:12px;white-space:nowrap}
 
   /* mcp 설정 복사 · 모바일 카드형 */
   .mcp-tools-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-14px 0 16px}
@@ -365,13 +364,13 @@ html,body{touch-action:manipulation}
   .cfg-btns{display:flex;flex-wrap:wrap;gap:6px}
   .copy-btn{
     display:inline-flex;align-items:center;justify-content:center;gap:5px;
-    min-width:44px;min-height:44px;padding:6px 10px;border-radius:9px;cursor:pointer;
-    font-family:var(--mono);font-size:11.5px;font-weight:650;letter-spacing:.02em;
-    color:#cfe0ff;background-color:rgba(91,155,255,.12);border:1px solid rgba(91,155,255,.32);
+    min-width:44px;min-height:44px;padding:6px 10px;border-radius:0;cursor:pointer;
+    font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.04em;
+    color:var(--muted);background-color:transparent;border:1px solid var(--line-strong);
     transition:background-color .15s,border-color .15s,color .15s;
   }
-  .copy-btn:hover{background-color:rgba(91,155,255,.22);border-color:rgba(91,155,255,.52);color:#eaf2ff}
-  .copy-btn.copied{background-color:rgba(65,224,180,.16);border-color:rgba(65,224,180,.46);color:#b9f4e3}
+  .copy-btn:hover{background-color:transparent;border-color:var(--gold);color:var(--gold)}
+  .copy-btn.copied{background-color:transparent;border-color:var(--olive);color:var(--olive)}
   table.mcp{min-width:700px}
   table.mcp .cfg{white-space:nowrap}
   table.mcp .cfg .cfg-btns{flex-wrap:nowrap}
@@ -382,84 +381,88 @@ html,body{touch-action:manipulation}
   .mcp-cards{grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:12px}
   .mcp-card{
     display:flex;flex-direction:column;gap:11px;min-width:0;
-    border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;
-    background:linear-gradient(180deg,rgba(18,26,37,.92),rgba(10,15,23,.92));
+    border:1px solid var(--line);border-radius:0;padding:16px 16px 14px;
+    background:transparent;
   }
   .mcp-card-top{display:flex;align-items:flex-start;gap:9px;min-width:0}
   .mcp-card-num{
     flex:none;font-family:var(--mono);font-size:11px;line-height:1.5;color:var(--dim);
-    border:1px solid var(--line-strong);border-radius:6px;padding:2px 6px;
+    border:1px solid var(--line-strong);border-radius:2px;padding:2px 6px;
   }
   .mcp-card-name{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
-  .mcp-card-name b{font-size:15.5px;line-height:1.35;letter-spacing:-.01em;color:#fff;font-weight:750}
-  .mcp-card-name code{font-family:var(--mono);font-size:11.5px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
+  .mcp-card-name b{font-family:var(--serif);font-size:15.5px;line-height:1.35;letter-spacing:0;color:var(--text);font-weight:600}
+  .mcp-card-name code{font-family:var(--mono);font-size:11px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere}
   .mcp-card-count{
-    flex:none;margin-left:auto;white-space:nowrap;font-family:var(--mono);font-size:11.5px;
-    color:var(--mint);background-color:rgba(65,224,180,.1);border:1px solid rgba(65,224,180,.34);
-    border-radius:999px;padding:3px 9px;line-height:1.5;
+    flex:none;margin-left:auto;white-space:nowrap;font-family:var(--mono);font-size:11px;
+    color:var(--gold);background-color:transparent;border:1px solid var(--line-strong);
+    border-radius:0;padding:3px 8px;line-height:1.5;
   }
-  .mcp-card-role{font-size:15px;line-height:1.6;color:var(--muted)}
-  .mcp-card .tools{display:flex;flex-wrap:wrap;gap:5px}
+  .mcp-card-role{font-size:14.5px;line-height:1.75;color:var(--muted)}
+  .mcp-card .tools{display:flex;flex-wrap:wrap;gap:4px}
   .mcp-card .tools span{
-    font-family:var(--mono);font-size:11px;line-height:1.6;color:#9fb4d2;
-    background-color:rgba(148,170,205,.08);border-radius:5px;padding:3px 7px;
+    font-family:var(--mono);font-size:10.5px;line-height:1.6;color:var(--dim);
+    background-color:transparent;border:1px solid var(--line);border-radius:0;padding:3px 7px;
   }
   .mcp-card .cfg-btns{margin-top:auto;padding-top:3px}
   .mcp-card .copy-btn{min-width:64px;font-size:12.5px}
   .mcp-foot{margin-top:16px;font-size:14px;line-height:1.75;color:var(--dim)}
-  .mcp-foot code{font-family:var(--mono);font-size:12.5px;color:#8fb6f0}
+  .mcp-foot code{font-family:var(--mono);font-size:12.5px;color:#e0c48c}
   .mcp-toast{
     position:fixed;left:50%;bottom:26px;z-index:80;width:max-content;max-width:calc(100vw - 32px);
-    display:flex;align-items:center;gap:9px;padding:12px 18px;border-radius:12px;
-    border:1px solid rgba(65,224,180,.42);background-color:#101a20;
-    color:#e8eef9;font-size:14.5px;font-weight:600;line-height:1.45;
-    box-shadow:0 18px 40px -18px rgba(0,0,0,.9);
+    display:flex;align-items:center;gap:9px;padding:12px 18px;border-radius:2px;
+    border:1px solid rgba(143,217,176,.42);background-color:#1d1916;
+    color:#f2ecdf;font-size:14.5px;font-weight:600;line-height:1.45;
+    
     opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,14px);
     transition:opacity .16s,transform .16s,visibility .16s;
   }
   .mcp-toast i{
     flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;
-    background-color:rgba(65,224,180,.16);color:#41e0b4;font-style:normal;font-size:11.5px;font-weight:700;
+    background-color:transparent;color:#8fd9b0;font-style:normal;font-size:11.5px;font-weight:700;
   }
   .mcp-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 
   /* perf + compliance */
   .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
-  .panel-card{border:1px solid var(--line);border-radius:16px;background:rgba(14,20,29,.65);padding:22px}
-  .panel-card h3{font-size:16px;margin-bottom:16px;display:flex;align-items:center;gap:9px}
-  .perf-row{display:grid;grid-template-columns:1.15fr 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .panel-card{border:1px solid var(--line);border-radius:0;background:transparent;padding:24px}
+  .panel-card h3{font-family:var(--serif);font-size:16px;margin-bottom:18px;display:flex;align-items:center;gap:9px;font-weight:600}
+  .perf-row{display:grid;grid-template-columns:1.15fr 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
   .perf-row:last-child{border-bottom:none}
-  .perf-row .goal{font-family:var(--mono);font-size:12px;color:var(--mint);white-space:nowrap}
-  .perf-track{height:5px;border-radius:3px;background:rgba(148,170,205,.14);overflow:hidden}
-  .perf-track i{display:block;height:100%;background:linear-gradient(90deg,#2f6fe4,#41e0b4);border-radius:3px}
-  .comp{display:flex;flex-direction:column;gap:10px}
-  .comp-item{border-left:2px solid rgba(91,155,255,.5);padding:2px 0 2px 13px}
-  .comp-item b{font-size:13.5px}
-  .comp-item span{font-size:11px;color:var(--dim);font-family:var(--mono);margin-left:8px}
-  .comp-item p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.6}
+  .perf-row .goal{font-family:var(--mono);font-size:11.5px;color:var(--olive);white-space:nowrap}
+  .perf-track{height:2px;border-radius:0;background:transparent;overflow:hidden}
+  .perf-track i{display:block;height:100%;background:var(--gold);border-radius:0}
+  .comp{display:flex;flex-direction:column;gap:12px}
+  .comp-item{border-left:1px solid var(--line-strong);padding:2px 0 2px 14px}
+  .comp-item b{font-size:13.5px;font-weight:600}
+  .comp-item span{font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-left:8px;letter-spacing:.04em}
+  .comp-item p{font-size:14.5px;color:var(--muted);margin-top:4px;line-height:1.75}
 
   /* start */
   .start-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
-  .code-card{border:1px solid var(--line-strong);border-radius:14px;overflow:hidden;background:#060a10}
-  .code-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:var(--dim)}
-  .code-head .copy{margin-left:auto;background:rgba(148,170,205,.1);border:1px solid var(--line);color:#b7c6dc;border-radius:7px;padding:4px 9px;font-size:11px;cursor:pointer;font-family:var(--font)}
-  .code-head .copy:hover{background:rgba(148,170,205,.18);color:#fff}
-  pre{margin:0;padding:16px;overflow-x:auto;font-family:var(--mono);font-size:13.5px;line-height:1.85;color:#d0ddec}
-  pre .cm{color:#8697b1}
-  pre .k{color:#8fb6f0}
-  pre .s{color:#8fe3c5}
+  .code-card{border:1px solid var(--line);border-radius:0;overflow:hidden;background:var(--bg)}
+  .code-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em}
+  .code-head .copy{margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:0;padding:4px 9px;font-size:11px;cursor:pointer;font-family:var(--mono)}
+  .code-head .copy:hover{background:transparent;border-color:var(--gold);color:var(--gold)}
+  pre{margin:0;padding:16px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.9;color:#e8dfce}
+  pre .cm{color:#8d8577}
+  pre .k{color:var(--gold)}
+  pre .s{color:var(--olive)}
 
-  footer{border-top:1px solid var(--line);padding:44px 0 40px;margin-top:20px;position:relative;z-index:1}
-  .foot-grid{display:grid;grid-template-columns:1.45fr 1fr 1fr 1fr 1.25fr;gap:26px}
-  .foot-grid h4{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
-  .foot-grid a{display:block;font-size:14.5px;color:var(--muted);padding:5px 0;transition:color .16s;line-height:1.5}
-  .foot-grid a:hover{color:var(--text)}
-  .foot-brand p{font-size:15px;color:var(--dim);margin-top:12px;max-width:36ch;line-height:1.7}
-  .foot-note{font-size:13.5px;color:var(--dim);line-height:1.75;margin:0}
-  .foot-ver{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-family:var(--mono);font-size:12.5px;color:#a8b8cf;
-    border:1px solid var(--line);border-radius:999px;padding:4px 11px;letter-spacing:.02em}
-  .foot-ver i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(65,224,180,.14)}
-  .foot-bottom{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--dim)}
+  footer{border-top:1px solid var(--line-strong);padding:48px 0 40px;margin-top:20px;position:relative;z-index:1}
+  .foot-suite{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:0 0 22px;margin:0 0 26px;border-bottom:1px solid var(--line)}
+  .foot-suite .k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+  .foot-suite a{font-size:13px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:1px;transition:color .16s,border-color .16s}
+  .foot-suite a:hover{color:var(--gold);border-color:var(--gold)}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1.3fr;gap:28px}
+  .foot-grid h4{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;font-weight:400}
+  .foot-grid a{display:block;font-size:14px;color:var(--muted);padding:5px 0;transition:color .16s;line-height:1.6}
+  .foot-grid a:hover{color:var(--gold)}
+  .foot-brand p{font-size:14px;color:var(--dim);margin-top:14px;max-width:36ch;line-height:1.8}
+  .foot-note{font-size:13px;color:var(--dim);line-height:1.8;margin:0}
+  .foot-ver{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-family:var(--mono);font-size:11px;color:var(--dim);
+    border:1px solid var(--line);border-radius:0;padding:4px 10px;letter-spacing:.06em}
+  .foot-ver i{width:5px;height:5px;border-radius:50%;background:var(--olive)}
+  .foot-bottom{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--dim)}
 
   .reveal{opacity:0;transform:translateY(14px);transition:opacity .28s cubic-bezier(.2,.7,.2,1),transform .28s cubic-bezier(.2,.7,.2,1)}
   .reveal.in{opacity:1;transform:none}
@@ -479,7 +482,7 @@ html,body{touch-action:manipulation}
     .nav{display:none}
     .nav.open{
       display:flex;position:absolute;left:0;right:0;top:66px;flex-direction:column;gap:2px;
-      background:#0a1018;border-bottom:1px solid var(--line);padding:10px 12px;
+      background:#191512;border-bottom:1px solid var(--line);padding:10px 12px;
     }
     .menu-btn{display:inline-flex}
     .header-actions .btn-ghost{display:none}
@@ -507,6 +510,8 @@ html,body{touch-action:manipulation}
     .field input,.field select,.field textarea{min-height:44px;font-size:15px}
     .row-input .btn{min-height:44px}
     .foot-grid a{display:flex;align-items:center;min-height:44px;padding:9px 0;font-size:15px}
+    .foot-suite{gap:6px 14px}
+    .foot-suite a{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
     .foot-grid h4{margin-bottom:4px}
     .foot-brand a.brand{display:inline-flex}
     .nav a{min-height:44px;display:flex;align-items:center}
@@ -528,21 +533,21 @@ html,body{touch-action:manipulation}
     *,*::before,*::after{animation:none !important;transition:none !important}
     .reveal{opacity:1 !important;transform:none !important}
   }
-/* 🔗 기록관리 3도구 — ?q= 로 넘어온 질의 · 결과에서 법령 챗봇·보존기간 판정기로 이어 본다 */
-.xhand{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;padding-top:12px;border-top:1px dashed var(--line)}
-.xhand .xhand-k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-.xhand a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid rgba(91,155,255,.45);border-radius:999px;
-  background:rgba(91,155,255,.10);color:#dbe6f5;font-size:13.5px;font-weight:700;text-decoration:none;
-  transition:border-color .18s,background-color .18s,color .18s}
-.xhand a:hover{border-color:var(--mint);background:rgba(65,224,180,.12);color:#fff}
-.xhand a.alt{border-color:var(--line-strong);background:transparent;font-weight:600}
-.handoff-rec{border:1px solid rgba(65,224,180,.45);border-radius:12px;background:rgba(65,224,180,.07);padding:12px 16px;margin:0 0 14px}
-.handoff-rec .k{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mint)}
-.handoff-rec p{margin:6px 0 0;font-size:14.5px;color:var(--muted);line-height:1.75}
-.handoff-rec b{color:#eaf3ff}
+/* 기록관리 3도구 — ?q= 로 넘어온 질의 · 결과에서 법령 챗봇·보존기간 판정기로 이어 본다 */
+.xhand{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.xhand .xhand-k{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.xhand a{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:1px solid var(--line-strong);border-radius:0;
+  background:transparent;color:var(--text);font-size:13px;font-weight:500;text-decoration:none;
+  transition:border-color .18s,color .18s}
+.xhand a:hover{border-color:var(--gold);background:transparent;color:var(--gold)}
+.xhand a.alt{border-color:var(--line);background:transparent;font-weight:500;color:var(--muted)}
+.handoff-rec{border:1px solid var(--line);border-left:2px solid var(--olive);border-radius:0;background:transparent;padding:12px 16px;margin:0 0 16px}
+.handoff-rec .k{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--olive)}
+.handoff-rec p{margin:6px 0 0;font-size:14px;color:var(--muted);line-height:1.8}
+.handoff-rec b{color:var(--text)}
 @media (prefers-reduced-motion:reduce){.xhand a{transition:none}}
 </style>
-<link rel="stylesheet" href="assets/batch-hitl.css?v=20261206g">
+<link rel="stylesheet" href="assets/batch-hitl.css?v=20261211a">
 
 <!-- P0 공유·검색 보강 (2026-12-08): OG 이미지·canonical -->
 <meta property="og:image" content="https://nara-ai-project.archives.ai.kr/og.png">
@@ -705,9 +710,9 @@ html,body{touch-action:manipulation}
       <div class="demo-shell reveal">
         <div class="demo-top">
           <div class="tabs" role="tablist" aria-label="데모 종류">
-            <button class="tab" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="true" data-panel="search">⌕ 검색</button>
-            <button class="tab" role="tab" id="tab-classify" aria-controls="panel-classify" aria-selected="false" tabindex="-1" data-panel="classify">▤ 분류</button>
-            <button class="tab" role="tab" id="tab-pii" aria-controls="panel-pii" aria-selected="false" tabindex="-1" data-panel="pii">⚖ 개인정보 탐지</button>
+            <button class="tab" role="tab" id="tab-search" aria-controls="panel-search" aria-selected="true" data-panel="search">검색</button>
+            <button class="tab" role="tab" id="tab-classify" aria-controls="panel-classify" aria-selected="false" tabindex="-1" data-panel="classify">분류</button>
+            <button class="tab" role="tab" id="tab-pii" aria-controls="panel-pii" aria-selected="false" tabindex="-1" data-panel="pii">개인정보 탐지</button>
           </div>
           <span class="demo-status" id="demoStatus"><i class="b" aria-hidden="true"></i><span id="demoStatusText">API 연결 확인 중…</span></span>
         </div>
@@ -785,11 +790,11 @@ html,body{touch-action:manipulation}
       <div class="sec-head reveal">
         <div>
           <p class="sec-num">03 / BATCH PIPELINE</p>
-          <h2 id="batchTitle">📋 다건 공문서 일괄 파이프라인 체험</h2>
+          <h2 id="batchTitle">다건 공문서 일괄 파이프라인 체험</h2>
           <p>공공기관 실무 문서 5건을 한 번에 넣으면 BRM 대›중›소기능 분류, 개인정보 탐지·마스킹, 공개 판정 초안을 문서별로 만들어 표에 정리합니다. 라이브 API에 병렬로 요청하고, 연결이 막히면 내장 실측 스냅숏으로 폴백합니다.</p>
-          <p>결과 표 위의 <b>📊 판정 분포 요약 바</b>는 공개·부분공개·비공개와 보존기간(영구~3년) 분포를 100% 누적 막대와 건수·비율로 한눈에 보여 주며, 막대 조각이나 범례를 누르면 그 조건의 기록물만 표에 남습니다. 판정 결과는 표와 CSV 외에 <b>📑 종합 검토 보고서(.doc)</b> · <b>📄 공문서 보고서(.doc)</b> · <b>📋 기록물 이관 사전 점검 체크리스트(.doc)</b>로 바로 내려받을 수 있습니다 — 종합 검토 보고서는 BRM Top 3 분류 결과·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태를 분포 요약과 함께 한 문서에 모은 A4 서식이고, 체크리스트는 4대 게이트·개인정보 비식별 검증 통과 여부와 이관 판정을 더합니다. 세 문서 모두 브라우저 안에서만 생성되어 외부로 전송되지 않습니다. 여기에 처리과 기록물관리 담당자가 교체될 때 쓰는 <b>🧾 인수인계 매뉴얼(.doc)</b>이 더해집니다 — 인계 목록·미확정 G1~G4 대기 건·법정 기한·결재란을 A4 한 건에 모읍니다.</p>
-          <p>결과 표 아래의 <b>📅 보존기간·이관 예정 일정표</b>는 생산연도와 보존기간(영구·준영구·30년·10년·5년·3년·1년)으로 <b>기록관 이관 · 영구기록물관리기관 이관 · 평가·폐기</b> 도래일을 계산해 건별로 보여 주고, 같은 일정을 <b>📅 일정 캘린더(.ics)</b>로 한 번에 내려받아 Outlook · Google · Apple 캘린더에 그대로 넣을 수 있습니다 — RFC 5545 표준 UTF-8(CRLF) 파일을 브라우저 안에서 만들고, 일정마다 <b>7일 전·1일 전 알림</b>을 넣으며 외부 전송은 0건입니다. 이 판정 결과와 G1~G4 확정 상태를 그대로 옮긴 <b>🧾 처리과 기록물관리 담당자 인수인계 매뉴얼(.doc)</b>도 같은 자리에서 내려받을 수 있습니다.</p>
-          <p>그 위의 <b>🔐 비공개 사유 × 보존기간 교차 요약</b>은 정보공개법 제9조 제1항의 8개 비공개 사유와 보존기간을 교차해, 어느 사유로 몇 건이 몇 년 보존되는지를 한 표로 보여 줍니다. 사유를 확인하지 못한 비공개 건은 따로 모아 G3 재검토 대상으로 표시합니다. 이 공개 판정·교차표·처분 일정·HITL 상태를 한 문서에 모은 <b>📊 공개·이관 통합 브리핑(.doc)</b>은 기록관장·기관 보고용 A4 서식으로 바로 내려받을 수 있습니다.</p>
+          <p>결과 표 위의 <b>판정 분포 요약 바</b>는 공개·부분공개·비공개와 보존기간(영구~3년) 분포를 100% 누적 막대와 건수·비율로 한눈에 보여 주며, 막대 조각이나 범례를 누르면 그 조건의 기록물만 표에 남습니다. 판정 결과는 표와 CSV 외에 <b>종합 검토 보고서(.doc)</b> · <b>공문서 보고서(.doc)</b> · <b>기록물 이관 사전 점검 체크리스트(.doc)</b>로 바로 내려받을 수 있습니다 — 종합 검토 보고서는 BRM Top 3 분류 결과·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태를 분포 요약과 함께 한 문서에 모은 A4 서식이고, 체크리스트는 4대 게이트·개인정보 비식별 검증 통과 여부와 이관 판정을 더합니다. 세 문서 모두 브라우저 안에서만 생성되어 외부로 전송되지 않습니다. 여기에 처리과 기록물관리 담당자가 교체될 때 쓰는 <b>인수인계 매뉴얼(.doc)</b>이 더해집니다 — 인계 목록·미확정 G1~G4 대기 건·법정 기한·결재란을 A4 한 건에 모읍니다.</p>
+          <p>결과 표 아래의 <b>보존기간·이관 예정 일정표</b>는 생산연도와 보존기간(영구·준영구·30년·10년·5년·3년·1년)으로 <b>기록관 이관 · 영구기록물관리기관 이관 · 평가·폐기</b> 도래일을 계산해 건별로 보여 주고, 같은 일정을 <b>일정 캘린더(.ics)</b>로 한 번에 내려받아 Outlook · Google · Apple 캘린더에 그대로 넣을 수 있습니다 — RFC 5545 표준 UTF-8(CRLF) 파일을 브라우저 안에서 만들고, 일정마다 <b>7일 전·1일 전 알림</b>을 넣으며 외부 전송은 0건입니다. 이 판정 결과와 G1~G4 확정 상태를 그대로 옮긴 <b>처리과 기록물관리 담당자 인수인계 매뉴얼(.doc)</b>도 같은 자리에서 내려받을 수 있습니다.</p>
+          <p>그 위의 <b>비공개 사유 × 보존기간 교차 요약</b>은 정보공개법 제9조 제1항의 8개 비공개 사유와 보존기간을 교차해, 어느 사유로 몇 건이 몇 년 보존되는지를 한 표로 보여 줍니다. 사유를 확인하지 못한 비공개 건은 따로 모아 G3 재검토 대상으로 표시합니다. 이 공개 판정·교차표·처분 일정·HITL 상태를 한 문서에 모은 <b>공개·이관 통합 브리핑(.doc)</b>은 기록관장·기관 보고용 A4 서식으로 바로 내려받을 수 있습니다.</p>
         </div>
       </div>
 
@@ -847,7 +852,7 @@ html,body{touch-action:manipulation}
 
           <div class="dist" id="batchDist" aria-label="다건 일괄 판정 분포 요약" hidden>
             <div class="dist-head">
-              <p class="dist-title"><span class="k">DISTRIBUTION</span>📊 판정 분포 요약<b id="distTotal">0건</b></p>
+              <p class="dist-title"><span class="k">DISTRIBUTION</span>판정 분포 요약<b id="distTotal">0건</b></p>
               <p class="dist-note">막대 조각이나 범례를 누르면 그 조건의 기록물만 표에 남습니다 · 다시 누르면 해제</p>
             </div>
             <div class="dist-row">
@@ -873,7 +878,7 @@ html,body{touch-action:manipulation}
 
           <div class="discm" id="discMatrix" aria-live="polite" hidden>
             <div class="discm-head">
-              <p class="discm-title"><span class="k">DISCLOSURE × RETENTION</span>🔐 비공개 사유 × 보존기간 교차 요약<b id="discmTotal">0건</b></p>
+              <p class="discm-title"><span class="k">DISCLOSURE × RETENTION</span>비공개 사유 × 보존기간 교차 요약<b id="discmTotal">0건</b></p>
               <p class="discm-note">정보공개법 제9조 제1항의 <b>8개 비공개 사유</b>와 보존기간을 교차한 표입니다. 사유나 칸을 누르면 해당 기록물과 근거가 아래에 펼쳐집니다. 사유 후보는 AI 초안이며, 최종 특정은 G3 공개 심사에서 사람이 확정합니다.</p>
             </div>
             <div class="discm-chips" id="discmChips"></div>
@@ -891,8 +896,8 @@ html,body{touch-action:manipulation}
 
           <div class="sched" id="retSchedule" aria-live="polite" hidden>
             <div class="sched-head">
-              <p class="sched-title"><span class="k">DISPOSITION SCHEDULE</span>📅 보존기간·이관 예정 일정표<b id="schedTotal">0건</b></p>
-              <p class="sched-note">생산연도·보존기간으로 <b>기록관 이관 · 영구기록물관리기관 이관 · 평가·폐기</b> 도래일을 계산합니다. 표의 일정은 <b>📅 일정 캘린더 (.ics)</b>로 한 번에 내려받아 Outlook · Google 캘린더 · Apple 캘린더에 그대로 넣을 수 있습니다 — 일정마다 7일 전·1일 전 알림이 붙습니다.</p>
+              <p class="sched-title"><span class="k">DISPOSITION SCHEDULE</span>보존기간·이관 예정 일정표<b id="schedTotal">0건</b></p>
+              <p class="sched-note">생산연도·보존기간으로 <b>기록관 이관 · 영구기록물관리기관 이관 · 평가·폐기</b> 도래일을 계산합니다. 표의 일정은 <b>일정 캘린더 (.ics)</b>로 한 번에 내려받아 Outlook · Google 캘린더 · Apple 캘린더에 그대로 넣을 수 있습니다 — 일정마다 7일 전·1일 전 알림이 붙습니다.</p>
             </div>
             <div class="sched-chips" id="schedChips"></div>
             <div class="sched-body" id="schedBody" role="table" aria-label="보존기간·이관 예정 일정표"></div>
@@ -906,19 +911,19 @@ html,body{touch-action:manipulation}
           </div>
 
           <div class="batch-dl">
-            <button class="btn btn-primary btn-sm" type="button" id="dlBrief1" disabled>🖨️ A4 1장 심의 요약 브리핑(.doc) — 결재용</button>
+            <button class="btn btn-primary btn-sm" type="button" id="dlBrief1" disabled>A4 1장 심의 요약 브리핑(.doc) — 결재용</button>
             <button class="btn btn-ghost btn-sm" type="button" id="dlCsv" disabled>⤓ CSV 내려받기 (UTF-8 BOM)</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlSummary" disabled>📑 종합 검토 보고서(.doc) 내보내기</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlDoc" disabled>📄 공문서 보고서(.doc) 내보내기</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlChecklist" disabled>📋 이관 사전 점검 체크리스트(.doc)</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlIcs" disabled>📅 일정 캘린더 (.ics) 내려받기</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlBrief" disabled>📊 공개·이관 통합 브리핑(.doc) 내보내기</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlHandover" disabled>🧾 인수인계 매뉴얼(.doc) 내려받기</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlMeeting" disabled>🗂 심의 회의록(.doc) 내려받기</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlPackage" disabled>📦 이관·심의 통합 패키지(.zip) 내려받기</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlAuditCsv" disabled>🧾 HITL 감사로그(.csv)</button>
-            <button class="btn btn-ghost btn-sm" type="button" id="dlAuditJson" disabled>🧾 HITL 감사로그(.json)</button>
-            <span class="note" data-en-html="<b>.doc</b> files are Word-compatible HTML (WordprocessingML settings, A4, UTF-8 BOM) carrying a document number and creation time (KST), built entirely in the browser (0 bytes sent). The <b>📑 comprehensive review report</b> gathers each document’s BRM Top 3 candidates, personal-data findings, disclosure decisions and the state of the four HITL gates, together with the disclosure and retention distribution, on one A4 form; the <b>📄 official report</b> walks through the decision summary, a per-item detail table and the HITL signature block. The <b>📋 checklist</b> adds the pass/fail state of ten pre-transfer checks (classification, masking, disclosure, retention, arrangement). A filter on the distribution bar narrows all of these documents and the CSV to the records currently on screen. The <b>🧾 HITL audit log</b> records the G1–G4 approvals and revision requests from section 04 with decision time (KST, ISO 8601), gate, governing law, reason and revision round (enabled after the first decision at a gate); the CSV is UTF-8 BOM for Excel and Korean, the JSON plain UTF-8 — both built in the browser only. The <b>📅 calendar (.ics)</b> is generated in the same browser as RFC 5545 (UTF-8, CRLF, 75-octet folding, an all-day VEVENT per event with a 7-day and a 1-day alert) and follows the current filter. The <b>📊 disclosure and transfer briefing</b> is a single A4 sheet for the head of the records centre or the institution, gathering the disclosure decisions, the Article 9(1) exemption × retention cross-tab, the evidence for each ground, the transfer and appraisal schedule, the four HITL gate states and the resulting action requests, with a document number and an approval block. The <b>🧾 handover manual</b> collects what a departing records officer passes on: the <b>handover list</b> (classification, redaction, disclosure, retention, transfer decision and next statutory deadline per document), the <b>undecided G1–G4 items</b>, the <b>statutory deadlines</b> (transfer to the records centre, transfer to the permanent archive, appraisal) and the <b>handover confirmation and approval block</b> on one A4 page.">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)를 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 📑 종합 검토 보고서는 문서별 BRM Top 3 후보·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태와 공개여부·보존기간 분포를 한 문서에 모은 A4 보고서이고, 공문서 보고서는 판정 요약·항목별 상세표·HITL 검토 서명란을 훑습니다. 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. 분포 요약에서 필터를 걸면 세 문서와 CSV 모두 지금 보이는 기록물만 담습니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며(게이트에서 첫 결정을 기록하면 활성화), CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다. 📅 일정 캘린더(.ics)는 RFC 5545 표준 형식(UTF-8·CRLF·75옥텟 폴딩, 일정별 종일 VEVENT와 7일 전·1일 전 알림)으로 같은 브라우저 안에서 생성하며, 분포 요약에서 필터를 걸면 지금 보이는 기록물의 일정만 담깁니다. 📊 공개·이관 통합 브리핑은 기록관장·기관 보고용 A4 한 건으로, 공개여부ㆍ제9조 제1항 비공개 사유×보존기간 교차표ㆍ사유별 근거ㆍ이관·평가 일정ㆍ4대 HITL 게이트 상태와 조치 요청을 한 번에 모아 문서번호와 결재란을 달아 생성합니다. 🧾 인수인계 매뉴얼은 처리과 기록물관리 담당자가 교체될 때 넘길 <b>인계 목록</b>(문서별 분류·비식별·공개·보존기간·이관 판정과 다음 법정 기한), <b>미확정 G1~G4 대기 건</b>, <b>법정 기한</b>(기록관 이관·영구기록물관리기관 이관·보존가치 평가), <b>인계·인수 확인과 결재란</b>을 A4 한 건에 모읍니다.</span>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlSummary" disabled>종합 검토 보고서(.doc) 내보내기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlDoc" disabled>공문서 보고서(.doc) 내보내기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlChecklist" disabled>이관 사전 점검 체크리스트(.doc)</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlIcs" disabled>일정 캘린더 (.ics) 내려받기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlBrief" disabled>공개·이관 통합 브리핑(.doc) 내보내기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlHandover" disabled>인수인계 매뉴얼(.doc) 내려받기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlMeeting" disabled>심의 회의록(.doc) 내려받기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlPackage" disabled>이관·심의 통합 패키지(.zip) 내려받기</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlAuditCsv" disabled>HITL 감사로그(.csv)</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="dlAuditJson" disabled>HITL 감사로그(.json)</button>
+            <span class="note" data-en-html="<b>.doc</b> files are Word-compatible HTML (WordprocessingML settings, A4, UTF-8 BOM) carrying a document number and creation time (KST), built entirely in the browser (0 bytes sent). The <b>comprehensive review report</b> gathers each document’s BRM Top 3 candidates, personal-data findings, disclosure decisions and the state of the four HITL gates, together with the disclosure and retention distribution, on one A4 form; the <b>official report</b> walks through the decision summary, a per-item detail table and the HITL signature block. The <b>checklist</b> adds the pass/fail state of ten pre-transfer checks (classification, masking, disclosure, retention, arrangement). A filter on the distribution bar narrows all of these documents and the CSV to the records currently on screen. The <b>HITL audit log</b> records the G1–G4 approvals and revision requests from section 04 with decision time (KST, ISO 8601), gate, governing law, reason and revision round (enabled after the first decision at a gate); the CSV is UTF-8 BOM for Excel and Korean, the JSON plain UTF-8 — both built in the browser only. The <b>calendar (.ics)</b> is generated in the same browser as RFC 5545 (UTF-8, CRLF, 75-octet folding, an all-day VEVENT per event with a 7-day and a 1-day alert) and follows the current filter. The <b>disclosure and transfer briefing</b> is a single A4 sheet for the head of the records centre or the institution, gathering the disclosure decisions, the Article 9(1) exemption × retention cross-tab, the evidence for each ground, the transfer and appraisal schedule, the four HITL gate states and the resulting action requests, with a document number and an approval block. The <b>handover manual</b> collects what a departing records officer passes on: the <b>handover list</b> (classification, redaction, disclosure, retention, transfer decision and next statutory deadline per document), the <b>undecided G1–G4 items</b>, the <b>statutory deadlines</b> (transfer to the records centre, transfer to the permanent archive, appraisal) and the <b>handover confirmation and approval block</b> on one A4 page.">.doc은 Word 호환 HTML(WordprocessingML 설정 · A4 · UTF-8 BOM)에 문서번호·작성일시(KST)를 담아 브라우저 안에서만 생성합니다(외부 전송 0건). 종합 검토 보고서는 문서별 BRM Top 3 후보·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태와 공개여부·보존기간 분포를 한 문서에 모은 A4 보고서이고, 공문서 보고서는 판정 요약·항목별 상세표·HITL 검토 서명란을 훑습니다. 체크리스트는 여기에 이관 전 10개 점검 항목(분류·비식별·공개·보존기간·목록 편철)의 통과 여부를 더합니다. 분포 요약에서 필터를 걸면 세 문서와 CSV 모두 지금 보이는 기록물만 담습니다. HITL 감사로그는 04 섹션에서 기록한 G1~G4 승인·보완 이력을 결정 시각(KST·ISO 8601)·게이트·관련 법령·결정 사유·재작업 회차와 함께 담으며(게이트에서 첫 결정을 기록하면 활성화), CSV는 엑셀 한글 호환 UTF-8 BOM, JSON은 표준 UTF-8입니다 — 역시 브라우저 안에서만 만들어집니다. 일정 캘린더(.ics)는 RFC 5545 표준 형식(UTF-8·CRLF·75옥텟 폴딩, 일정별 종일 VEVENT와 7일 전·1일 전 알림)으로 같은 브라우저 안에서 생성하며, 분포 요약에서 필터를 걸면 지금 보이는 기록물의 일정만 담깁니다. 공개·이관 통합 브리핑은 기록관장·기관 보고용 A4 한 건으로, 공개여부ㆍ제9조 제1항 비공개 사유×보존기간 교차표ㆍ사유별 근거ㆍ이관·평가 일정ㆍ4대 HITL 게이트 상태와 조치 요청을 한 번에 모아 문서번호와 결재란을 달아 생성합니다. 인수인계 매뉴얼은 처리과 기록물관리 담당자가 교체될 때 넘길 <b>인계 목록</b>(문서별 분류·비식별·공개·보존기간·이관 판정과 다음 법정 기한), <b>미확정 G1~G4 대기 건</b>, <b>법정 기한</b>(기록관 이관·영구기록물관리기관 이관·보존가치 평가), <b>인계·인수 확인과 결재란</b>을 A4 한 건에 모읍니다.</span>
             <span class="dl-status" id="dlSummaryStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlDocStatus" aria-live="polite"></span>
             <span class="dl-status" id="dlChecklistStatus" aria-live="polite"></span>
@@ -931,11 +936,11 @@ html,body{touch-action:manipulation}
             <span class="dl-status" id="dlAuditStatus" aria-live="polite"></span>
           </div>
 
-          <p class="demo-note" id="meetingNote" data-en-html="🗂 <b>Review minutes (.doc)</b> turns the current filter, cross-tab and transfer decisions into an A4 minutes form — <b>agenda items, attendees, a summary of resolutions and follow-up deadlines</b> — with the disclosure, retention and transfer decision for every record, the count per exemption ground, the statutory deadlines ahead and signature blocks for the committee members and the secretary. It carries no source personal data; only detection counts are stated (Personal Information Protection Act art. 21 · Public Records Act art. 35).">🗂 <b>심의 회의록(.doc)</b>은 지금 보이는 필터·교차표·이관 판정 결과를 <b>안건·참석자·심의 의결 요약·후속 조치 기한</b>으로 정리한 A4 회의록입니다 — 문서별 공개·보존·이관 의결, 사유별 건수, 다가오는 법정 기한과 위원·간사 서명란을 담고, 원문 개인정보는 넣지 않으며 탐지 건수만 기재합니다(개인정보보호법 제21조 · 공공기록물법 제35조).</p>
+          <p class="demo-note" id="meetingNote" data-en-html="<b>Review minutes (.doc)</b> turns the current filter, cross-tab and transfer decisions into an A4 minutes form — <b>agenda items, attendees, a summary of resolutions and follow-up deadlines</b> — with the disclosure, retention and transfer decision for every record, the count per exemption ground, the statutory deadlines ahead and signature blocks for the committee members and the secretary. It carries no source personal data; only detection counts are stated (Personal Information Protection Act art. 21 · Public Records Act art. 35)."><b>심의 회의록(.doc)</b>은 지금 보이는 필터·교차표·이관 판정 결과를 <b>안건·참석자·심의 의결 요약·후속 조치 기한</b>으로 정리한 A4 회의록입니다 — 문서별 공개·보존·이관 의결, 사유별 건수, 다가오는 법정 기한과 위원·간사 서명란을 담고, 원문 개인정보는 넣지 않으며 탐지 건수만 기재합니다(개인정보보호법 제21조 · 공공기록물법 제35조).</p>
 
-          <p class="demo-note" id="packageNote" data-en-html="📦 <b>One-click transfer & appraisal package (.zip)</b> gathers six files into one uncompressed ZIP built in this browser — the <b>guide</b>, the <b>transfer and appraisal schedule (.ics, 7-day and 1-day alerts)</b>, the <b>review minutes (.doc)</b>, the <b>disclosure and transfer briefing (.doc)</b>, the <b>handover manual (.doc)</b> and the <b>record list (.csv, UTF-8 BOM)</b>. File names are UTF-8 (flag 0x0800), the guide, the forms and the record list start with a BOM, the schedule (.ics) follows RFC 5545 without one, and 0 B leaves the page. English mode names the files in English and writes the guide, the record list (CSV) and the schedule (.ics) in English; the statutory Korean forms (review minutes, briefing, handover manual) keep their Korean official body.">📦 <b>이관·심의 통합 패키지(.zip)</b>는 <b>안내문</b>·<b>이관·평가 일정(.ics, 7일·1일 전 알림)</b>·<b>심의 회의록(.doc)</b>·<b>공개·이관 통합 브리핑(.doc)</b>·<b>인수인계 매뉴얼(.doc)</b>·<b>기록물 목록(.csv, UTF-8 BOM)</b> 여섯 파일을 브라우저 안에서 무압축 ZIP으로 묶어 한 번에 내려받습니다. 파일명은 UTF-8(플래그 0x0800), 안내문·서식·기록물 목록은 BOM으로 시작하며 일정(.ics)은 RFC 5545 표준대로 BOM 없이 쓰고, 외부 전송은 0B입니다. 영문 모드에서는 파일명과 안내문, 기록물 목록(CSV)·일정(.ics)을 영문으로 쓰고, 법정 기록물 서식(회의록·통합 브리핑·인수인계 매뉴얼) 본문은 공문서 제출용으로 한국어를 유지합니다.</p>
+          <p class="demo-note" id="packageNote" data-en-html="<b>One-click transfer & appraisal package (.zip)</b> gathers six files into one uncompressed ZIP built in this browser — the <b>guide</b>, the <b>transfer and appraisal schedule (.ics, 7-day and 1-day alerts)</b>, the <b>review minutes (.doc)</b>, the <b>disclosure and transfer briefing (.doc)</b>, the <b>handover manual (.doc)</b> and the <b>record list (.csv, UTF-8 BOM)</b>. File names are UTF-8 (flag 0x0800), the guide, the forms and the record list start with a BOM, the schedule (.ics) follows RFC 5545 without one, and 0 B leaves the page. English mode names the files in English and writes the guide, the record list (CSV) and the schedule (.ics) in English; the statutory Korean forms (review minutes, briefing, handover manual) keep their Korean official body."><b>이관·심의 통합 패키지(.zip)</b>는 <b>안내문</b>·<b>이관·평가 일정(.ics, 7일·1일 전 알림)</b>·<b>심의 회의록(.doc)</b>·<b>공개·이관 통합 브리핑(.doc)</b>·<b>인수인계 매뉴얼(.doc)</b>·<b>기록물 목록(.csv, UTF-8 BOM)</b> 여섯 파일을 브라우저 안에서 무압축 ZIP으로 묶어 한 번에 내려받습니다. 파일명은 UTF-8(플래그 0x0800), 안내문·서식·기록물 목록은 BOM으로 시작하며 일정(.ics)은 RFC 5545 표준대로 BOM 없이 쓰고, 외부 전송은 0B입니다. 영문 모드에서는 파일명과 안내문, 기록물 목록(CSV)·일정(.ics)을 영문으로 쓰고, 법정 기록물 서식(회의록·통합 브리핑·인수인계 매뉴얼) 본문은 공문서 제출용으로 한국어를 유지합니다.</p>
 
-          <p class="demo-note" id="onePagerNote" data-en-html="🖨️ <b>A4 one-page review briefing (.doc) — for approval</b> is a separate one-click download from the minutes and the six-file package: a single sheet an institution can sign off and circulate, carrying the <b>review overview, disclosure decisions, top art. 9(1) exemption grounds, retention, transfer decision, next statutory deadlines, the four HITL gates and the action requested</b>, with an approval block. It is written in the language of the screen (English body in English view) and laid out to stay within one A4 page when printed from Chromium (A4). UTF-8 BOM, Word/Hangul-compatible, built entirely in the browser (0 bytes sent).">🖨️ <b>A4 1장 심의 요약 브리핑(.doc) — 결재용</b>은 회의록·6파일 통합 패키지와 별도로 한 번에 내려받는 한 장 요약입니다. <b>심의 개요·공개 판정·제9조 제1항 사유 상위·보존기간·이관 판정·다음 법정 기한·HITL 4게이트·조치 요청</b>과 결재란만 담아 기관이 바로 결재·공유할 수 있게 했고, 화면 언어에 맞춰 한국어/영어 본문으로 생성됩니다. UTF-8 BOM·Word/한글 호환, 브라우저 안에서만 생성(외부 전송 0B)하며, Chromium A4 인쇄 기준 1쪽을 넘지 않도록 조판했습니다.</p>
+          <p class="demo-note" id="onePagerNote" data-en-html="<b>A4 one-page review briefing (.doc) — for approval</b> is a separate one-click download from the minutes and the six-file package: a single sheet an institution can sign off and circulate, carrying the <b>review overview, disclosure decisions, top art. 9(1) exemption grounds, retention, transfer decision, next statutory deadlines, the four HITL gates and the action requested</b>, with an approval block. It is written in the language of the screen (English body in English view) and laid out to stay within one A4 page when printed from Chromium (A4). UTF-8 BOM, Word/Hangul-compatible, built entirely in the browser (0 bytes sent)."><b>A4 1장 심의 요약 브리핑(.doc) — 결재용</b>은 회의록·6파일 통합 패키지와 별도로 한 번에 내려받는 한 장 요약입니다. <b>심의 개요·공개 판정·제9조 제1항 사유 상위·보존기간·이관 판정·다음 법정 기한·HITL 4게이트·조치 요청</b>과 결재란만 담아 기관이 바로 결재·공유할 수 있게 했고, 화면 언어에 맞춰 한국어/영어 본문으로 생성됩니다. UTF-8 BOM·Word/한글 호환, 브라우저 안에서만 생성(외부 전송 0B)하며, Chromium A4 인쇄 기준 1쪽을 넘지 않도록 조판했습니다.</p>
 
           <p class="demo-note">
             결과는 <b>/classify</b>(BRM 17,634노드 사전), <b>/pii/detect</b>(개인정보 6종), <b>/redaction/review</b>(공개 적합성·법적 근거)의 응답을 문서별로 합친 것입니다.
@@ -953,7 +958,7 @@ html,body{touch-action:manipulation}
       <div class="sec-head reveal">
         <div>
           <p class="sec-num">04 / HUMAN IN THE LOOP</p>
-          <h2 id="hitlTitle">⚖️ 4대 HITL 승인 게이트 인터랙티브 체험</h2>
+          <h2 id="hitlTitle">4대 HITL 승인 게이트 인터랙티브 체험</h2>
           <p>11단계 파이프라인에서 사람이 멈추는 네 지점입니다. AI의 제안을 확인하고 승인하거나 보완 사유를 남겨 보세요. 결정은 문서별 감사 추적으로 쌓입니다.</p>
         </div>
       </div>
@@ -974,7 +979,7 @@ html,body{touch-action:manipulation}
         <div class="gate-grid" id="gateGrid" role="group" aria-label="HITL 승인 게이트 4개"></div>
 
         <div class="hitl-banner" id="hitlBanner" role="status">
-          <b>✅ 4개 게이트 통과 — 공개 목록 이관 단계로 진행할 수 있습니다.</b>
+          <b>4개 게이트 통과 — 공개 목록 이관 단계로 진행할 수 있습니다.</b>
           <p>실제 시스템에서는 이 시점에 승인자 서명과 감사 기록이 생성되고, 이관·공개 목록 반영 요청이 RAMP로 전송됩니다. AI는 제안하고, 결정과 책임은 사람에게 남습니다.</p>
         </div>
 
@@ -989,7 +994,7 @@ html,body{touch-action:manipulation}
       <p class="demo-note">
         승인·보완 요청은 브라우저 안에서만 시뮬레이션되며 서버에 저장되지 않습니다. 실제 운영에서는 HITL 결정이 감사 추적과 함께 남고,
         단위과제·보존기간은 기록관리기준표(시행령 제25조)에 반영되고, 공개 여부 재분류(법 제35조)로 이어집니다.
-        여기서 기록한 결정은 문서별로 쌓여 <b>03 섹션의 🧾 HITL 감사로그(.csv / .json)</b>로 내려받을 수 있습니다 — 결정 시각(KST·ISO 8601)·게이트·관련 법령·사유·재작업 회차까지 담습니다.
+        여기서 기록한 결정은 문서별로 쌓여 <b>03 섹션의 HITL 감사로그(.csv / .json)</b>로 내려받을 수 있습니다 — 결정 시각(KST·ISO 8601)·게이트·관련 법령·사유·재작업 회차까지 담습니다.
       </p>
     </div>
   </section>
@@ -1154,8 +1159,8 @@ bash run.sh          <span class="cm"># GPU</span>
 bash run.sh --cpu    <span class="cm"># CPU</span>
 
 <span class="cm"># 4. 접속</span>
-<span class="s">http://localhost:8080</span>        <span class="cm"># 웹 UI</span>
-<span class="s">http://localhost:8080/docs</span>   <span class="cm"># Swagger</span></pre>
+<span class="s">http://localhost:8080</span><span class="cm"># 웹 UI</span>
+<span class="s">http://localhost:8080/docs</span><span class="cm"># Swagger</span></pre>
         </div>
         <div class="code-card reveal">
           <div class="code-head"><span>Windows</span><button class="copy" type="button" data-copy="win">복사</button></div>
@@ -1181,6 +1186,14 @@ python run.py --test</pre>
 
 <footer>
   <div class="wrap">
+    <div class="foot-suite" aria-label="기록관리 제품군 · 구조 도판">
+      <span class="k">기록관리 MCP 3종 · 구조</span>
+      <a href="https://changgi.archives.ai.kr/architecture.html">구조 도판 3장</a>
+      <a href="https://archive-tools-web.archives.ai.kr/">archive-tools</a>
+      <a href="https://korea-archive-mcp.vercel.app/channels">korea-archive-mcp</a>
+      <a href="https://archive-bm-tools-web.archives.ai.kr/">archive-bm-tools</a>
+      <a href="https://korea-archive-marketplace.archives.ai.kr/">플러그인 마켓</a>
+    </div>
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="brand" href="#top" aria-label="맨 위로">
@@ -1210,7 +1223,7 @@ python run.py --test</pre>
       <div class="foot-notice">
         <h4>고지 · 출처</h4>
         <p class="foot-note">데이터 출처: 국가기록원 공공데이터포털의 기능별분류체계(BRM)·기록물 메타데이터, 국무회의 회의록 등 공개 기록물. 샘플 문서는 학습·시연용입니다.</p>
-        <span class="foot-ver"><i aria-hidden="true"></i>v1.0.1 · 최종 갱신 2026-12-07</span>
+        <span class="foot-ver"><i aria-hidden="true"></i>v1.1.0 · 최종 갱신 2026-12-11</span>
       </div>
     </div>
     <div class="foot-bottom">
@@ -1228,7 +1241,7 @@ python run.py --test</pre>
 
   var API = "https://nara-ai-project.vercel.app";
   var $ = function (id) { return document.getElementById(id); };
-  /* ── 🔗 기록관리 3도구 ?q= 핸드오프 ─────────────────────────────────────
+  /* ── 기록관리 3도구 ?q= 핸드오프 ─────────────────────────────────────
      계약(H2-b): ?q=<질의> · 없거나 깨져도 데모는 그대로 동작한다.
      보존기간 판정기(archive-bm-tools) · 법령 챗봇(archives-law-chatbot)에서 「NARA 사례 검색」을
      눌러 오면 그 질의로 검색을 바로 돌리고, 결과마다 두 도구로 이어 보는 줄을 붙인다. */
@@ -1239,15 +1252,21 @@ python run.py --test</pre>
     } catch (e) { return ""; }
   }
   function handoffLink(base, q) {
-    try { var u = new URL(base); u.searchParams.set("q", String(q || "").slice(0, 200)); return u.href; }
-    catch (e) { return base; }
+    try {
+      var u = new URL(base);
+      u.searchParams.set("q", String(q || "").slice(0, 200));
+      /* 언어도 같이 넘긴다 — 영문 화면에서 누른 링크가 국문으로 열리지 않도록 */
+      var lang = (document.documentElement.getAttribute("data-lang") || document.documentElement.lang || "ko");
+      if (String(lang).toLowerCase().indexOf("en") === 0) u.searchParams.set("lang", "en");
+      return u.href;
+    } catch (e) { return base; }
   }
   function xhandHTML(q) {
     var v = String(q || "").trim().slice(0, 200);
     if (!v) return "";
     return '<div class="xhand"><span class="xhand-k">이어서 보기</span>' +
-      '<a href="' + esc(handoffLink(HANDOFF.law, v)) + '" target="_blank" rel="noopener">⚖️ 법령 근거 챗봇 ↗</a>' +
-      '<a class="alt" href="' + esc(handoffLink(HANDOFF.bm, v)) + '" target="_blank" rel="noopener">⏱️ 보존기간 판정 ↗</a></div>';
+      '<a href="' + esc(handoffLink(HANDOFF.law, v)) + '" target="_blank" rel="noopener">법령 근거 챗봇 ↗</a>' +
+      '<a class="alt" href="' + esc(handoffLink(HANDOFF.bm, v)) + '" target="_blank" rel="noopener">보존기간 판정 ↗</a></div>';
   }
   function paintX(id, q) {
     var el = $(id); if (!el) return;
@@ -1258,7 +1277,7 @@ python run.py --test</pre>
     var rec = $("recvNara");
     if (rec) {
       rec.hidden = false;
-      rec.innerHTML = '<span class="k">🔗 이어받은 질의</span><p><b>“' + esc(inq) + '”</b> — 다른 기록관리 도구에서 넘어온 질의로 검색을 바로 돌렸습니다. ' +
+      rec.innerHTML = '<span class="k">이어받은 질의</span><p><b>“' + esc(inq) + '”</b> — 다른 기록관리 도구에서 넘어온 질의로 검색을 바로 돌렸습니다. ' +
         '결과 아래 <b>법령 근거 챗봇</b>과 <b>보존기간 판정</b>으로 같은 질의를 이어 갈 수 있습니다.</p>';
     }
     selectTab("search");
@@ -1878,8 +1897,8 @@ python run.py --test</pre>
   if (inq) initHandoff(inq);
 })();
 </script>
-<script src="assets/batch-hitl.js?v=20261207a" defer></script>
-<script src="assets/i18n.js?v=20261206g" defer></script>
+<script src="assets/batch-hitl.js?v=20261211a" defer></script>
+<script src="assets/i18n.js?v=20261211a" defer></script>
 <script src="https://changgi.archives.ai.kr/hub/hub-nav.js" data-group="g1" defer></script>
 </body>
 </html>

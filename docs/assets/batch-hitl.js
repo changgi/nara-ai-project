@@ -655,7 +655,7 @@
     var head = compact ? "" :
       '<div class="t3-head">' +
         '<span class="t3-eyebrow">BRM CLASSIFICATION EVIDENCE</span>' +
-        '<h4>📊 분류 근거 · 신뢰도 상세 분석 <span>+ BRM 단위과제 추천 Top 3</span></h4>' +
+        '<h4>분류 근거 · 신뢰도 상세 분석 <span>+ BRM 단위과제 추천 Top 3</span></h4>' +
         '<p class="t3-sub">' + esc(m.title ? "「" + m.title + "」 · " : "") +
           (m.total != null ? "BRM 후보 " + Number(m.total).toLocaleString("en-US") + "건 중 " : "") +
           "상위 " + m.cands.length + "개 단위과제를 키워드 가중치·보존기간과 함께 비교합니다" +
@@ -2985,7 +2985,7 @@
     var deadlineTable = "<table class=hl><thead><tr><th style='width:5%'>연번</th><th style='width:25%'>기록물</th>" +
       "<th style='width:14%'>일정</th><th style='width:11%'>법정 기한</th><th style='width:11%'>남은 기간</th><th style='width:34%'>근거 법령 · 산정 사유</th></tr></thead><tbody>" +
       (dRows || "<tr><td colspan=6 class=c><span class=s>산출된 처분 일정이 없습니다.</span></td></tr>") + "</tbody></table>" +
-      (evs.length > shown.length ? "<p class=s>※ 지면 관계로 임박한 " + shown.length + "건만 실었습니다. 전체 " + evs.length + "건은 📅 일정 캘린더(.ics)로 내려받아 확인해 주세요.</p>" : "");
+      (evs.length > shown.length ? "<p class=s>※ 지면 관계로 임박한 " + shown.length + "건만 실었습니다. 전체 " + evs.length + "건은 일정 캘린더(.ics)로 내려받아 확인해 주세요.</p>" : "");
 
     var summary =
       "<table class=sumt>" +
@@ -3000,7 +3000,7 @@
     var steps =
       "<p class=lead>가. 인계 전 — 아래 ②의 미확정 G1~G4 대기 건을 인수자와 함께 검토하고 승인·보완을 마칩니다.</p>" +
       "<p class=lead>나. 인계 목록 확정 — 「이관 가능」 건만 이관목록에 등재하고, 보완·보류 건은 사유와 재검토 기한을 적어 넘깁니다.</p>" +
-      "<p class=lead>다. 법정 기한 등록 — ③의 일정을 📅 일정 캘린더(.ics)로 내려받아 7일 전·1일 전 알림과 함께 기관 캘린더에 등록합니다.</p>" +
+      "<p class=lead>다. 법정 기한 등록 — ③의 일정을 일정 캘린더(.ics)로 내려받아 7일 전·1일 전 알림과 함께 기관 캘린더에 등록합니다.</p>" +
       "<p class=lead>라. 인계·인수 확인 — 인계자·인수자가 인계 목록과 미확정 사항을 대조한 뒤 아래 확인란에 서명합니다.</p>" +
       "<p class=lead>마. 기록관 이관 — 기록관 이관 기한(시행령 제32조①) 안에 이관목록·보존상자 편철을 갖춰 관할 기록관에 인계합니다.</p>" +
       "<p class=lead>바. 영구기록물관리기관 이관·평가 — 보존기간 30년 이상은 제40조①, 평가·폐기는 제53조①② 일정을 인수자가 승계합니다.</p>";
@@ -4079,7 +4079,7 @@
     if (s.status === "approved") {
       stateLine = '<div class="gd-state" style="color:#a9f0da">✓ <b>승인 완료</b> · ' + esc(decisionDetail(g.id, s, data)) + (s.reason ? " · 사유: " + esc(s.reason) : "") + "</div>";
     } else if (s.status === "revise") {
-      stateLine = '<div class="gd-state" style="color:#ffc9d0">↩︎ <b>보완 요청 ' + (s.reviseCount ? "(" + s.reviseCount + "회차)" : "") + "</b> · 사유: " + esc(s.reason || "—") +
+      stateLine = '<div class="gd-state" style="color:#ffc9d0">↩<b>보완 요청 ' + (s.reviseCount ? "(" + s.reviseCount + "회차)" : "") + "</b> · 사유: " + esc(s.reason || "—") +
         "<br><span style=\"color:var(--dim)\">에이전트가 사유를 반영해 다시 올립니다. 재작업 결과를 확인한 뒤 아래에서 승인할 수 있습니다.</span></div>";
     }
 

@@ -31,8 +31,8 @@
     "NARA-AI 홈": "NARA-AI home",
     "맨 위로": "Back to top",
     "이어서 보기": "Continue",
-    "⚖️ 법령 근거 챗봇 ↗": "⚖️ Statute chatbot ↗",
-    "⏱️ 보존기간 판정 ↗": "⏱️ Retention decision ↗",
+    "법령 근거 챗봇 ↗": "Statute chatbot ↗",
+    "⏱보존기간 판정 ↗": "⏱Retention decision ↗",
     "사업 개요": "Project outline",
     "검색": "Search",
     "근거 키워드": "evidence keywords",
@@ -83,9 +83,9 @@
     "아래 체험판은 배포된 API를 그대로 호출합니다. 검색·분류·개인정보 탐지를 직접 눌러 확인해 보세요.":
       "The playground calls the deployed API directly. Try search, classification and personal-data detection yourself.",
     "데모 종류": "Demo",
-    "⌕ 검색": "⌕ Search",
-    "▤ 분류": "▤ Classify",
-    "⚖ 개인정보 탐지": "⚖ PII detection",
+    "검색": "Search",
+    "분류": "Classify",
+    "개인정보 탐지": "PII detection",
     "찾는 기록": "Records to find",
     "예시 질의": "Example query",
     "예: 국무회의 회의록": "e.g. cabinet meeting minutes",
@@ -115,11 +115,11 @@
     "세월호 수습 기록": "Sewol ferry recovery records",
 
     /* ── 03 일괄 처리 ── */
-    "📋 다건 공문서 일괄 파이프라인 체험": "📋 Batch pipeline for multiple official documents",
+    "다건 공문서 일괄 파이프라인 체험": "Batch pipeline for multiple official documents",
     "공공기관 실무 문서 5건을 한 번에 넣으면 BRM 대›중›소기능 분류, 개인정보 탐지·마스킹, 공개 판정 초안을 문서별로 만들어 표에 정리합니다. 라이브 API에 병렬로 요청하고, 연결이 막히면 내장 실측 스냅숏으로 폴백합니다.":
       "Feed five real-world official documents at once and the system produces BRM large › medium › unit-task classification, personal-data detection and masking, and a draft disclosure decision for each, in a table. Requests run in parallel against the live API, falling back to a built-in measured snapshot when the connection is blocked.",
     "결과 표 위의": "Above the results table,",
-    "📊 판정 분포 요약 바": "the 📊 distribution bar",
+    "판정 분포 요약 바": "the distribution bar",
     "는 공개·부분공개·비공개와 보존기간(영구~3년) 분포를 100% 누적 막대와 건수·비율로 한눈에 보여 주며, 막대 조각이나 범례를 누르면 그 조건의 기록물만 표에 남습니다. 판정 결과는 표와 CSV 외에":
       "shows the disclosure and retention distribution as a 100% stacked bar with counts and shares; press a segment or a legend entry to keep only that condition in the table. Besides the table and CSV, results export as",
     "로 바로 내려받을 수 있습니다 — 종합 검토 보고서는 BRM Top 3 분류 결과·개인정보 탐지 현황·공개여부 판정·4대 HITL 게이트 검토 상태를 분포 요약과 함께 한 문서에 모은 A4 서식이고, 체크리스트는 4대 게이트·개인정보 비식별 검증 통과 여부와 이관 판정을 더합니다. 세 문서 모두 브라우저 안에서만 생성되어 외부로 전송되지 않습니다. 여기에 처리과 기록물관리 담당자가 교체될 때 쓰는":
@@ -127,23 +127,23 @@
     "이 더해집니다 — 인계 목록·미확정 G1~G4 대기 건·법정 기한·결재란을 A4 한 건에 모읍니다.":
       "brings the handover list, undecided G1–G4 items, statutory deadlines and the approval block together on one A4 page.",
     "결과 표 아래의": "Below the results table,",
-    "📅 보존기간·이관 예정 일정표": "the 📅 retention and transfer schedule",
+    "보존기간·이관 예정 일정표": "the retention and transfer schedule",
     "는 생산연도와 보존기간(영구·준영구·30년·10년·5년·3년·1년)으로": "computes, from production year and retention period (permanent, semi-permanent, 30, 10, 5, 3 and 1 years), the due date of each",
     "기록관 이관 · 영구기록물관리기관 이관 · 평가·폐기": "transfer to the records centre, transfer to the permanent archive, and appraisal/disposal",
     "도래일을 계산해 건별로 보여 주고, 같은 일정을": "per record, and exports the same schedule as an",
-    "📅 일정 캘린더(.ics)": "📅 calendar (.ics)",
+    "일정 캘린더(.ics)": "calendar (.ics)",
     "로 한 번에 내려받아 Outlook · Google · Apple 캘린더에 그대로 넣을 수 있습니다 — RFC 5545 표준 UTF-8(CRLF) 파일을 브라우저 안에서 만들고, 일정마다":
       "file in one click for Outlook, Google or Apple Calendar — an RFC 5545 UTF-8 (CRLF) file built in the browser, with",
     "7일 전·1일 전 알림": "7-day and 1-day alerts",
     "을 넣으며 외부 전송은 0건입니다. 이 판정 결과와 G1~G4 확정 상태를 그대로 옮긴":
       "on every event and zero external transfers. The same decisions and G1–G4 states are carried into the",
-    "🧾 처리과 기록물관리 담당자 인수인계 매뉴얼(.doc)": "🧾 records officer handover manual (.doc)",
+    "처리과 기록물관리 담당자 인수인계 매뉴얼(.doc)": "records officer handover manual (.doc)",
     "도 같은 자리에서 내려받을 수 있습니다.": "downloadable from the same place.",
     "그 위의": "Above that,",
-    "🔐 비공개 사유 × 보존기간 교차 요약": "the 🔐 exemption × retention cross-tab",
+    "비공개 사유 × 보존기간 교차 요약": "the exemption × retention cross-tab",
     "은 정보공개법 제9조 제1항의 8개 비공개 사유와 보존기간을 교차해, 어느 사유로 몇 건이 몇 년 보존되는지를 한 표로 보여 줍니다. 사유를 확인하지 못한 비공개 건은 따로 모아 G3 재검토 대상으로 표시합니다. 이 공개 판정·교차표·처분 일정·HITL 상태를 한 문서에 모은":
       "cross-tabulates the eight exemption grounds of Article 9(1) of the Official Information Disclosure Act against retention periods, showing how many records are withheld on which ground and for how long. Closed records whose ground could not be confirmed are grouped separately for G3 re-review. The disclosure decisions, cross-tab, disposition schedule and HITL state come together in the",
-    "📊 공개·이관 통합 브리핑(.doc)": "📊 disclosure and transfer briefing (.doc)",
+    "공개·이관 통합 브리핑(.doc)": "disclosure and transfer briefing (.doc)",
     "은 기록관장·기관 보고용 A4 서식으로 바로 내려받을 수 있습니다.": "an A4 form for the head of the records centre or the institution.",
     "POST /classify · /pii/detect · /redaction/review": "POST /classify · /pii/detect · /redaction/review",
     "병렬 호출": "parallel calls",
@@ -168,7 +168,7 @@
     "최대 2,000자 · 추가한 문서도 같은 API로 처리됩니다.": "Up to 2,000 characters · added documents go through the same API.",
     "BRM 분류 · PII 탐지 · 공개 판정": "BRM classification · PII detection · disclosure decision",
     "DISTRIBUTION": "DISTRIBUTION",
-    "📊 판정 분포 요약": "📊 Distribution summary",
+    "판정 분포 요약": "Distribution summary",
     "막대 조각이나 범례를 누르면 그 조건의 기록물만 표에 남습니다 · 다시 누르면 해제": "Press a segment or legend entry to keep only that condition · press again to clear",
     "공개여부": "Disclosure",
     "AI 판정 초안": "AI draft",
@@ -194,7 +194,7 @@
     "마스킹 결과": "Masked text",
     "판정 근거": "Decision rationale",
     "BRM CLASSIFICATION EVIDENCE": "BRM CLASSIFICATION EVIDENCE",
-    "📊 분류 근거 · 신뢰도 상세 분석": "📊 Classification evidence · confidence detail",
+    "분류 근거 · 신뢰도 상세 분석": "Classification evidence · confidence detail",
     "+ BRM 단위과제 추천 Top 3": "+ BRM Top 3 unit tasks",
     "분류 근거 · 신뢰도 상세": "Classification evidence · confidence",
     "분류 근거를 볼 기록물 선택": "Choose a record to see its classification evidence",
@@ -214,7 +214,7 @@
     "키워드 가중치 = 제목 등장(최대 2회) × 3 + 본문 등장(최대 3회) × 1 · 보존기간은 단위과제 유형으로 추정한": "Keyword weight = 3 × title hits (max 2) + 1 × body hits (max 3) · retention is inferred from the unit-task type",
     "이며 확정은 기록물관리 전문가가 합니다(공공기록물법 시행령 제26조·별표 1).": ", confirmed by the records manager (Enforcement Decree art. 26 and Schedule 1).",
     "DISCLOSURE × RETENTION": "DISCLOSURE × RETENTION",
-    "🔐 비공개 사유 × 보존기간 교차 요약": "🔐 Exemption ground × retention",
+    "비공개 사유 × 보존기간 교차 요약": "Exemption ground × retention",
     "정보공개법 제9조 제1항의": "Cross-tabulates the",
     "8개 비공개 사유": "eight exemption grounds",
     "와 보존기간을 교차한 표입니다. 사유나 칸을 누르면 해당 기록물과 근거가 아래에 펼쳐집니다. 사유 후보는 AI 초안이며, 최종 특정은 G3 공개 심사에서 사람이 확정합니다.":
@@ -237,7 +237,7 @@
     "비공개 사유": "Exemption ground",
     "이 사유에 해당하는 기록물 없음": "No records on this ground",
     "DISPOSITION SCHEDULE": "DISPOSITION SCHEDULE",
-    "📅 보존기간·이관 예정 일정표": "📅 Retention and transfer schedule",
+    "보존기간·이관 예정 일정표": "Retention and transfer schedule",
     "생산연도·보존기간으로": "From the production year and retention period it computes the due dates for",
     "도래일을 계산합니다. 표의 일정은": ". The schedule exports as a",
     "로 한 번에 내려받아 Outlook · Google 캘린더 · Apple 캘린더에 그대로 넣을 수 있습니다 — 일정마다 7일 전·1일 전 알림이 붙습니다.":
@@ -254,17 +254,17 @@
     "보존기간은 G4 확정값이 있으면 확정값으로, 없으면 AI 제안값으로 계산합니다. 실제 이관 시기는 관할 영구기록물관리기관이 제시하는 일정과 기록관리기준표가 우선합니다.":
       "Retention uses the value confirmed at G4, or the AI proposal when none is confirmed. The schedule given by the permanent archive and the records management standard table take precedence in practice.",
     "⤓ CSV 내려받기 (UTF-8 BOM)": "⤓ Download CSV (UTF-8 BOM)",
-    "📑 종합 검토 보고서(.doc) 내보내기": "📑 Comprehensive review report (.doc)",
-    "📄 공문서 보고서(.doc) 내보내기": "📄 Official report (.doc)",
-    "📋 이관 사전 점검 체크리스트(.doc)": "📋 Pre-transfer checklist (.doc)",
-    "📅 일정 캘린더 (.ics) 내려받기": "📅 Calendar (.ics)",
-    "📊 공개·이관 통합 브리핑(.doc) 내보내기": "📊 Disclosure and transfer briefing (.doc)",
-    "🧾 인수인계 매뉴얼(.doc) 내려받기": "🧾 Handover manual (.doc)",
-    "🗂 심의 회의록(.doc) 내려받기": "🗂 Review minutes (.doc)",
-    "📦 이관·심의 통합 패키지(.zip) 내려받기": "📦 Download package (.zip)",
-    "🧾 HITL 감사로그(.csv)": "🧾 HITL audit log (.csv)",
-    "🧾 HITL 감사로그(.json)": "🧾 HITL audit log (.json)",
-    "🧾 HITL 감사로그(.csv / .json)": "🧾 HITL audit log (.csv / .json)",
+    "종합 검토 보고서(.doc) 내보내기": "Comprehensive review report (.doc)",
+    "공문서 보고서(.doc) 내보내기": "Official report (.doc)",
+    "이관 사전 점검 체크리스트(.doc)": "Pre-transfer checklist (.doc)",
+    "일정 캘린더 (.ics) 내려받기": "Calendar (.ics)",
+    "공개·이관 통합 브리핑(.doc) 내보내기": "Disclosure and transfer briefing (.doc)",
+    "인수인계 매뉴얼(.doc) 내려받기": "Handover manual (.doc)",
+    "심의 회의록(.doc) 내려받기": "Review minutes (.doc)",
+    "이관·심의 통합 패키지(.zip) 내려받기": "Download package (.zip)",
+    "HITL 감사로그(.csv)": "HITL audit log (.csv)",
+    "HITL 감사로그(.json)": "HITL audit log (.json)",
+    "HITL 감사로그(.csv / .json)": "HITL audit log (.csv / .json)",
     "결과는": "Results combine the responses of",
     "(BRM 17,634노드 사전),": "(the 17,634-node BRM dictionary),",
     "(개인정보 6종),": "(six personal-data types),",
@@ -275,7 +275,7 @@
     "LIVE / 스냅숏 / 휴리스틱": "LIVE / Snapshot / Heuristic",
 
     /* ── 04 HITL ── */
-    "⚖️ 4대 HITL 승인 게이트 인터랙티브 체험": "⚖️ Four HITL approval gates, hands on",
+    "4대 HITL 승인 게이트 인터랙티브 체험": "Four HITL approval gates, hands on",
     "11단계 파이프라인에서 사람이 멈추는 네 지점입니다. AI의 제안을 확인하고 승인하거나 보완 사유를 남겨 보세요. 결정은 문서별 감사 추적으로 쌓입니다.":
       "These are the four points where a person stops an 11-stage pipeline. Check the AI proposal, approve it or leave a reason for revision; decisions accumulate in a per-document audit trail.",
     "대상 문서": "Target document",
@@ -288,7 +288,7 @@
     "AUDIT TRAIL · 이 문서": "AUDIT TRAIL · this document",
     "아직 결정이 없습니다. 게이트에서 승인 또는 보완 요청을 누르면 시각·게이트·사유가 이 로그에 남습니다.":
       "No decisions yet. Approve or request revision at a gate and the time, gate and reason are recorded here.",
-    "✅ 4개 게이트 통과 — 공개 목록 이관 단계로 진행할 수 있습니다.": "✅ All four gates passed — the record can move to the public-list transfer stage.",
+    "4개 게이트 통과 — 공개 목록 이관 단계로 진행할 수 있습니다.": "All four gates passed — the record can move to the public-list transfer stage.",
     "실제 시스템에서는 이 시점에 승인자 서명과 감사 기록이 생성되고, 이관·공개 목록 반영 요청이 RAMP로 전송됩니다. AI는 제안하고, 결정과 책임은 사람에게 남습니다.":
       "In the live system this is where the approver's signature and audit record are created and the transfer and public-list request is sent to RAMP. The AI proposes; the decision and the responsibility stay with a person.",
     "결정 사유 (보완 요청 시 필수)": "Reason (required when requesting revision)",
@@ -314,7 +314,7 @@
       "Once confirmed, the classification is kept in the audit trail and the unit task and retention are reflected in the records management standard table (Enf. Decree art. 25).",
     "승인·보완 요청은 브라우저 안에서만 시뮬레이션되며 서버에 저장되지 않습니다. 실제 운영에서는 HITL 결정이 감사 추적과 함께 남고, 단위과제·보존기간은 기록관리기준표(시행령 제25조)에 반영되고, 공개 여부 재분류(법 제35조)로 이어집니다. 여기서 기록한 결정은 문서별로 쌓여":
       "Approvals and revision requests are simulated in the browser only and are not stored on a server. In production each decision is kept with an audit trail, reflected in the records management standard table (Enf. Decree art. 25) and carried into the disclosure reclassification (Act art. 35). Decisions made here accumulate per document and export as",
-    "03 섹션의 🧾 HITL 감사로그(.csv / .json)": "the 🧾 HITL audit log (.csv / .json) in section 03",
+    "03 섹션의 HITL 감사로그(.csv / .json)": "the HITL audit log (.csv / .json) in section 03",
     "로 내려받을 수 있습니다 — 결정 시각(KST·ISO 8601)·게이트·관련 법령·사유·재작업 회차까지 담습니다.":
       "with the decision time (KST, ISO 8601), gate, governing law, reason and revision round.",
     "상위 후보가 더 적합": "Top candidate is a better fit",
@@ -458,13 +458,13 @@
     "기록관리 판단은 기록물관리 전문가의 검토로 확정됩니다 · 데모 데이터는 실제 기록물 원문이 아닙니다.":
       "Records decisions are settled by review of a records management professional · demo data is not the text of real records.",
 
-    "📋 기록물 이관 사전 점검 체크리스트(.doc)": "📋 Pre-transfer checklist (.doc)",
-    "📑 종합 검토 보고서(.doc)": "📑 Comprehensive review report (.doc)",
-    "📄 공문서 보고서(.doc)": "📄 Official report (.doc)",
-    "📅 일정 캘린더 (.ics)": "📅 Calendar (.ics)",
-    "📅 일정 캘린더(.ics)": "📅 Calendar (.ics)",
-    "🧾 인수인계 매뉴얼(.doc)": "🧾 Handover manual (.doc)",
-    "🗂 심의 회의록(.doc)": "🗂 Review minutes (.doc)",
+    "기록물 이관 사전 점검 체크리스트(.doc)": "Pre-transfer checklist (.doc)",
+    "종합 검토 보고서(.doc)": "Comprehensive review report (.doc)",
+    "공문서 보고서(.doc)": "Official report (.doc)",
+    "일정 캘린더 (.ics)": "Calendar (.ics)",
+    "일정 캘린더(.ics)": "Calendar (.ics)",
+    "인수인계 매뉴얼(.doc)": "Handover manual (.doc)",
+    "심의 회의록(.doc)": "Review minutes (.doc)",
     "Precision ≥ 0.95 · HITL 필수 · 법적 근거 인용": "Precision ≥ 0.95 · HITL required · cites the legal basis",
     "CER ≤ 3% (인쇄) / 7% (필사) / 10% (훼손)": "CER ≤ 3% (print) / 7% (handwriting) / 10% (damaged)",
     "ROUGE-1 ≥ 0.85 · 기관·인물·지역·날짜 개체": "ROUGE-1 ≥ 0.85 · agency, person, place and date entities",
@@ -683,7 +683,7 @@
     "휴리스틱": "Heuristic",
 
     /* ── 2026-12-06: A4 1장 심의 요약 브리핑 · 남은 UI 문구 ── */
-    "🖨️ A4 1장 심의 요약 브리핑(.doc) — 결재용": "🖨️ One-page review briefing (.doc) — for approval",
+    "A4 1장 심의 요약 브리핑(.doc) — 결재용": "One-page review briefing (.doc) — for approval",
     "언어 전환 / Language": "Language",
     "한국어로 보기": "View in Korean",
     "영어로 보기": "View in English",

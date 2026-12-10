@@ -2,3 +2,8 @@
 @font-face{font-family:"Pretendard Variable";font-style:normal;font-weight:100 900;font-display:swap;src:url("pretendard-var.woff2") format("woff2")}
 
 @font-face{font-family:"Pretendard";font-style:normal;font-weight:100 900;font-display:swap;src:url("pretendard-var.woff2") format("woff2")}
+/* 2026-12-11 · 도록형 에디토리얼 제목용 명조 — 자체 호스팅 (외부 CDN 요청 0)
+ * Noto Serif KR 가변(wght 200–900)에서 이 사이트가 실제로 쓰는 글자만 잘라 담았다(SIL OFL 1.1).
+ * 다시 만들기: pyftsubset NotoSerifKR[wght].ttf --text-file=chars.txt --flavor=woff2
+ */
+@font-face{font-family:"Noto Serif KR";font-style:normal;font-weight:200 900;font-display:swap;src:url("noto-serif-kr.woff2") format("woff2")}
