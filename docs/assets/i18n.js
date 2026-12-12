@@ -454,6 +454,12 @@
     "데이터 출처: 국가기록원 공공데이터포털의 기능별분류체계(BRM)·기록물 메타데이터, 국무회의 회의록 등 공개 기록물. 샘플 문서는 학습·시연용입니다.":
       "Sources: the BRM functional classification and records metadata from the National Archives of Korea open-data portal, and public records such as cabinet meeting minutes. Sample documents are for training and demonstration.",
     "v1.0.1 · 최종 갱신 2026-12-06": "v1.0.1 · last updated 2026-12-06",
+    "v1.1.0 · 최종 갱신 2026-12-11": "v1.1.0 · last updated 2026-12-11",
+    "v1.1.0 · 최종 갱신 2026-12-12": "v1.1.0 · last updated 2026-12-12",
+    "기록관리 제품군 · 구조 도판": "Records suite · architecture plates",
+    "기록관리 MCP 3종 · 구조": "Records MCP ×3 · architecture",
+    "구조 도판 3장": "3 architecture plates",
+    "플러그인 마켓": "Plugin marketplace",
     "© 2026 NARA-AI Project · 공공기록물 관리 체계 연구·프로토타입": "© 2026 NARA-AI Project · public-records management research prototype",
     "기록관리 판단은 기록물관리 전문가의 검토로 확정됩니다 · 데모 데이터는 실제 기록물 원문이 아닙니다.":
       "Records decisions are settled by review of a records management professional · demo data is not the text of real records.",
