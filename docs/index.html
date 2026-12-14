@@ -145,6 +145,13 @@ html,body{touch-action:manipulation}
     font-style:normal;color:var(--gold);
   }
   .hero-lede{margin-top:22px;max-width:52ch;font-size:clamp(15px,1.15vw,17px);color:var(--muted);line-height:1.8}
+  .ba-strip{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:0;max-width:60ch;
+    border-top:1px solid var(--line-strong)}
+  .ba-strip li{position:relative;padding:11px 0 11px 76px;border-bottom:1px solid var(--line);
+    font-size:14.5px;line-height:1.7;color:var(--muted)}
+  .ba-strip b{position:absolute;left:0;top:12px;font-family:var(--mono);font-size:10.5px;font-weight:500;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--dim);min-width:60px}
+  .ba-strip li:last-child b{color:var(--gold)}
   .cta-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
   .cta-row .btn{padding:12px 20px;font-size:14px}
   .meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:24px}
@@ -340,6 +347,9 @@ html,body{touch-action:manipulation}
   .gate code{font-family:var(--mono);font-size:12px;color:var(--amber);display:inline-block;margin-top:7px}
 
   /* mcp table */
+  .code-block{margin:16px 0 0;padding:14px 18px;border:0;border-left:2px solid var(--gold);
+    background:rgba(255,255,255,.03);color:var(--text);font-family:var(--mono);font-size:12.6px;
+    line-height:1.75;overflow-x:auto;white-space:pre}
   .table-wrap{overflow-x:auto;border:0;border-top:1px solid var(--line-strong);border-radius:0;background:transparent}
   table.mcp{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
   table.mcp th{
@@ -579,6 +589,8 @@ html,body{touch-action:manipulation}
       <a href="#pipeline">파이프라인</a>
       <a href="#mcp">MCP</a>
       <a href="#quality">성능·준수</a>
+      <a href="#bench">실측</a>
+      <a href="#offline">망분리</a>
       <a href="#start">시작하기</a>
     </nav>
     <div class="header-actions">
@@ -607,6 +619,11 @@ html,body{touch-action:manipulation}
           11단계 파이프라인과 5개 MCP 서버 47개 도구로 기록관리 업무 전체를 잇는
           국가기록물 지능화 체계입니다.
         </p>
+        <ul class="ba-strip" aria-label="수작업과 자동의 차이">
+          <li><b>전</b> 담당자가 목록 화면을 넘기며 기록물을 찾고, 분류·공개 판단을 손으로 적음</li>
+          <li><b>후</b> 질의 한 줄로 후보 제시 · BRM 경로·비공개 사유 후보 · 보고서까지 한 화면(검색 응답 중앙값 2.8ms)</li>
+          <li><b>우리 기관</b> 샘플 기록 25건 → 기관 기록물로 바꾸고 BRM 트리만 맞추면 그대로, 코드 수정 없음</li>
+        </ul>
         <div class="cta-row">
           <a class="btn btn-primary" href="#demo">브라우저에서 바로 체험</a>
           <a class="btn btn-ghost" href="https://nara-ai-project.vercel.app" target="_blank" rel="noopener">Vercel 데모 앱 ↗</a>
@@ -1130,6 +1147,69 @@ html,body{touch-action:manipulation}
         <div class="panel-card reveal">
           <h3><span class="tag amber">준수</span> 적용 법령·기준</h3>
           <div class="comp" id="compList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENCH -->
+  <section class="block" id="bench" aria-labelledby="benchTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">09 / MEASURED</p>
+          <h2 id="benchTitle">실측 — 표본과 한계를 붙인 숫자</h2>
+          <p>배포 인스턴스에 직접 요청해 받은 값입니다(2026-12-14). 측정 스크립트 <code>bench/api_bench.py</code>와 원자료 JSON을 저장소에 함께 두었습니다.</p>
+        </div>
+      </div>
+      <div class="table-wrap reveal">
+        <table class="mcp">
+          <caption class="skip">검색 API 실측 — 표본·측정 조건·한계</caption>
+          <colgroup><col style="width:20%"><col style="width:24%"><col style="width:16%"><col style="width:18%"><col></colgroup>
+          <thead><tr><th scope="col">항목</th><th scope="col">표본 · 측정 조건</th><th scope="col">측정값</th><th scope="col">Before → After</th><th scope="col">한계</th></tr></thead>
+          <tbody>
+            <tr><td class="srv">검색 적중률 hit@3</td><td>질의 17건 · Vercel CPU 모드 · 샘플 기록 25건</td><td><b>0.824</b> (14/17)</td><td>목록 넘기며 찾기 → 질의 한 줄</td><td>25건 데모 코퍼스 — 기관 실데이터 성능 아님</td></tr>
+            <tr><td class="srv">├ 제목형 질의</td><td>12건(제목을 거의 그대로)</td><td><b>1.000</b> (12/12)</td><td>—</td><td>쉬운 질의만 모은 값 — 이것만 보면 과대평가</td></tr>
+            <tr><td class="srv">└ 바꿔쓰기 질의</td><td>5건(“기록물 넘길 때 전산으로 확인…” 등)</td><td><b>0.400</b> (2/5)</td><td>—</td><td>3건은 결과 0건 — 어휘 일치 위주라 동의어에 약함</td></tr>
+            <tr><td class="srv">검색 응답(서버)</td><td>위 17건 · <code>processing_time_ms</code></td><td>중앙값 <b>2.8ms</b></td><td>—</td><td>모델 추론 없는 CPU 하이브리드 수치</td></tr>
+            <tr><td class="srv">검색 응답(왕복)</td><td>위 17건 · 클라이언트 벽시계</td><td>중앙값 <b>129.7ms</b> · p95 138.8ms</td><td>—</td><td>콜드스타트·네트워크 포함</td></tr>
+            <tr><td class="srv">/health 응답</td><td>5회(웜업 제외)</td><td>중앙값 <b>121.1ms</b></td><td>—</td><td>서버 처리(수 ms)와 구분해 읽을 것</td></tr>
+            <tr><td class="srv">채점 경로 점검</td><td>분류 픽스처 10건 · OCR 픽스처 5건</td><td>F1 1.000 · CER 0.000</td><td>—</td><td><b>모델 성능이 아님</b> — 채점 코드가 도는지 본 값</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mcp-foot">제목형 1.000과 바꿔쓰기 0.400의 차이가 이 시스템의 실제 과제입니다 — CPU 모드는 GPU 없이 도는 대신 어휘가 겹치지 않으면 답하지 않습니다. 위 목표치(Recall@10 ≥ 0.90 등)는 <b>목표</b>이고, 이 표는 <b>측정값</b>입니다. 전체 표와 재현 명령은 README의 <code>docs/BENCHMARK.md</code>에 있습니다.</p>
+    </div>
+  </section>
+
+  <!-- OFFLINE -->
+  <section class="block" id="offline" aria-labelledby="offTitle">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <p class="sec-num">10 / AIR-GAPPED</p>
+          <h2 id="offTitle">망분리·폐쇄망에서 도는 길</h2>
+          <p>외부 API에 기대지 않는 구조입니다. 모델(EXAONE·OCR 앙상블)이 기관 서버 안에서 돌고, 원문은 나가지 않습니다.</p>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel-card reveal">
+          <h3><span class="tag blue">원칙</span> 네 줄</h3>
+          <div class="perf-row"><span>원본은 나가지 않는다</span><span class="goal">수집·검색·분류·판정 모두 기관 내부</span></div>
+          <div class="perf-row"><span>모델은 이 서버 안에</span><span class="goal">vLLM·Ollama · 127.0.0.1</span></div>
+          <div class="perf-row"><span>모델 선택표</span><span class="goal">EXAONE 3.5 · Gemma 3 · HyperCLOVA X SEED · Qwen2.5</span></div>
+          <div class="perf-row"><span>사람이 판단한다</span><span class="goal">HITL G1~G4 승인·보완 이력 감사로그</span></div>
+          <p class="mcp-foot">쇼케이스의 문서·ZIP 생성은 브라우저 안에서만 만들어지고 외부 전송은 0건입니다. 내비게이션 <code>hub-nav.js</code> 한 줄만 로컬 사본으로 바꾸면 페이지 전체가 오프라인에서 동작합니다.</p>
+        </div>
+        <div class="panel-card reveal">
+          <h3><span class="tag amber">설치</span> vLLM · Ollama</h3>
+          <pre class="code-block">python -m vllm.entrypoints.openai.api_server \
+  --model ./models/EXAONE-3.5-8B-Instruct \
+  --host 127.0.0.1 --port 8000
+
+ollama pull exaone3.5:7.8b
+ollama serve   # 127.0.0.1:11434 기본</pre>
+          <p class="mcp-foot">반입 절차·모델 선택표·장애 대응은 저장소의 <code>docs/OFFLINE_LOCAL_SLLM.md</code>에 정리했습니다.</p>
         </div>
       </div>
     </div>

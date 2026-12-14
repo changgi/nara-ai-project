@@ -24,6 +24,14 @@
     "아키텍처": "Architecture",
     "파이프라인": "Pipeline",
     "성능·준수": "Quality",
+    "실측": "Measured",
+    "망분리": "Air-gapped",
+    "실측 — 표본과 한계를 붙인 숫자": "Measured — numbers with sample and limits",
+    "망분리·폐쇄망에서 도는 길": "Running inside an air-gapped network",
+    "배포 인스턴스에 직접 요청해 받은 값입니다(2026-12-14). 측정 스크립트 bench/api_bench.py와 원자료 JSON을 저장소에 함께 두었습니다.":
+      "Values returned by the deployed instance (2026-12-14). The measurement script bench/api_bench.py and its raw JSON are committed with the repository.",
+    "외부 API에 기대지 않는 구조입니다. 모델(EXAONE·OCR 앙상블)이 기관 서버 안에서 돌고, 원문은 나가지 않습니다.":
+      "Nothing depends on an external API. The models (EXAONE, OCR ensemble) run on the institution's own server and source records never leave it.",
     "시작하기": "Get started",
     "메뉴": "Menu",
     "본문으로 건너뛰기": "Skip to content",

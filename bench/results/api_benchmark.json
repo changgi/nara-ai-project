@@ -1,0 +1,331 @@
+{
+  "generated": "2026-12-14T19:32:44+09:00",
+  "base": "https://nara-ai-project.vercel.app",
+  "mode": "cpu",
+  "env": "vercel",
+  "sample": {
+    "queries": 17,
+    "easy": 12,
+    "paraphrase": 5,
+    "top_k": 3,
+    "records": null
+  },
+  "metrics": {
+    "hit_at_k": 0.8235,
+    "hit_at_k_easy": 1.0,
+    "hit_at_k_paraphrase": 0.4,
+    "empty_results": 3,
+    "health_ms_median": 121.1,
+    "search_wall_ms_median": 129.7,
+    "search_wall_ms_p95": 138.8,
+    "search_server_ms_median": 2.8
+  },
+  "rows": [
+    {
+      "q": "정부혁신 추진계획",
+      "expect": [
+        "정부혁신 추진계획"
+      ],
+      "top_ids": [
+        "A-001",
+        "D-002"
+      ],
+      "top_titles": [
+        "2024년 정부혁신 추진계획",
+        "국방 AI 활용 추진계획"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 122.4,
+      "server_ms": 2.6
+    },
+    {
+      "q": "공공기록물 관리 지침 개정",
+      "expect": [
+        "공공기록물 관리 지침"
+      ],
+      "top_ids": [
+        "A-002",
+        "A-007",
+        "STD-002"
+      ],
+      "top_titles": [
+        "공공기록물 관리 지침 개정안",
+        "대통령기록물 관리 특별법 개정",
+        "ISAD(G) 기반 기록물 기술 표준"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 135.6,
+      "server_ms": 2.8
+    },
+    {
+      "q": "기록물관리 전문요원 배치 현황",
+      "expect": [
+        "전문요원 배치"
+      ],
+      "top_ids": [
+        "A-003"
+      ],
+      "top_titles": [
+        "기록물관리 전문요원 배치 현황"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 119.0,
+      "server_ms": 2.5
+    },
+    {
+      "q": "한국전쟁 외교문서 공개",
+      "expect": [
+        "한국전쟁 외교문서"
+      ],
+      "top_ids": [
+        "C-001",
+        "C-002"
+      ],
+      "top_titles": [
+        "한국전쟁 외교문서 공개",
+        "1985년 외교부 내부 회의록 (비밀해제)"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 129.3,
+      "server_ms": 2.6
+    },
+    {
+      "q": "비밀해제 심사 기준",
+      "expect": [
+        "비밀해제 심사 기준"
+      ],
+      "top_ids": [
+        "STD-005",
+        "C-002"
+      ],
+      "top_titles": [
+        "공공기록물법 제35조 비밀해제 심사 기준",
+        "1985년 외교부 내부 회의록 (비밀해제)"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 123.6,
+      "server_ms": 2.8
+    },
+    {
+      "q": "일제강점기 토지대장 디지털화",
+      "expect": [
+        "토지대장"
+      ],
+      "top_ids": [
+        "OCR-001"
+      ],
+      "top_titles": [
+        "일제강점기 토지대장 디지털화"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 130.9,
+      "server_ms": 2.5
+    },
+    {
+      "q": "RiC-CM 국내 적용 가이드",
+      "expect": [
+        "RiC-CM"
+      ],
+      "top_ids": [
+        "STD-001"
+      ],
+      "top_titles": [
+        "RiC-CM 1.0 국내 적용 가이드"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 130.8,
+      "server_ms": 3.2
+    },
+    {
+      "q": "전자기록물 장기보존 포맷",
+      "expect": [
+        "장기보존 포맷"
+      ],
+      "top_ids": [
+        "STD-004",
+        "A-002"
+      ],
+      "top_titles": [
+        "전자기록물 장기보존 포맷 가이드",
+        "공공기록물 관리 지침 개정안"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 133.5,
+      "server_ms": 2.4
+    },
+    {
+      "q": "기록물 보존기간 책정 기준표",
+      "expect": [
+        "보존기간 책정"
+      ],
+      "top_ids": [
+        "STD-003",
+        "I-001",
+        "F-001"
+      ],
+      "top_titles": [
+        "기록물 보존기간 책정 기준표",
+        "코로나19 대응 기록물 수집",
+        "4.19혁명 기록물 UNESCO 등재"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 138.8,
+      "server_ms": 3.3
+    },
+    {
+      "q": "지방기록물관리기관 설립",
+      "expect": [
+        "지방기록물관리기관"
+      ],
+      "top_ids": [
+        "A-009",
+        "O-002"
+      ],
+      "top_titles": [
+        "지방기록물관리기관 설립 추진",
+        "우주항공청 설립 및 운영"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 129.7,
+      "server_ms": 2.3
+    },
+    {
+      "q": "세종실록 디지털 복원",
+      "expect": [
+        "세종실록"
+      ],
+      "top_ids": [
+        "F-002",
+        "C-006"
+      ],
+      "top_titles": [
+        "세종실록 디지털 복원 및 AI 해독",
+        "대한제국 외교문서 복원 프로젝트"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 130.4,
+      "server_ms": 3.4
+    },
+    {
+      "q": "미국 NARA AI 사례",
+      "expect": [
+        "NARA"
+      ],
+      "top_ids": [
+        "AI-001"
+      ],
+      "top_titles": [
+        "미국 NARA 기록관리 AI 사례"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 128.4,
+      "server_ms": 3.4
+    },
+    {
+      "q": "기록물 넘길 때 전산으로 확인하는 시스템",
+      "expect": [
+        "이관"
+      ],
+      "top_ids": [],
+      "top_titles": [],
+      "hit_at_k": false,
+      "wall_ms": 126.2,
+      "server_ms": 2.6
+    },
+    {
+      "q": "30년 지나면 자동으로 공개되나요",
+      "expect": [
+        "비밀해제"
+      ],
+      "top_ids": [
+        "STD-005",
+        "C-002"
+      ],
+      "top_titles": [
+        "공공기록물법 제35조 비밀해제 심사 기준",
+        "1985년 외교부 내부 회의록 (비밀해제)"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 128.4,
+      "server_ms": 2.8
+    },
+    {
+      "q": "옛 한자 문서를 읽을 수 있게 하는 사업",
+      "expect": [
+        "토지대장",
+        "세종실록",
+        "복원"
+      ],
+      "top_ids": [],
+      "top_titles": [],
+      "hit_at_k": false,
+      "wall_ms": 118.2,
+      "server_ms": 2.5
+    },
+    {
+      "q": "우리 기관이 AI 쓸 때 지켜야 하는 것",
+      "expect": [
+        "AI 기본법"
+      ],
+      "top_ids": [
+        "AI-003"
+      ],
+      "top_titles": [
+        "AI 기본법 시행 대응 방안"
+      ],
+      "hit_at_k": true,
+      "wall_ms": 136.4,
+      "server_ms": 2.8
+    },
+    {
+      "q": "다른 나라 기록원은 AI를 어떻게 쓰나",
+      "expect": [
+        "NARA",
+        "TNA"
+      ],
+      "top_ids": [],
+      "top_titles": [],
+      "hit_at_k": false,
+      "wall_ms": 145.2,
+      "server_ms": 2.8
+    }
+  ],
+  "misses": [
+    {
+      "q": "기록물 넘길 때 전산으로 확인하는 시스템",
+      "expect": [
+        "이관"
+      ],
+      "top_ids": [],
+      "top_titles": [],
+      "hit_at_k": false,
+      "wall_ms": 126.2,
+      "server_ms": 2.6
+    },
+    {
+      "q": "옛 한자 문서를 읽을 수 있게 하는 사업",
+      "expect": [
+        "토지대장",
+        "세종실록",
+        "복원"
+      ],
+      "top_ids": [],
+      "top_titles": [],
+      "hit_at_k": false,
+      "wall_ms": 118.2,
+      "server_ms": 2.5
+    },
+    {
+      "q": "다른 나라 기록원은 AI를 어떻게 쓰나",
+      "expect": [
+        "NARA",
+        "TNA"
+      ],
+      "top_ids": [],
+      "top_titles": [],
+      "hit_at_k": false,
+      "wall_ms": 145.2,
+      "server_ms": 2.8
+    }
+  ]
+}
