@@ -70,7 +70,7 @@ class Settings:
     JWT_ACCESS_EXPIRY: int = int(os.getenv("JWT_ACCESS_EXPIRY", "3600"))
 
     # ── CPU 검색 ──
-    CPU_VECTORS_PATH: Path = DB_DIR / "cpu_vectors.pkl"
+    CPU_VECTORS_PATH: Path = DB_DIR / "cpu_vectors.json"   # 인덱스는 JSON (pickle 제거 — CWE-502)
 
     # ── 하드웨어 프로파일 (캐시) ──
     _system_profile = None

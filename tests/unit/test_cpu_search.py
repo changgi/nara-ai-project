@@ -78,7 +78,7 @@ class TestBM25:
 
 class TestCPUEmbedder:
     def test_index_and_search(self, tmp_path):
-        embedder = CPUEmbedder(db_path=str(tmp_path / "test_vectors.pkl"))
+        embedder = CPUEmbedder(db_path=str(tmp_path / "test_vectors.json"))
 
         documents = [
             {"id": "1", "title": "정부혁신 추진계획", "content": "행정안전부는 디지털 정부혁신을 추진한다"},
@@ -101,7 +101,7 @@ class TestCPUEmbedder:
         assert any("기록물" in t for t in top_titles)
 
     def test_save_and_load(self, tmp_path):
-        db_path = str(tmp_path / "persist_test.pkl")
+        db_path = str(tmp_path / "persist_test.json")
 
         # 인덱싱
         embedder1 = CPUEmbedder(db_path=db_path)
@@ -115,7 +115,7 @@ class TestCPUEmbedder:
         assert len(results) == 1
 
     def test_empty_search(self, tmp_path):
-        embedder = CPUEmbedder(db_path=str(tmp_path / "empty.pkl"))
+        embedder = CPUEmbedder(db_path=str(tmp_path / "empty.json"))
         results = embedder.search("검색어")
         assert results == []
 
@@ -125,7 +125,7 @@ class TestRelevance:
 
     @pytest.fixture
     def embedder(self, tmp_path):
-        emb = CPUEmbedder(db_path=str(tmp_path / "rel_vectors.pkl"))
+        emb = CPUEmbedder(db_path=str(tmp_path / "rel_vectors.json"))
         emb.index_documents([
             {"id": "1", "title": "정부조직법 개정안", "content": "정부조직의 효율성을 높이기 위한 정부조직법 개정안이 국무회의를 통과하였다."},
             {"id": "2", "title": "공공기록물 관리 지침 개정안", "content": "국가기록원은 전자기록물 장기보존 포맷과 메타데이터 표준을 개정하였다."},

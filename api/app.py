@@ -17,6 +17,7 @@ from __future__ import annotations
 import os
 import re
 import time
+import uuid
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import Any
@@ -79,7 +80,7 @@ def get_cpu_embedder():
         return _cpu_embedder
     try:
         from src.search.embedding.cpu_embedder import CPUEmbedder
-        db_path = str(_settings.CPU_VECTORS_PATH) if _settings else str(BASE_DIR / "data" / "db" / "cpu_vectors.pkl")
+        db_path = str(_settings.CPU_VECTORS_PATH) if _settings else str(BASE_DIR / "data" / "db" / "cpu_vectors.json")
         if Path(db_path).exists():
             _cpu_embedder = CPUEmbedder(db_path=db_path)
             return _cpu_embedder
@@ -637,7 +638,11 @@ async def brm_api_proxy(page: int = 1, per_page: int = 10):
         from src.brm.parser import fetch_brm_api
         return await fetch_brm_api(page=page, per_page=per_page)
     except Exception as e:
-        return {"error": str(e)}
+        # 내부 오류 문자열을 그대로 응답하면 스택·경로·키 이름 같은 구현 정보가 새어 나간다
+        # (CWE-209). 대신 추적용 ID 만 돌려주고 상세는 서버 로그에 남긴다.
+        err_id = uuid.uuid4().hex[:12]
+        print(f"[brm/api] 오류 {err_id}: {type(e).__name__}: {e}", flush=True)
+        return {"error": "BRM API 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.", "error_id": err_id}
 
 
 @app.get("/stats")

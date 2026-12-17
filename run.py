@@ -258,7 +258,7 @@ def run_cpu_search_demo():
 import sys; sys.stdout.reconfigure(encoding='utf-8')
 from src.search.embedding.cpu_embedder import CPUEmbedder
 
-embedder = CPUEmbedder(db_path='data/db/demo_vectors.pkl')
+embedder = CPUEmbedder(db_path='data/db/demo_vectors.json')
 
 documents = [
     {"id": "1", "title": "2024년 정부혁신 추진계획", "content": "행정안전부는 디지털 정부혁신, 국민참여, 정부내부 혁신 3대 전략을 추진한다."},

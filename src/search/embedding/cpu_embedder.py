@@ -17,7 +17,7 @@ import json
 import logging
 import math
 import os
-import pickle
+import pickle  # 구형 .pkl 인덱스 읽기 전용(제한 언피클러) — 새 저장은 JSON
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -232,7 +232,7 @@ class CPUEmbedder:
     PHRASE_BONUS = 0.15   # 질의어 전체가 한 덩어리로 등장
     DEFAULT_MIN_SCORE = 0.1
 
-    def __init__(self, db_path: str = "data/db/cpu_vectors.pkl"):
+    def __init__(self, db_path: str = "data/db/cpu_vectors.json"):
         self.db_path = Path(db_path)
         self.tfidf = TFIDFVectorizer()
         self.bm25 = BM25()
@@ -388,37 +388,65 @@ class CPUEmbedder:
 
         return results
 
+    # ─── 인덱스 직렬화 (JSON) ────────────────────────────────────────────
+    # 보안: 한때 pickle 로 저장·로드했다. pickle 은 파일을 불러오는 순간 파일 안의
+    # 클래스를 그대로 실행하므로, 인덱스 파일을 바꿔치기당하면 임의 코드 실행(RCE)이
+    # 된다(OWASP A08 · CWE-502). 인덱스는 dict/list/str/int/float 뿐이라 JSON 으로
+    # 충분하므로 새 저장은 JSON 으로 하고, 남아 있는 구형 .pkl 은 **제한 언피클러**로만
+    # 읽는다 — 사전·목록 같은 기본형 외의 객체(함수·클래스)가 들어 있으면 거부한다.
+    SCHEMA = 2
+
     def _save(self) -> None:
-        """인덱스 저장"""
+        """인덱스 저장 (JSON · 원자적 교체)"""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         data = {
+            "schema": self.SCHEMA,
             "documents": self.documents,
             "tfidf_vocab": self.tfidf.vocab,
             "tfidf_idf": self.tfidf.idf,
-            "tfidf_vectors": self.tfidf_vectors,
+            # dict[int, float] 는 JSON 키가 문자열이 되므로 [키, 값] 쌍으로 적는다
+            "tfidf_vectors": [[[int(k), float(v)] for k, v in vec.items()] for vec in self.tfidf_vectors],
             "bm25_doc_tokens": self.bm25.doc_tokens,
             "bm25_doc_lengths": self.bm25.doc_lengths,
             "bm25_df": dict(self.bm25.df),
             "bm25_avg_doc_length": self.bm25.avg_doc_length,
             "bm25_n_docs": self.bm25.n_docs,
         }
-        with open(self.db_path, "wb") as f:
-            pickle.dump(data, f)
+        tmp = self.db_path.with_name(self.db_path.name + ".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        os.replace(tmp, self.db_path)  # 쓰다 죽어도 기존 인덱스가 남는다
         logger.info(f"CPU 인덱스 저장: {self.db_path}")
 
-    def _load(self) -> None:
-        """인덱스 로드"""
-        if not self.db_path.exists():
-            logger.warning(f"인덱스 파일 없음: {self.db_path}")
-            return
+    def _legacy_path(self) -> Path | None:
+        """구형 pickle 인덱스 위치 — 지금 경로가 .pkl 이 아니면 같은 이름의 .pkl 을 찾는다."""
+        if self.db_path.suffix == ".pkl":
+            return self.db_path if self.db_path.exists() else None
+        legacy = self.db_path.with_suffix(".pkl")
+        return legacy if legacy.exists() else None
 
-        with open(self.db_path, "rb") as f:
-            data = pickle.load(f)
+    @staticmethod
+    def _load_legacy_pickle(raw: bytes) -> dict[str, Any]:
+        """구형 pickle 인덱스 — 기본형 외의 객체는 거부하는 제한 언피클러로 읽는다."""
 
+        class _NoGlobalsUnpickler(pickle.Unpickler):
+            def find_class(self, module: str, name: str):  # noqa: D401 - 표준 훅
+                raise pickle.UnpicklingError(
+                    f"인덱스 파일에 허용되지 않은 객체 참조: {module}.{name}"
+                )
+
+        import io
+
+        return _NoGlobalsUnpickler(io.BytesIO(raw)).load()
+
+    def _apply(self, data: dict[str, Any], schema: int) -> None:
+        """직렬화된 인덱스를 메모리 상태로 반영"""
+        vectors = data["tfidf_vectors"]
+        if schema >= 2:
+            vectors = [{int(k): float(v) for k, v in vec} for vec in vectors]
         self.documents = data["documents"]
         self.tfidf.vocab = data["tfidf_vocab"]
         self.tfidf.idf = data["tfidf_idf"]
-        self.tfidf_vectors = data["tfidf_vectors"]
+        self.tfidf_vectors = vectors
         self.bm25.doc_tokens = data["bm25_doc_tokens"]
         self.bm25.doc_lengths = data["bm25_doc_lengths"]
         self.bm25.df = defaultdict(int, data["bm25_df"])
@@ -426,4 +454,28 @@ class CPUEmbedder:
         self.bm25.n_docs = data["bm25_n_docs"]
         self._loaded = True
 
-        logger.info(f"CPU 인덱스 로드: {len(self.documents)}건")
+    def _load(self) -> None:
+        """인덱스 로드 (JSON 우선, 구형 .pkl 은 제한 언피클러 · 읽은 뒤 JSON 으로 이관)"""
+        if self.db_path.exists():
+            raw = self.db_path.read_bytes()
+            if raw.lstrip()[:1] == b"{":  # JSON
+                data = json.loads(raw.decode("utf-8"))
+                self._apply(data, int(data.get("schema", 1)))
+                logger.info(f"CPU 인덱스 로드: {len(self.documents)}건")
+                return
+            # 확장자가 .json 이어도 내용이 pickle 이면(구형 배포) 제한 로드
+            data = self._load_legacy_pickle(raw)
+            self._apply(data, 1)
+            self._save()  # 다음부터는 JSON
+            logger.info(f"CPU 인덱스 로드(구형 pickle→JSON 이관): {len(self.documents)}건")
+            return
+
+        legacy = self._legacy_path()
+        if legacy is not None:
+            data = self._load_legacy_pickle(legacy.read_bytes())
+            self._apply(data, 1)
+            self._save()
+            logger.info(f"CPU 인덱스 이관: {legacy} → {self.db_path} ({len(self.documents)}건)")
+            return
+
+        logger.warning(f"인덱스 파일 없음: {self.db_path}")

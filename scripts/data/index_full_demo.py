@@ -130,7 +130,7 @@ def main():
     print("=" * 50)
     print()
 
-    db_path = str(PROJECT_ROOT / "data" / "db" / "cpu_vectors.pkl")
+    db_path = str(PROJECT_ROOT / "data" / "db" / "cpu_vectors.json")
     embedder = CPUEmbedder(db_path=db_path)
     count = embedder.index_documents(RECORDS)
     print(f"  인덱싱 완료: {count}건")
