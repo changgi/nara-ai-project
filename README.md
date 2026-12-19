@@ -143,7 +143,7 @@ nara-ai-project/
 │   ├── pipeline/      11단계 파이프라인
 │   └── standards/     RiC-CM 1.0
 ├── infra/             Docker + K8s + Prometheus
-├── tests/             99 테스트
+├── tests/             103 테스트
 ├── scripts/           Windows bat + Linux sh
 └── docs/              TDD + PRD
 ```
@@ -175,11 +175,21 @@ nara-ai-project/
 ```bash
 python run.py --check       환경 점검 (GPU/CPU/OS 자동 감지)
 python run.py --demo        전체 데모 (검색 + PII + OCR + 벤치마크)
-python run.py --test        테스트 실행 (99개)
+python run.py --test        테스트 실행 (103개)
 python run.py --server      웹 서버 시작
 python run.py --cpu         CPU 전용 모드
 python run.py --benchmark   벤치마크
 ```
+
+## 게이트 (자기시험 · 문서 수치)
+
+```bash
+python3 scripts/gate_selftest.py            # 게이트 자기시험 — 결함을 넣어 실제로 멈추는지(4케이스)
+python3 scripts/verify_doc_sync.py --gate   # 문서–코드 수치 동기화 — 지난 값이 현재 주장으로 남으면 실패
+```
+
+`scripts/gate_selftest.json` 이 `pytest tests/unit/test_security_index_and_errors.py tests/unit/test_redaction.py`(보안 회귀 4 + 비식별 8 = 12개)를 결함 주입 대상으로 삼는다(제한 언피클러 해제 · 내부 오류 노출 · PII 마스킹 통과).
+문서 수치는 `scripts/doc_sync_facts.json`(파이프라인 11단계 · 단위 시험 103개 · MCP 서버 5개)을 저장소 실물과 대조한다.
 
 ## 라이선스
 

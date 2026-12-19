@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "_note": "게이트 결함 주입 자기시험 스펙 — nara-ai-project. '결함이 있을 때 빨강 / 없을 때 초록'을 한 쌍으로 둔다. 실행: python3 scripts/gate_selftest.py (scripts/ 기준 ../ 가 저장소 뿌리). 실측(2026-12-19): pytest tests/unit/test_security_index_and_errors.py tests/unit/test_redaction.py 12 통과(보안 회귀 4 + 비식별 8). 전체 tests/unit(103)은 GPU 없는 환경에서 기존 실패 3건(vllm_config·langgraph)이 있어 게이트 대상에서 뺐다.",
+  "root": "..",
+  "timeout": 180,
+  "cases": [
+    {
+      "id": "clean-security-tests",
+      "why": "망가뜨리지 않은 상태에서 보안 회귀 시험 4개(인덱스 JSON 저장·제한 언피클러·내부 오류 비노출)와 비식별 시험 8개가 초록인가",
+      "mutations": [],
+      "gate": "{py} -m pytest tests/unit/test_security_index_and_errors.py tests/unit/test_redaction.py -q",
+      "expect": { "exit": "zero" }
+    },
+    {
+      "id": "unrestricted-pickle",
+      "why": "구형 pickle 인덱스를 제한 언피클러가 아닌 pickle.loads 로 읽게 되면 시험이 멈추는가 — 파일을 바꿔치기하면 임의 코드 실행(CWE-502)",
+      "mutations": [
+        { "file": "src/search/embedding/cpu_embedder.py", "find": "return _NoGlobalsUnpickler(io.BytesIO(raw)).load()", "replace": "return pickle.loads(raw)" }
+      ],
+      "gate": "{py} -m pytest tests/unit/test_security_index_and_errors.py tests/unit/test_redaction.py -q",
+      "expect": { "exit": "nonzero" }
+    },
+    {
+      "id": "error-detail-leak",
+      "why": "BRM API 오류 응답이 내부 예외 문자열을 그대로 돌려주게 되면 시험이 멈추는가 — 스택·주소·키 이름 노출(CWE-209)",
+      "mutations": [
+        { "file": "api/app.py", "find": "return {\"error\": \"BRM API 조회에 실패했습니다. 잠시 후 다시 시도해 주세요.\", \"error_id\": err_id}", "replace": "return {\"error\": str(e), \"error_id\": err_id}" }
+      ],
+      "gate": "{py} -m pytest tests/unit/test_security_index_and_errors.py tests/unit/test_redaction.py -q",
+      "expect": { "exit": "nonzero" }
+    },
+    {
+      "id": "pii-mask-passthrough",
+      "why": "mask_content 가 마스킹을 하지 않고 원문을 그대로 돌려주게 되면 시험이 멈추는가 — 비밀해제 심사 전 가명처리 누락",
+      "mutations": [
+        { "file": "src/agents/redaction/agent.py", "find": "masked = masked[:det.start_offset] + det.masked_text + masked[det.end_offset:]", "replace": "masked = masked" }
+      ],
+      "gate": "{py} -m pytest tests/unit/test_security_index_and_errors.py tests/unit/test_redaction.py -q",
+      "expect": { "exit": "nonzero" }
+    }
+  ]
+}

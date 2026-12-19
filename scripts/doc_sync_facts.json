@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "updated": "2026-12-19",
+  "note": "문서에 적힌 수치의 '지금 값'과 '지난 값'. 지난 값이 현재 주장으로 남아 있으면 scripts/verify_doc_sync.py 가 잡는다. 값은 README 와 저장소 실물에서 다시 잰 것만 적는다(2026-12-19).",
+  "scan": [
+    "README.md"
+  ],
+  "history_window_lines": 6,
+  "history_markers": [
+    "\\b20\\d{2}-\\d{2}-\\d{2}\\b",
+    "\\b20\\d{2}\\.\\s?\\d{2}\\.\\s?\\d{2}\\b",
+    "\\b20\\d{2}년\\s?\\d{1,2}월",
+    "\\b[0-9a-f]{7,40}\\b"
+  ],
+  "keep_marker": "doc-sync:keep",
+  "exempt_files": {},
+  "history_files": {},
+  "facts": [
+    {
+      "id": "pipeline-stages",
+      "project": "nara-ai-project",
+      "label": "파이프라인 단계 수(PipelineStage)",
+      "value": "11",
+      "as_of": "2026-12-19",
+      "source": "README 「11단계 파이프라인」 ↔ src/pipeline/pipeline_executor.py PipelineStage 열거형 = 11",
+      "stale": [
+        "10단계 파이프라인",
+        "12단계 파이프라인"
+      ],
+      "severity": "fail",
+      "why": "파이프라인 단계를 바꾸고 README 의 단계 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -c \"from src.pipeline.pipeline_executor import PipelineStage;print(len(list(PipelineStage)))\"",
+        "timeout": 60
+      }
+    },
+    {
+      "id": "unit-tests",
+      "project": "nara-ai-project",
+      "label": "단위 시험 수(tests/unit)",
+      "value": "103",
+      "as_of": "2026-12-19",
+      "source": "README 「tests/ 103 테스트」·「테스트 실행 (103개)」 ↔ pytest tests/unit --collect-only = 103 tests collected (run.py --test 의 -k 필터 뒤에도 103)",
+      "stale": [
+        "99 테스트",
+        "99개"
+      ],
+      "severity": "fail",
+      "why": "단위 시험을 더하거나 줄이면서 README 수를 안 고치면 어긋난다(실제로 99 로 남아 있던 값을 103 으로 고쳤다).",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -m pytest tests/unit --collect-only -q",
+        "pattern": "(\\d+) tests collected",
+        "timeout": 120
+      }
+    },
+    {
+      "id": "mcp-servers",
+      "project": "nara-ai-project",
+      "label": "MCP 서버 수(src/mcp-servers)",
+      "value": "5",
+      "as_of": "2026-12-19",
+      "source": "README 「5개 MCP 서버」 ↔ src/mcp-servers 의 서버 폴더(공통 common 제외) = archive·iarna·law·nara·ramp 5개",
+      "stale": [
+        "4개 MCP 서버",
+        "6개 MCP 서버"
+      ],
+      "severity": "fail",
+      "why": "MCP 서버를 더하거나 빼고 README 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -c \"import pathlib;print(len([p for p in pathlib.Path('src/mcp-servers').iterdir() if p.is_dir() and p.name!='common' and not p.name.startswith('_')]))\"",
+        "timeout": 30
+      }
+    }
+  ]
+}
