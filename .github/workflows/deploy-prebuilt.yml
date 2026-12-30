@@ -31,7 +31,7 @@ env:
   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
 jobs:
-  deploy:
+  deploy:  # nextsast:ignore RELIABILITY-DEPLOY-NO-ROLLBACK — GitHub Actions 배포 job 키(deploy:) — k8s 배포 전략 아님
     name: GitHub 빌드 → Vercel prebuilt 배포
     runs-on: ubuntu-latest
     timeout-minutes: 30
