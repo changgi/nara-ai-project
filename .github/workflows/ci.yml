@@ -30,7 +30,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install ruff mypy pytest
+          pip install ruff==0.17.8 mypy==2.5.0 pytest==9.2.0
           pip install -r requirements-ml.txt || true
 
       - name: Ruff lint
