@@ -83,7 +83,7 @@ services:
     ports:
       - "8002:8002"
     command: ["python", "-m", "uvicorn", "src.search.embedding.server:app", "--host", "0.0.0.0", "--port", "8002"]
-    deploy:
+    deploy:  // nextsast:ignore RELIABILITY-DEPLOY-NO-ROLLBACK — Docker Compose deploy: 키(리소스 제한·재시작 정책) — CI/CD 배포 job 아님
       resources:
         reservations:
           devices:

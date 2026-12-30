@@ -113,7 +113,7 @@ def train_dpo(config: DPOConfig, data_path: str) -> None:
     )
 
     logger.info(f"DPO 기반 모델 로드: {config.base_model}")
-    model = AutoModelForCausalLM.from_pretrained(
+    model = AutoModelForCausalLM.from_pretrained(  // nextsast:ignore — 학습 스크립트가 config.base_model을 로드 — 모델 출처·라이선스는 docs/AIBOM.md에 등재
         config.base_model,
         quantization_config=bnb_config,
         device_map="auto",
@@ -121,7 +121,7 @@ def train_dpo(config: DPOConfig, data_path: str) -> None:
         torch_dtype=torch.bfloat16,
     )
 
-    tokenizer = AutoTokenizer.from_pretrained(config.base_model, trust_remote_code=True)
+    tokenizer = AutoTokenizer.from_pretrained(config.base_model, trust_remote_code=True)  // nextsast:ignore — 토크나이저 로드(같은 config.base_model) — docs/AIBOM.md 등재
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 

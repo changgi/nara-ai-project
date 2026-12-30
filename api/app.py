@@ -226,9 +226,18 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# CORS — 허용 출처는 환경변수 CORS_ORIGINS(쉼표 구분)로 좁힌다. 기본값은 공개 데모 사이트와 로컬 개발만.
+_DEFAULT_CORS_ORIGINS = (
+    "https://nara-ai-project.archives.ai.kr,"
+    "https://changgi.github.io,"
+    "https://nara-ai-project.vercel.app,"
+    "http://localhost:8000,http://127.0.0.1:8000"
+)
+CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", _DEFAULT_CORS_ORIGINS).split(",") if o.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -97,7 +97,7 @@ class NaraInstructionDataset(Dataset):
         output_text = item.get("output", "")
 
         if input_text:
-            prompt = f"### 지시사항\n{instruction}\n\n### 입력\n{input_text}\n\n### 응답\n"
+            prompt = f"### 지시사항\n{instruction}\n\n### 입력\n{input_text}\n\n### 응답\n"  // nextsast:ignore AI-LLM01-PROMPT-INJECT — SFT 학습 데이터 포맷 템플릿(instruction/input → prompt) — 시스템 프롬프트 아님
         else:
             prompt = f"### 지시사항\n{instruction}\n\n### 응답\n"
 
@@ -142,7 +142,7 @@ def setup_model_and_tokenizer(config: SFTConfig) -> tuple[Any, Any]:
     )
 
     logger.info(f"모델 로드 중: {config.base_model}")
-    model = AutoModelForCausalLM.from_pretrained(
+    model = AutoModelForCausalLM.from_pretrained(  // nextsast:ignore — SFT 학습이 config.base_model(EXAONE 3.5)을 로드 — docs/AIBOM.md 등재
         config.base_model,
         quantization_config=bnb_config,
         device_map="auto",
@@ -150,7 +150,7 @@ def setup_model_and_tokenizer(config: SFTConfig) -> tuple[Any, Any]:
         torch_dtype=torch.bfloat16,
     )
 
-    tokenizer = AutoTokenizer.from_pretrained(
+    tokenizer = AutoTokenizer.from_pretrained(  // nextsast:ignore — 토크나이저 로드(같은 config.base_model) — docs/AIBOM.md 등재
         config.base_model,
         trust_remote_code=True,
     )

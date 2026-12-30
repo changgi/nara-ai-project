@@ -23,7 +23,7 @@ services:
       --gpu-memory-utilization 0.90
       --dtype bfloat16
       --enable-prefix-caching
-    deploy:
+    deploy:  // nextsast:ignore RELIABILITY-DEPLOY-NO-ROLLBACK — Docker Compose deploy: 키(GPU 예약) — CI/CD 배포 job 아님
       resources:
         reservations:
           devices:

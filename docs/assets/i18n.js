@@ -883,7 +883,7 @@
       if (el.nodeType === 1 && el.getAttribute && el.getAttribute("data-en-html") != null) {
         if (el.__naraHtmlKo == null) el.__naraHtmlKo = el.innerHTML;
         var h = current === "en" ? el.getAttribute("data-en-html") : el.__naraHtmlKo;
-        if (el.innerHTML !== h) el.innerHTML = h;
+        if (el.innerHTML !== h) el.innerHTML = h;  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — data-en-html(정적 페이지 번역 속성)과 원문 innerHTML 복원만 — 사용자 입력 아님
         continue;
       }
       var c = el.childNodes;

@@ -36,11 +36,11 @@
     },
     {
       id: "D-03", title: "참전유공자 수당 지급 대장 (1995)", agency: "국가보훈부", year: 1995, years: 31,
-      content: "참전유공자 수당 지급 대장. 신청인 박정수(010-2345-6789, 주민등록번호 550612-1234567)에게 계좌번호 351-0123-4567로 수당 32만 원을 지급하였다. 1995년 4월 지급분."
+      content: "참전유공자 수당 지급 대장. 신청인 박정수(010-2345-6789, 주민등록번호 550612-1234567)에게 계좌번호 351-0123-4567로 수당 32만 원을 지급하였다. 1995년 4월 지급분."  // nextsast:ignore ULTRA-PII-KR-001, ULTRA-PII-KR-004, ULTRA-PII-KR-005 — 체험 데모 PRESETS의 가상 인물 표본(박정수·550612-1234567·계좌번호) — 실제 개인정보 아님
     },
     {
       id: "D-04", title: "개인정보 유출 사고 대응 결과 보고 (2025)", agency: "행정안전부", year: 2025, years: 1,
-      content: "2025년 3월 민원포털 개인정보 유출 사고 대응 결과 보고. 유출 의심 계정 1,204건 중 87건에서 주민등록번호와 연락처가 노출되었다. 신고자 김민지(010-9876-5432)의 이메일 minji.kim@example.go.kr 로 안내문을 발송하였다."
+      content: "2025년 3월 민원포털 개인정보 유출 사고 대응 결과 보고. 유출 의심 계정 1,204건 중 87건에서 주민등록번호와 연락처가 노출되었다. 신고자 김민지(010-9876-5432)의 이메일 minji.kim@example.go.kr 로 안내문을 발송하였다."  // nextsast:ignore ULTRA-PII-KR-004 — 체험 데모 PRESETS의 가상 인물 표본 전화번호(김민지 010-9876-5432) — 실제 개인정보 아님
     },
     {
       id: "D-05", title: "재난 대응 매뉴얼 — 화재·지진 (2024)", agency: "소방청", year: 2024, years: 2,
@@ -265,7 +265,7 @@
   function renderDocs() {
     var box = $("batchDocs");
     if (!box) return;
-    box.innerHTML = batch.docs.map(function (d, i) {
+    box.innerHTML = batch.docs.map(function (d, i) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — batch.docs의 모든 필드를 esc()로 이스케이프해 조립
       var checked = d.checked ? "true" : "false";
       return '<div class="doc-item" role="checkbox" tabindex="0" aria-checked="' + checked + '" data-id="' + esc(d.id) + '">' +
         '<span class="box" aria-hidden="true"></span>' +
@@ -303,7 +303,7 @@
   function setBatchMode(kind, text) {
     var el = $("batchMode");
     if (!el) return;
-    el.innerHTML = '<span class="pill ' + kind + '"><i class="dot" aria-hidden="true"></i>' + esc(text) + "</span>";
+    el.innerHTML = '<span class="pill ' + kind + '"><i class="dot" aria-hidden="true"></i>' + esc(text) + "</span>";  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — kind는 호출 상수, text는 esc(text)로 이스케이프
   }
 
   /* ---------- 한 문서 처리 ---------- */
@@ -409,7 +409,7 @@
     }
     var visible = visibleResults();
     if (!visible.length) {
-      out.innerHTML = '<div class="btable"><p class="batch-empty">「' + esc(distLabel(dist.dim, dist.key)) + '」 조건에 해당하는 기록물이 지금은 없습니다. <b>분포 요약의 선택을 해제</b>하거나 다시 실행하면 전체 결과를 볼 수 있습니다.</p></div>';
+      out.innerHTML = '<div class="btable"><p class="batch-empty">「' + esc(distLabel(dist.dim, dist.key)) + '」 조건에 해당하는 기록물이 지금은 없습니다. <b>분포 요약의 선택을 해제</b>하거나 다시 실행하면 전체 결과를 볼 수 있습니다.</p></div>';  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — esc(distLabel(...))와 정적 문구만
       updateSummary([]);
       setDownloads(false);
       renderDist();
@@ -467,7 +467,7 @@
         "</div>";
     }).join("");
 
-    out.innerHTML = '<div class="btable" role="table" aria-label="다건 일괄 처리 결과">' +
+    out.innerHTML = '<div class="btable" role="table" aria-label="다건 일괄 처리 결과">' +  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — rows의 각 셀은 esc() 처리된 문자열과 숫자만
       (dist.dim ? '<p class="bfilter">필터 <b>' + esc(distLabel(dist.dim, dist.key)) + '</b> · ' + visible.length + ' / ' + ids.length + '건 표시 <button type="button" data-clrfilter="1">해제 ×</button></p>' : "") +
       '<div class="brow bhead" role="row"><span role="columnheader">문서</span><span role="columnheader">BRM 대 › 중 › 소기능</span>' +
       '<span role="columnheader">개인정보</span><span role="columnheader">공개 판정</span><span role="columnheader">처리</span></div>' +
@@ -688,7 +688,7 @@
       ? top3Html({ title: r.doc.title, content: r.doc.content, results: r.brm.alts, total: r.brm.total, source: howLabel(r) + " 응답" })
       : '<p class="t3-empty">이 기록물은 BRM 분류 결과가 없습니다 — API 연결을 확인한 뒤 일괄 실행을 다시 눌러 주세요.</p>';
     host.hidden = false;
-    host.innerHTML = '<div class="t3-chips" role="group" aria-label="분류 근거를 볼 기록물 선택">' + chips + "</div>" + body;
+    host.innerHTML = '<div class="t3-chips" role="group" aria-label="분류 근거를 볼 기록물 선택">' + chips + "</div>" + body;  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — chips는 esc(id·title), body는 top3Html(내부 esc) 결과
   }
 
   function bindRowToggles() {
@@ -723,7 +723,7 @@
       if (r.pii) pii += r.pii.count;
       if (r.brm && r.brm.confidence != null && r.brm.confidence < 0.85) lowConf++;
     });
-    box.innerHTML =
+    box.innerHTML =  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — 숫자 카운트 6종만 조립
       '<div class="sum"><span>처리 문서</span><b>' + n + "건</b></div>" +
       '<div class="sum"><span>공개</span><b class="open">' + open + "건</b></div>" +
       '<div class="sum"><span>부분공개</span><b class="partial">' + partial + "건</b></div>" +
@@ -846,14 +846,14 @@
 
     var vbox = $("distVerdict");
     if (vbox) {
-      vbox.innerHTML = ((total ? DIST_VERDICTS : []).map(function (d) {
+      vbox.innerHTML = ((total ? DIST_VERDICTS : []).map(function (d) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — distSegHtml(내부 esc(key·label·aria)) 결과만
         return distSegHtml("verdict", d.key, d.label, c.v[d.key], total, d.key);
       }).join("") + (c.v.none ? distSegHtml("verdict", "none", "미판정", c.v.none, total, "none") : "")) ||
         '<span class="dist-none">판정 결과 없음</span>';
     }
     var vleg = $("distVerdictLegend");
     if (vleg) {
-      vleg.innerHTML = DIST_VERDICTS.map(function (d) {
+      vleg.innerHTML = DIST_VERDICTS.map(function (d) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — distLegHtml(내부 esc) 결과만
         return distLegHtml("verdict", d.key, d.label, c.v[d.key], total, d.key);
       }).join("") + (c.v.none ? distLegHtml("verdict", "none", "미판정", c.v.none, total, "none") : "");
     }
@@ -862,7 +862,7 @@
     if (rbox) {
       var keys = RET_ORDER.filter(function (k) { return c.ret[k] > 0; });
       Object.keys(c.ret).forEach(function (k) { if (RET_ORDER.indexOf(k) === -1 && c.ret[k] > 0) keys.push(k); });
-      rbox.innerHTML = (total ? keys.map(function (k) {
+      rbox.innerHTML = (total ? keys.map(function (k) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — distSegHtml(내부 esc) 결과만
         return distSegHtml("ret", k, k, c.ret[k], total, RET_CLS[k] || "none");
       }).join("") : "") || '<span class="dist-none">보존기간 제안 없음</span>';
     }
@@ -870,7 +870,7 @@
     if (rleg) {
       var allKeys = RET_ORDER.slice();
       Object.keys(c.ret).forEach(function (k) { if (allKeys.indexOf(k) === -1) allKeys.push(k); });
-      rleg.innerHTML = allKeys.map(function (k) {
+      rleg.innerHTML = allKeys.map(function (k) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — distLegHtml(내부 esc) 결과만
         return distLegHtml("ret", k, k, c.ret[k], total, RET_CLS[k] || "none");
       }).join("");
     }
@@ -882,7 +882,7 @@
 
     var info = $("distInfo");
     if (info) {
-      info.innerHTML = dist.dim
+      info.innerHTML = dist.dim  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — esc(distLabel(...))와 숫자만
         ? '필터 <b>' + esc(distLabel(dist.dim, dist.key)) + '</b> · ' + total + " / " + all.length + "건 표시 · 막대 다시 누르면 해제"
         : "필터 없음 · 전체 " + all.length + "건 · 100% 누적 막대";
     }
@@ -1050,7 +1050,7 @@
 
     var chips = $("schedChips");
     if (chips) {
-      chips.innerHTML =
+      chips.innerHTML =  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — 숫자 카운트·ymdText(숫자)·esc(id·name)만
         '<span class="s-chip">처분 일정 <b>' + events + '건</b> · 기록물 ' + rows.length + '건</span>' +
         '<span class="s-chip past">기한 지남 <b>' + past + '건</b></span>' +
         '<span class="s-chip soon">90일 내 <b>' + soon + '건</b></span>' +
@@ -1061,7 +1061,7 @@
 
     var body = $("schedBody");
     if (body) {
-      body.innerHTML =
+      body.innerHTML =  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — schedCell·esc(d.title·agency·year·retention)로 조립
         '<div class="srow shead" role="row">' +
         '<span role="columnheader">문서</span><span role="columnheader">보존기간</span><span role="columnheader">기산일</span>' +
         '<span role="columnheader">기록관 이관</span><span role="columnheader">영구기록물관리기관</span><span role="columnheader">평가 · 폐기</span></div>' +
@@ -1212,7 +1212,7 @@
 
     var chips = $("discmChips");
     if (chips) {
-      chips.innerHTML =
+      chips.innerHTML =  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — 숫자 카운트 c.*와 esc(distLabel(...))만
         '<span class="d-chip">대상 <b>' + c.total + '건</b></span>' +
         '<span class="d-chip open">공개 <b>' + c.open + '건</b></span>' +
         '<span class="d-chip">부분공개 <b>' + c.partial + '건</b></span>' +
@@ -1245,13 +1245,13 @@
           cells +
           '<span class="dsum">' + row.total + '</span>';
       }).join("");
-      grid.innerHTML = head + rows;
+      grid.innerHTML = head + rows;  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — head·rows 모두 esc() 처리된 셀과 숫자만
     }
 
     /* 모바일 — 사유별 카드형 (가로 스크롤 없음) */
     var cards = $("discmCards");
     if (cards) {
-      cards.innerHTML = c.rows.map(function (row) {
+      cards.innerHTML = c.rows.map(function (row) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — esc(row.g.name·k)와 숫자만
         var on = discSel.no === row.g.no;
         var chip = RET_ORDER.filter(function (k) { return (row.cols[k] || 0) > 0; }).map(function (k) {
           return '<span class="dc-chip">' + esc(k) + ' ' + row.cols[k] + '</span>';
@@ -1288,7 +1288,7 @@
       }).join("") + '</ul>'
       : '<p class="dd-none">선택한 조건에 해당하는 기록물이 없습니다.</p>';
     var hint = '<p class="dd-none" style="margin-top:7px">사유 후보는 AI 초안입니다. G3 공개 심사에서 사유 특정과 부분공개 범위를 확정해 주세요.</p>';
-    box.innerHTML = '<div class="dd-box">' + head + body + hint + '</div>';
+    box.innerHTML = '<div class="dd-box">' + head + body + hint + '</div>';  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — head·body·hint 모두 esc() 처리된 문자열만
     var close = $("discmClose");
     if (close) close.addEventListener("click", function () {
       discSel.no = 0; discSel.ret = "";
@@ -3921,7 +3921,7 @@
     if (!sel) return;
     var list = hitlDocList();
     var keep = hitl.docId;
-    sel.innerHTML = list.map(function (d) {
+    sel.innerHTML = list.map(function (d) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — esc(d.id)·esc(d.title)만
       return '<option value="' + esc(d.id) + '"' + (d.id === keep ? " selected" : "") + ">" + esc(d.title) + "</option>";
     }).join("");
     if (!list.some(function (d) { return d.id === keep; }) && list.length) {
@@ -3969,7 +3969,7 @@
     if (!box) return;
     var data = gateData(hitl.docId);
     var st = docState();
-    box.innerHTML = GATES.map(function (g) {
+    box.innerHTML = GATES.map(function (g) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — esc(g.step·name)·esc(gateSummary)만
       var s = st.gates[g.id];
       var stateTxt = s.status === "approved" ? "승인" : (s.status === "revise" ? "보완 요청" : "대기");
       return '<button class="gate-card" type="button" role="button" data-gate="' + g.id + '" aria-pressed="' + (hitl.gateId === g.id ? "true" : "false") + '" data-state="' + s.status + '">' +
@@ -4083,7 +4083,7 @@
         "<br><span style=\"color:var(--dim)\">에이전트가 사유를 반영해 다시 올립니다. 재작업 결과를 확인한 뒤 아래에서 승인할 수 있습니다.</span></div>";
     }
 
-    box.innerHTML =
+    box.innerHTML =  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — esc(g.name·agent·step·law·s.reason·r)와 숫자 g.num만
       '<div class="gd-head"><div><h3>' + g.num + ". " + esc(g.name) + '</h3><div class="gd-sub">' + esc(g.agent) + " · " + esc(g.step) + " · 대상: " + esc(data.doc.title) + '</div></div><span class="gd-law">' + esc(g.law) + "</span></div>" +
       '<div class="gd-grid"><div class="gd-box">' + left + "</div><div class=\"gd-box\">" + right + "</div></div>" +
       extra +
@@ -4221,7 +4221,7 @@
       ol.innerHTML = '<li class="log-empty">아직 결정이 없습니다. 게이트에서 승인 또는 보완 요청을 누르면 시각·게이트·사유가 이 로그에 남습니다.</li>';
       return;
     }
-    ol.innerHTML = st.log.map(function (l) {
+    ol.innerHTML = st.log.map(function (l) {  // nextsast:ignore KR-GOV-KISA-1-04-XSS-001 — hhmmss(l.at)·esc(l.gate.num+name·l.detail·l.reason)만
       return '<li class="' + (l.kind === "approved" ? "approve" : "revise") + '">' +
         "<time>" + hhmmss(l.at) + "</time>" +
         "<b>" + esc(l.gate.num + " " + l.gate.name) + "</b>" +

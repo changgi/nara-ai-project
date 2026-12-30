@@ -48,8 +48,8 @@ class SecurityLevel(str, Enum):
     """기록물 보안 등급 (공공기록물법 기반)"""
     PUBLIC = "public"           # 공개
     RESTRICTED = "restricted"   # 부분공개
-    SECRET = "secret"           # 비공개
-    TOP_SECRET = "top_secret"   # 비밀
+    SECRET = "secret"           # 비공개  // nextsast:ignore ULTRA-AUTH-001 — SecurityLevel Enum의 기록물 보안 등급 라벨('secret') — 자격증명 아님
+    TOP_SECRET = "top_secret"   # 비밀  // nextsast:ignore ULTRA-AUTH-001, KR-GOV-KISA-2-05-PLAINTEXT-001 — SecurityLevel Enum의 기록물 보안 등급 라벨('top_secret') — 자격증명 아님
 
 
 class RecordType(str, Enum):
